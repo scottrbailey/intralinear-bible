@@ -135,6 +135,45 @@ class TestDoubledConsonant:
         )
 
 
+# ── Dagesh lene after shin/sin + silent sheva ───────────────────────────────
+
+class TestDageshLeneAfterShinSin:
+    """A BGDKPT dagesh after shin/sin with silent sheva is lene, not forte.
+    Regression: the shin/sin dot was mistaken for a vowel, so the consonant
+    was doubled (mishp·pa·tím, vehammishppatim)."""
+
+    CASES = [
+        # (Hebrew, scheme, expected)
+        ("וְהַמִּשְׁפָּטִ֑ים", "brill_simple", "vᵉ·ham·mish·pa·tím"),
+        ("מִשְׂפָּט",        "brill_simple", "mis·pat"),
+        ("יִשְׁבְּרוּ",       "brill_simple", "yish·bᵉ·ru"),
+        ("וְהַמִּשְׁפָּטִ֑ים", "sbl_simple",   "vehammishpatim"),
+        ("מִשְׂפָּט",        "sbl_simple",   "mispat"),
+        ("יִשְׁבְּרוּ",       "sbl_simple",   "yishberu"),
+    ]
+
+    @pytest.mark.parametrize("heb,scheme,expected", CASES)
+    def test_no_doubling(self, heb: str, scheme: str, expected: str) -> None:
+        assert translit.hebrew_translit(heb, scheme) == expected
+
+
+class TestHasPrecedingVowelPoint:
+    """has_preceding_vowel_point counts only real vowels."""
+
+    @pytest.mark.parametrize("prefix,expected", [
+        ("שְׁ", False),   # shin dot + sheva
+        ("שְׂ", False),   # sin dot + sheva
+        ("שׁ", False),    # shin dot alone
+        ("בֿ", False),    # rafe
+        ("שָׁ", True),    # shin dot + qamats
+        ("מִּ", True),    # dagesh + hiriq
+        ("כׇ", True),     # qamats qatan
+    ])
+    def test_marks(self, prefix: str, expected: bool) -> None:
+        chars = list(prefix + "פּ")
+        assert translit.has_preceding_vowel_point(chars, len(prefix)) is expected
+
+
 # ── Greek syllabification ────────────────────────────────────────────────────
 
 class TestGreekSyllabification:

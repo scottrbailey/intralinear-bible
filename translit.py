@@ -234,14 +234,22 @@ def prev_base_loc(chars: list, i: int) -> int:
         j -= 1
     return j
 
+# Full vowel signs only: hataf vowels through qubuts (U+05B1–U+05BB) plus
+# qamats qatan (U+05C7). Deliberately excludes sheva (U+05B0) and the
+# non-vowel marks that live in VOWEL_POINTS (dagesh, meteg, maqaf, rafe,
+# shin/sin dots, sof pasuq, upper/lower dots).
+FULL_VOWELS: frozenset[str] = frozenset(
+    [chr(c) for c in range(0x05B1, 0x05BC)] + ['\u05C7']
+)
+
 def has_preceding_vowel_point(chars: list, i: int) -> bool:
     """Check if there's a full vowel point (not sheva) between the previous base char and i.
-    Sheva is excluded because sheva nach closes a syllable and does not make dagesh forte."""
-    SHEVA = '\u05B0'
+    Sheva is excluded because sheva nach closes a syllable and does not make dagesh forte.
+    Only FULL_VOWELS count, so a shin/sin dot (or rafe, etc.) on the previous
+    consonant does not turn a following dagesh lene into dagesh forte."""
     j = i - 1
     while j >= 0 and is_combining(chars[j]):
-        if (chars[j] in VOWEL_POINTS
-                and chars[j] not in {DAGESH, METEG, SHEVA}):
+        if chars[j] in FULL_VOWELS:
             return True
         j -= 1
     return False

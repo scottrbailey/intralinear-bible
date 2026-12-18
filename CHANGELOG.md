@@ -26,6 +26,11 @@
 - `tests/test_reading_plan.py`.
 
 ### Fixed
+- **BGDKPT doubled after shin/sin with silent sheva** (`translit.py`): the
+  shin/sin dot was counted as a vowel, so a following dagesh lene was taken
+  for dagesh forte — `mishp·pa·tím` for מִשְׁפָּטִים, `yishb·bᵉ·ru` for
+  יִשְׁבְּרוּ (whose vocal sheva was also lost). Now `mish·pa·tím` and
+  `yish·bᵉ·ru`; the forte check counts only real vowel signs.
 - **5786 plan's Noach week read Mark 8-12** (`data/parshat.json`): a
   transcription slip copied week 8's NT readings into week 2, so Matthew
   6-10 was never read and Mark 8-12 was read twice. Week 2 now reads
