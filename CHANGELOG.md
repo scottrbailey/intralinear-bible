@@ -12,6 +12,9 @@
   One PDF erratum is corrected: Ha'azinu's Torah portion is printed as
   Deuteronomy 31:1-31:30, repeating the end of Nitzavim-Vayeilech; the
   module reads Deuteronomy 32:1-52 (reported to MJAA).
+- **`utils/translit_snapshot.py`**: transliterates every unique token in
+  macula-hebrew under every Hebrew scheme to a sorted TSV, so a
+  `translit.py` change can be checked by diffing before/after runs.
 - **`utils/import_mjaa_plan.py`**: builds `data/parshat-<year>.json` from a
   saved copy of MJAA's reading-plan web page, applying a per-year table of
   page-vs-PDF corrections (the page is a hand-pasted copy of the PDF with
@@ -26,6 +29,14 @@
 - `tests/test_reading_plan.py`.
 
 ### Fixed
+- **Final he kept after rafe or extraordinary dots** (`translit.py`): rafe
+  and the upper/lower dots counted as vowels, so a silent final he that
+  carried one was treated as consonantal — `sbl_simple` gave `hemmah` for
+  Num 3:39's dotted הֵׄמָּׄהׄ but `hemma` for plain הֵמָּה. `VOWEL_POINTS`
+  (which mixed vowels with dagesh, meteg, rafe, shin/sin dots and more) is
+  replaced by `VOWELS` / `FULL_VOWELS`, holding vowel signs only. Checked
+  against the whole WLC (89,090 tokens × 4 schemes): only Num 3:39 and
+  Num 9:10 changed.
 - **BGDKPT doubled after shin/sin with silent sheva** (`translit.py`): the
   shin/sin dot was counted as a vowel, so a following dagesh lene was taken
   for dagesh forte — `mishp·pa·tím` for מִשְׁפָּטִים, `yishb·bᵉ·ru` for

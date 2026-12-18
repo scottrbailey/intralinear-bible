@@ -52,12 +52,16 @@ NUN_HAFUKHA = '\u05C6'  # "inverted nun" bracket mark (e.g. around Num 10:34-36)
 GUTTURALS  = {'\u05D0', '\u05D4', '\u05D7', '\u05E2', '\u05E8'}  # א ה ח ע ר
 BEGADKEFAT = {'\u05D1', '\u05D2', '\u05D3', '\u05DB', '\u05E4', '\u05EA'}  # ב ג ד כ פ ת
 
-VOWEL_POINTS = {
-    '\u05B0', '\u05B1', '\u05B2', '\u05B3', '\u05B4', '\u05B5',
-    '\u05B6', '\u05B7', '\u05B8', '\u05B9', '\u05BA', '\u05BB',
-    '\u05BC', '\u05BD', '\u05BE', '\u05BF', '\u05C1', '\u05C2',
-    '\u05C3', '\u05C4', '\u05C5', '\u05C7',
-}
+SHEVA = '\u05B0'
+
+# Full vowel signs: hataf vowels through qubuts (U+05B1–U+05BB) plus qamats
+# qatan (U+05C7). Excludes sheva and every non-vowel point (dagesh, meteg,
+# rafe, shin/sin dots, upper/lower dots).
+FULL_VOWELS: frozenset[str] = frozenset(
+    [chr(c) for c in range(0x05B1, 0x05BC)] + ['\u05C7']
+)
+# Any vowel sign, sheva included.
+VOWELS: frozenset[str] = FULL_VOWELS | {SHEVA}
 
 SHORT_VOWELS = {'\u05B7', '\u05B6', '\u05B4', '\u05BB'}  # patach, segol, hiriq, qibbuts
 LONG_VOWELS  = {'\u05B5', '\u05B9', '\u05BA', '\u05B8'}   # tsere, holam, holam haser, qamats (gadol)
@@ -234,14 +238,6 @@ def prev_base_loc(chars: list, i: int) -> int:
         j -= 1
     return j
 
-# Full vowel signs only: hataf vowels through qubuts (U+05B1–U+05BB) plus
-# qamats qatan (U+05C7). Deliberately excludes sheva (U+05B0) and the
-# non-vowel marks that live in VOWEL_POINTS (dagesh, meteg, maqaf, rafe,
-# shin/sin dots, sof pasuq, upper/lower dots).
-FULL_VOWELS: frozenset[str] = frozenset(
-    [chr(c) for c in range(0x05B1, 0x05BC)] + ['\u05C7']
-)
-
 def has_preceding_vowel_point(chars: list, i: int) -> bool:
     """Check if there's a full vowel point (not sheva) between the previous base char and i.
     Sheva is excluded because sheva nach closes a syllable and does not make dagesh forte.
@@ -349,7 +345,7 @@ def is_mater_lectionis(chars: list, i: int, scheme_name: str,
                 aleph_vowels.append(chars[k])
             else:
                 break
-        if prev_vowels and not any(v in aleph_vowels for v in VOWEL_POINTS - {DAGESH, METEG}):
+        if prev_vowels and not any(v in VOWELS for v in aleph_vowels):
             return True
 
     # He as mater (silent final he — he with NO vowel point of its own)
@@ -379,9 +375,7 @@ def is_mater_lectionis(chars: list, i: int, scheme_name: str,
                 return False
 
             # He with its OWN vowel point is a consonantal suffix (-ah, -āh)
-            he_vowels = [m for m in he_marks
-                         if m in VOWEL_POINTS and m not in {DAGESH, METEG, SHIN_DOT, SIN_DOT}
-                         and ord(m) not in CANTILLATION]
+            he_vowels = [m for m in he_marks if m in VOWELS]
             if he_vowels:
                 return False  # consonantal suffix, keep it
 
@@ -467,7 +461,6 @@ def is_qamats_qatan(chars: list, i: int) -> bool:
     """Determine if qamats at i is qamats qatan (o) rather than gadol (a)."""
     SHEWA       = '\u05B0'
     HATAF_QAMATS = '\u05B3'
-    FULL_VOWELS = set('\u05B1\u05B2\u05B3\u05B4\u05B5\u05B6\u05B7\u05B8\u05B9\u05BA\u05BB\u05C7')
 
     next_consonant_idx = None
     next_marks = []
@@ -623,8 +616,7 @@ def hebrew_translit(text: str, scheme_name: str = 'brill_simple',
         # string contains).
         if char in {'\u05E4', '\u05E1'}:
             marks_ahead = get_marks(chars, i)
-            has_vowel  = any(m in VOWEL_POINTS - {DAGESH, METEG, SHIN_DOT, SIN_DOT}
-                             for m in marks_ahead)
+            has_vowel  = any(m in VOWELS for m in marks_ahead)
             j = i + 1 + len(marks_ahead)
             has_geresh = j < tlen and chars[j] in {'\u05F3', '\u05F4'}
             # Skip back over any inverted-nun bracket mark(s) too — they can
@@ -694,12 +686,8 @@ def hebrew_translit(text: str, scheme_name: str = 'brill_simple',
         vowels = []
         silent_sheva = False
         for mark in marks:
-            if mark in {DAGESH, METEG, SHIN_DOT, SIN_DOT}:
-                continue
-            if ord(mark) in CANTILLATION:
-                continue
-            if mark in VOWEL_POINTS:
-                if mark == '\u05B0':  # sheva
+            if mark in VOWELS:
+                if mark == SHEVA:
                     if is_vocal_sheva(chars, i):
                         vowels.append(scheme.get('\u05B0', ''))
                     else:

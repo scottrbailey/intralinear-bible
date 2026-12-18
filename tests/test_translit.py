@@ -157,6 +157,42 @@ class TestDageshLeneAfterShinSin:
         assert translit.hebrew_translit(heb, scheme) == expected
 
 
+class TestNonVowelPointsOnFinalHe:
+    """Rafe and the extraordinary upper dot are not vowels: a final he carrying
+    only those is still a silent mater, dropped by sbl_simple like its plain
+    counterpart. Regression: they counted as the he's own vowel, so it was kept."""
+
+    CASES = [
+        # (marked form, plain form, label)
+        ("הֵׄ֗מָּׄהׄ", "הֵ֗מָּה", "Num 3:39 — upper dots"),
+        ("רְחֹקָ֜הׄ", "רְחֹקָ֜ה", "Num 9:10 — upper dot"),
+        ("מַלְכָּהֿ", "מַלְכָּה", "rafe on final he"),
+    ]
+
+    @pytest.mark.parametrize("marked,plain,label", CASES)
+    def test_matches_plain_form(self, marked: str, plain: str, label: str) -> None:
+        assert (translit.hebrew_translit(marked, "sbl_simple")
+                == translit.hebrew_translit(plain, "sbl_simple")), label
+
+    def test_he_with_real_vowel_kept(self) -> None:
+        """A final he with its own vowel stays consonantal."""
+        assert translit.hebrew_translit("אֹתָהּ", "sbl_simple") == "otah"
+
+
+class TestVowelSets:
+    """FULL_VOWELS / VOWELS hold vowel signs and nothing else."""
+
+    @pytest.mark.parametrize("mark", [
+        "\u05BC", "\u05BD", "\u05BF", "\u05C1", "\u05C2", "\u05C4", "\u05C5",
+    ])
+    def test_non_vowels_excluded(self, mark: str) -> None:
+        assert mark not in translit.VOWELS
+
+    def test_sheva_only_in_vowels(self) -> None:
+        assert translit.SHEVA in translit.VOWELS
+        assert translit.SHEVA not in translit.FULL_VOWELS
+
+
 class TestHasPrecedingVowelPoint:
     """has_preceding_vowel_point counts only real vowels."""
 
