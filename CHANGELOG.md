@@ -29,6 +29,13 @@
 - `tests/test_reading_plan.py`.
 
 ### Fixed
+- **BTB-L2 silently built with no helper text** (`utils/import_bsb_table.py`,
+  `main.py`): the BSB import recreates `bsb_tables.db` from scratch, dropping
+  `strongs_lemma`, and the composer treats a missing table as "no lemmas" —
+  so every L2 helper line came out blank with no error. The import now
+  rebuilds `strongs_lemma` itself (`--skip-lemmas` to opt out), and an
+  L1/L2 build prints a warning when the table is missing or the alignment
+  composer (which has no lemma data) is in use.
 - **Final he kept after rafe or extraordinary dots** (`translit.py`): rafe
   and the upper/lower dots counted as vowels, so a silent final he that
   carried one was treated as consonantal — `sbl_simple` gave `hemmah` for

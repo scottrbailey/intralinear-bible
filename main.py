@@ -61,7 +61,7 @@ import yaml
 from translit import make_transliterator
 from models import MappingDirection
 from composer import AlignmentComposer
-from table_composer import TableComposer
+from table_composer import TableComposer, has_lemma_table
 from verse_formatter import (
     ESwordLemmaFormatter,
     ESwordLemmaDetailFormatter,
@@ -239,6 +239,32 @@ def build_writers(output_format: str, render_mode: str,
     return [OSISWriter(transliterate=transliterate)]
 
 
+# ----------------------------------------------------------------- lemma check
+
+# Tiers whose output depends on strongs_lemma (L1's primary line, L2's helper
+# line). Without it they still build -- every lemma falls back to the word's
+# own transliteration -- but L2 loses its helper text entirely, silently.
+LEMMA_TIERS = frozenset({'BTB-L1', 'BTB-L2'})
+
+
+def lemma_warning(config: dict, writers: list) -> str | None:
+    """A warning message if this run builds an L1/L2 module without lemma
+    data to fill it, else None."""
+    tiers = sorted({writer_abbreviation(w) for w in writers} & LEMMA_TIERS)
+    if not tiers:
+        return None
+    names = '/'.join(tiers)
+    if config['composer'] != 'table':
+        return (f"WARNING: {names} built with the '{config['composer']}' composer, "
+                f"which has no lemma data -- lemma lines fall back to each word's "
+                f"own transliteration (L2's helper line will be blank).")
+    if not has_lemma_table(config['table_db']):
+        return (f"WARNING: {config['table_db']} has no strongs_lemma table -- {names} "
+                f"lemma lines fall back to each word's own transliteration (L2's "
+                f"helper line will be blank). Run utils/import_lemma_table.py.")
+    return None
+
+
 # ----------------------------------------------------------------- zip
 
 def writer_abbreviation(writer) -> str:
@@ -294,6 +320,10 @@ def main():
         args.output_format, args.render_mode,
         transliterate, output_dir, common_kw,
     )
+
+    warning = lemma_warning(config, writers)
+    if warning:
+        print(warning)
 
     for writer in writers:
         writer.open(output_dir)

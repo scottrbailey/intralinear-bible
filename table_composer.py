@@ -86,6 +86,26 @@ _PASEQ = '׀'  # HEBREW PUNCTUATION PASEQ — looks like an ASCII '|' but is a
 # with no known fix, not something worth destroying the underlying data over.
 
 
+def has_lemma_table(db_path: Path) -> bool:
+    """True if db_path has a non-empty strongs_lemma table. Lets callers warn
+    up front instead of discovering L1/L2's lemma lines silently missing --
+    _load_lemma_lookup() deliberately treats an absent table as "no lemmas"
+    rather than an error, and utils/import_bsb_table.py recreates the
+    database from scratch, dropping the table along with everything else."""
+    db_path = Path(db_path)
+    if not db_path.exists():
+        return False
+    conn = sqlite3.connect(db_path)
+    try:
+        if not conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='strongs_lemma'"
+        ).fetchone():
+            return False
+        return conn.execute("SELECT 1 FROM strongs_lemma LIMIT 1").fetchone() is not None
+    finally:
+        conn.close()
+
+
 def _load_lemma_lookup(conn: sqlite3.Connection) -> dict:
     """{'H7225': 'reshit', 'G26': 'agape', ...} from strongs_lemma (see
     utils/import_lemma_table.py) -- keyed to match _prefixed_strongs()'s own
