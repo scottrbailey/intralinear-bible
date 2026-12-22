@@ -226,7 +226,8 @@ class _ESwordBTBFormatter(_ESwordXrefMixin, VerseFormatter):
                 parts.append(' ')
                 words = []
                 for sw in token.source_words:
-                    word_xlit = self.transliterate(sw.text, sw.lang, sw.is_proper, provided=sw.stem.translit)
+                    word_xlit = self.transliterate(sw.text, sw.lang, sw.is_proper, provided=sw.stem.translit,
+                                               parsing=sw.parsing)
                     strongs   = sw.stem.strongs
                     primary   = self._primary_content(sw, word_xlit)
                     secondary = self._secondary_content(sw, word_xlit, primary)
@@ -397,7 +398,8 @@ class _MySwordBTBFormatter(_MySwordXrefMixin, VerseFormatter):
                 parts.append(' ')
                 words = []
                 for sw in token.source_words:
-                    word_xlit = self.transliterate(sw.text, sw.lang, sw.is_proper, provided=sw.stem.translit)
+                    word_xlit = self.transliterate(sw.text, sw.lang, sw.is_proper, provided=sw.stem.translit,
+                                               parsing=sw.parsing)
                     strongs   = sw.stem.strongs
                     primary   = self._primary_content(sw, word_xlit)
                     secondary = self._secondary_content(sw, word_xlit, primary)

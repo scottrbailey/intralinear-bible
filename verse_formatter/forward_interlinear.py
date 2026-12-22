@@ -87,7 +87,8 @@ class ESwordForwardInterlinearFormatter(_ESwordXrefMixin, VerseFormatter):
 
         for token in tokens:
             sw    = token.source_words[0]
-            xlit  = self.transliterate(sw.text, sw.lang, sw.is_proper, provided=sw.stem.translit)
+            xlit  = self.transliterate(sw.text, sw.lang, sw.is_proper, provided=sw.stem.translit,
+                                               parsing=sw.parsing)
             morph = sw.stem.morph or sw.stem.token_class
             morph_tags = ''.join(f'<tvm>{m}</tvm>' for m in morph.split('|'))
             lang_class = 'gk' if sw.lang == 'G' else 'hb'
@@ -151,7 +152,8 @@ class MySwordForwardInterlinearFormatter(_MySwordXrefMixin, VerseFormatter):
             parts.append(rtl)
         for token in tokens:
             sw      = token.source_words[0]
-            xlit    = self.transliterate(sw.text, sw.lang, sw.is_proper, provided=sw.stem.translit)
+            xlit    = self.transliterate(sw.text, sw.lang, sw.is_proper, provided=sw.stem.translit,
+                                               parsing=sw.parsing)
             strongs = sw.stem.strongs
             strong_tag = f'<W{strongs}>' if strongs else ' '
             lang = 'Gg' if sw.lang == 'G' else 'Hh'

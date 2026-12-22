@@ -19,6 +19,8 @@ Typical use:
 
 Output columns (TSV, sorted by token then scheme):
     token  scheme  output
+A token that macula tags as a gadol verb form is transliterated with that hint
+(see translit.is_gadol_verb) and listed as `token|gadol-verb`.
 """
 
 import csv
@@ -33,15 +35,20 @@ SOURCE_DEFAULT = Path("../macula-hebrew/WLC/tsv/macula-hebrew.tsv")
 OUTPUT_DEFAULT = Path("../output/translit_snapshot.tsv")
 
 
+GADOL_VERB_SUFFIX = "|gadol-verb"
+
+
 def unique_tokens(source_path: Path) -> list[str]:
-    """Return the sorted set of non-empty Hebrew `text` tokens in a macula TSV."""
+    """Return the sorted set of non-empty Hebrew `text` tokens in a macula
+    TSV, each suffixed with GADOL_VERB_SUFFIX where its morph says so."""
     csv.field_size_limit(10**9)
     tokens: set[str] = set()
     with source_path.open(encoding="utf-8", newline="") as f:
         for row in csv.DictReader(f, delimiter="\t"):
             text = (row.get("text") or "").strip()
             if text:
-                tokens.add(text)
+                qal = translit.is_gadol_verb(row.get("morph") or "")
+                tokens.add(text + (GADOL_VERB_SUFFIX if qal else ""))
     return sorted(tokens)
 
 
@@ -54,8 +61,10 @@ def snapshot(tokens: list[str], schemes: list[str]) -> list[tuple[str, str, str]
     rows: list[tuple[str, str, str]] = []
     for token in tokens:
         for scheme in schemes:
+            text = token.removesuffix(GADOL_VERB_SUFFIX)
             try:
-                out = translit.hebrew_translit(token, scheme)
+                out = translit.hebrew_translit(text, scheme,
+                                               gadol_verb=text != token)
             except Exception as e:  # noqa: BLE001 — report, don't abort
                 out = f"!ERR {type(e).__name__}: {e}"
             rows.append((token, scheme, out))

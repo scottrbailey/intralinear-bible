@@ -48,6 +48,13 @@ class SourceWord:
     lang: str               # lang of the stem token ('H', 'A', or 'G')
     is_proper: bool = False # True if stem is a proper noun (pos=noun, type=proper)
 
+    @property
+    def parsing(self) -> str:
+        """The stem's grammar tags for transliteration: the table composer
+        keeps BSB's parsing in token_class (V-Qal-Perf-3fs), the alignment
+        composer keeps macula's in morph (Vqp3fs). See translit.is_gadol_verb."""
+        return f"{self.stem.token_class} {self.stem.morph}".strip()
+
 
 @dataclass
 class TargetToken:

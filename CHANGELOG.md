@@ -35,6 +35,16 @@
 - **Misplaced syllable dot at an internal maqaf** (`translit.py`): compound
   names in lemma headwords split mid-syllable (`be·t-el`, `i·sh-bo·shet`).
   The maqaf is now a word break, giving `bet-el`, `ish-bo·shet`.
+- **Qamats qatan missed before a silent sheva** (`translit.py`, verse
+  formatters): `cha·khᵉ·máh` for חָכְמָה. A qamats before a sheva is now
+  qatan unless a meteg or an accent marks it gadol — `chokh·máh`,
+  `oz·né`, `qor·bán`, `ya·rov·ám` — except in verb forms, which are gadol
+  whether or not WLC writes the meteg (`ha·yᵉ·táh`); the pointing alone
+  can't tell the two apart. The transliterator takes the token's parsing
+  (BSB's or macula's tag, via the new `SourceWord.parsing`) for this; the
+  Qal infinitive construct and imperative and the Hophal stay qatan
+  (`zokh·rah`, `hoq·tál`). Checked against the whole WLC: 1,077 words
+  changed, none of them a verb form outside those three.
 - **Doubled yod dropped after hiriq** (`translit.py`): a yod with its own
   vowel or a dagesh was treated as a silent vowel letter, losing a whole
   syllable — `a·do·ni·hu` (Adonijah), `tzi·on` (Zion), `chiz·qih`

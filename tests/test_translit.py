@@ -276,6 +276,72 @@ class TestStressOnSilentLetter:
         assert translit.hebrew_translit("יֵע֨וֹרוּ֙", "brill_simple") == "ye·ó·ru"
 
 
+class TestQamatsBeforeSheva:
+    """A qamats before a simple sheva: gadol (vocal sheva) with a meteg or an
+    accent, qatan (silent sheva) without -- except in verb forms, which are
+    gadol regardless, since WLC often omits the meteg there. Regression:
+    cha·khᵉ·máh for חָכְמָה."""
+
+    @pytest.mark.parametrize("heb,expected", [
+        ("חָכְמָ֖ה",    "chokh·máh"),
+        ("חָ֭כְמָה",    "chokh·máh"),     # dehi doesn't mark the syllable
+        ("אָזְנֵ֣י",    "oz·né"),
+        ("קָרְבַּ֥ן",   "qor·bán"),
+        ("יָרָבְעָ֖ם",  "ya·rov·ám"),
+        ("קָדְשֽׁ",     "qodsh"),         # suffix split off
+        ("אָֽכְלָ֖ה",   "a·khᵉ·láh"),     # meteg: gadol
+        ("לָ֣ךְ",       "lakh"),          # sheva on the last letter
+    ])
+    def test_no_parsing(self, heb: str, expected: str) -> None:
+        assert translit.hebrew_translit(heb, "brill_simple") == expected
+
+    @pytest.mark.parametrize("heb,parsing,expected", [
+        ("הָיְתָ֥ה",     "V-Qal-Perf-3fs",   "ha·yᵉ·táh"),
+        ("הָיְתָ֥ה",     "Vqp3fs",           "ha·yᵉ·táh"),
+        ("יָדְע֖וּ",     "Vqp3cp",           "ya·dᵉ·ú"),
+        ("יִכָּשְׁל֖וּ",  "VNi3mp",           "yik·ka·shᵉ·lú"),
+        ("מְשָׁרְתִ֖ים",  "Vprmpa",           "mᵉ·sha·rᵉ·tím"),
+        ("זָכְרָה",      "V-Qal-Imp-ms | Pn", "zokh·rah"),    # imperative: qatan
+        ("הָקְטַ֖ל",     "V-Hofal-Perf-3ms", "hoq·tál"),     # Hophal: qatan
+        ("חָכְמָ֖ה",     "N-fs",             "chokh·máh"),
+    ])
+    def test_with_parsing(self, heb: str, parsing: str, expected: str) -> None:
+        fn = translit.make_transliterator("brill_simple", "SIMPLE",
+                                          syllable_sep="·", stress_marker="\u0301")
+        assert fn(heb, "H", parsing=parsing) == expected
+
+
+class TestIsGadolVerb:
+
+    @pytest.mark.parametrize("parsing,expected", [
+        ("V-Qal-Perf-3fs", True),
+        ("Conj-w | V-Qal-ConjPerf-3cp V-FAI-3P", True),
+        ("V-Qal-Imperf-3mp", True),      # Imperf is not Imp
+        ("V-Nifal-Imperf-3mp", True),
+        ("Vqp3fs", True),
+        ("V-Qal-Imp-ms", False),
+        ("V-Qal-Inf", False),
+        ("V-Hofal-Perf-3ms", False),
+        ("Vqc", False),
+        ("VHp3ms", False),
+        ("N-fs", False),
+        ("Ncfsa", False),
+        ("", False),
+    ])
+    def test_tags(self, parsing: str, expected: bool) -> None:
+        assert translit.is_gadol_verb(parsing) is expected
+
+
+class TestSourceWordParsing:
+    """SourceWord.parsing combines both composers' grammar tags."""
+
+    def test_joins_class_and_morph(self) -> None:
+        from models import SourceToken, SourceWord
+        stem = SourceToken(id="1", text="x", strongs="H1961", gloss="", token_class="V-Qal-Perf-3fs",
+                           pos="", noun_type="", morph="V-AAI-3S", lang="H")
+        assert SourceWord(tokens=[stem], stem=stem, text="x", lang="H").parsing == "V-Qal-Perf-3fs V-AAI-3S"
+
+
 class TestQuiescentAleph:
     """sbl_academic writes a quiescent aleph as ʾ; it closes the syllable
     before it. Regression: bə·rē·ʾšît."""

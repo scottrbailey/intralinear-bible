@@ -415,7 +415,28 @@ def is_mater_lectionis(chars: list, i: int, scheme_name: str,
 
 # ================== VOCAL SHEVA ==================
 
-def is_vocal_sheva(chars: list, i: int) -> bool:
+_VERB_RE = re.compile(r'\bV-|(?:^|\s)H?V[a-zA-Z]')   # BSB V-Qal-..., macula Vqp3fs
+# Verb forms whose stem vowel is a short o: Qal infinitive construct and
+# imperative (qoṭl-), and the Hophal (hoq-). (`Imp\b`, not `Imperf`.)
+_QATAN_VERB_RE = re.compile(
+    r'\bV-(?:Qal-(?:Inf|Imp)\b|Hofal|Hophal)'
+    r'|(?:^|\s)H?V(?:q[cv]|H)')
+
+
+def is_gadol_verb(parsing: str) -> bool:
+    """True if a token's parsing (BSB `V-Qal-Perf-3fs`, macula `Vqp3fs`, or
+    several of either, space-separated) marks a verb whose qamats before a
+    sheva is gadol, with the sheva vocal, as it is in nearly every verb form:
+    Qal perfect (הָיְתָה ha·yᵉ·tāh), Niphal imperfect (יִכָּשְׁלוּ), Piel
+    participle (מְשָׁרְתִים), Aramaic participles. WLC often omits the meteg
+    that marks it. Not the Qal infinitive construct or imperative, nor the
+    Hophal: their qamats is qatan (זָכְרָה zokh·rāh, הָקְטַל hoq·ṭal).
+    Nouns can't be told apart by pointing either way (חָכְמָה chokh·māh)."""
+    return (bool(parsing) and bool(_VERB_RE.search(parsing))
+            and not _QATAN_VERB_RE.search(parsing))
+
+
+def is_vocal_sheva(chars: list, i: int, gadol_verb: bool = False) -> bool:
     """Determine if sheva at position i is vocal (na) or silent (nach)."""
     # Word-final sheva is always silent
     is_final = True
@@ -469,7 +490,17 @@ def is_vocal_sheva(chars: list, i: int) -> bool:
     if next_consonant and base and next_consonant == base:
         return True
 
-    if any(v in SHORT_VOWELS for v in prev_vowels):
+    # Qamats before a sheva: Tiberian pointing puts a meteg (or the accent)
+    # on a qamats gadol in an open syllable (אָֽכְלָה ā·khᵉ·lāh); without one
+    # the qamats is qatan, a short vowel in a closed syllable, and the sheva
+    # is silent (חָכְמָה chokh·māh). A positional accent says nothing about
+    # its syllable, so it doesn't count. Most verb forms are the exception:
+    # gadol with a vocal sheva, meteg or not (see is_gadol_verb).
+    qamats_unmarked = (not gadol_verb and '\u05B8' in prev_vowels
+                       and METEG not in prev_vowels
+                       and not any(ord(v) in CANTILLATION and ord(v) not in POSITIONAL_ACCENTS
+                                   for v in prev_vowels))
+    if qamats_unmarked or any(v in SHORT_VOWELS for v in prev_vowels):
         # Exception: sheva after dagesh forte is always vocal
         current_marks = get_marks(chars, i)
         if DAGESH in current_marks and has_preceding_vowel_point(chars, i):
@@ -483,8 +514,9 @@ def is_vocal_sheva(chars: list, i: int) -> bool:
 
 # ================== QAMATS QATAN ==================
 
-def is_qamats_qatan(chars: list, i: int) -> bool:
-    """Determine if qamats at i is qamats qatan (o) rather than gadol (a)."""
+def is_qamats_qatan(chars: list, i: int, gadol_verb: bool = False) -> bool:
+    """Determine if qamats at i is qamats qatan (o) rather than gadol (a).
+    gadol_verb: the word is a verb form with qamats gadol (see is_gadol_verb)."""
     SHEWA       = '\u05B0'
     HATAF_QAMATS = '\u05B3'
 
@@ -519,13 +551,18 @@ def is_qamats_qatan(chars: list, i: int) -> bool:
 
     if has_shewa and not has_full_vowel:
         # If the shewa is vocal the current syllable is open → qamats must be gadol.
-        if is_vocal_sheva(chars, next_consonant_idx):
+        if is_vocal_sheva(chars, next_consonant_idx, gadol_verb):
             return False
+        # Silent sheva closes the qamats's syllable -> qatan, unless the sheva
+        # sits on the word's last letter (לָךְ lakh, where the qamats is the
+        # word's stressed vowel). Another letter after it, whatever vowel it
+        # carries (קָדְשׁוֹ qod·sho, a suffix split off as in קָדְשׁ), means
+        # the syllable is a closed, unstressed one.
         for k in range(next_consonant_idx + 1, len(chars)):
             ch = chars[k]
             if ch in (' ', '\t', '\n', MAQAF):
                 break
-            if ch in FULL_VOWELS:
+            if is_hebrew(ch) or ch in FULL_VOWELS:
                 return True
         return False
 
@@ -694,9 +731,12 @@ def has_cantillation(marks: list) -> bool:
 # ================== MAIN TRANSLITERATOR ==================
 
 def hebrew_translit(text: str, scheme_name: str = 'brill_simple',
-                     scheme_overrides: dict | None = None) -> str:
+                     scheme_overrides: dict | None = None,
+                     gadol_verb: bool = False) -> str:
     """
     Transliterate Hebrew text using the specified scheme.
+    gadol_verb: the word is a verb form with qamats gadol (see
+    is_gadol_verb), which pointing alone can't tell from a noun like חָכְמָה.
     """
     scheme      = {**SCHEMES.get(scheme_name, SCHEMES['brill_simple']), **(scheme_overrides or {})}
     divine      = scheme.get('divine_name', 'Yehovah')
@@ -840,12 +880,12 @@ def hebrew_translit(text: str, scheme_name: str = 'brill_simple',
         for mark in marks:
             if mark in VOWELS:
                 if mark == SHEVA:
-                    if is_vocal_sheva(chars, i):
+                    if is_vocal_sheva(chars, i, gadol_verb):
                         vowels.append(scheme.get('\u05B0', ''))
                     else:
                         silent_sheva = True
                 elif mark == '\u05B8':  # qamats
-                    if is_qamats_qatan(chars, i):
+                    if is_qamats_qatan(chars, i, gadol_verb):
                         vowels.append(scheme.get('\u05C7', 'o'))
                     else:
                         vowels.append(scheme.get('\u05B8', 'a'))
@@ -1285,7 +1325,9 @@ def make_transliterator(hebrew_scheme: str | None = "brill_simple",
                         greek_scheme: str | None = "SIMPLE",
                         syllable_sep: str | None = None,
                         stress_marker: str | None = None) -> callable:
-    """Return a configured transliterate(text, lang, is_proper, provided) function.
+    """Return a configured transliterate(text, lang, is_proper, provided, parsing)
+    function. `parsing` is the token's grammar tag(s) -- BSB or macula, see
+    is_gadol_verb(); only our own Hebrew schemes use it.
 
     Hebrew/Aramaic: uses our HebrewTransliterator if hebrew_scheme is in SCHEMES,
                     otherwise delegates to bt.HebrewTransliterator (falling back to
@@ -1341,7 +1383,8 @@ def make_transliterator(hebrew_scheme: str | None = "brill_simple",
             return xlit
         return add_greek_syllable_markers(greek_text, xlit, sep=sep or '', stress=stress or '')
 
-    def transliterate(text: str, lang: str, is_proper: bool = False, provided: str = '') -> str:
+    def transliterate(text: str, lang: str, is_proper: bool = False, provided: str = '',
+                      parsing: str = '') -> str:
         if lang == 'G':
             if _greek_t is None:
                 return _add_greek_markers(text, provided or text)
@@ -1352,6 +1395,8 @@ def make_transliterator(hebrew_scheme: str | None = "brill_simple",
         else:  # H or A
             if _hebrew_t is None:
                 return provided or text
+            if isinstance(_hebrew_t, HebrewTransliterator):
+                return _hebrew_t(text, gadol_verb=is_gadol_verb(parsing))
             return _hebrew_t(text)
 
     return transliterate
@@ -1382,11 +1427,12 @@ class HebrewTransliterator:
         # hebrew_translit() itself, which is what actually applies them.
         self.scheme      = {**SCHEMES[scheme_name], **self._overrides}
 
-    def transliterate(self, text: str) -> str:
-        return hebrew_translit(text, self.scheme_name, scheme_overrides=self._overrides)
+    def transliterate(self, text: str, gadol_verb: bool = False) -> str:
+        return hebrew_translit(text, self.scheme_name, scheme_overrides=self._overrides,
+                               gadol_verb=gadol_verb)
 
-    def __call__(self, text: str) -> str:
-        return self.transliterate(text)
+    def __call__(self, text: str, gadol_verb: bool = False) -> str:
+        return self.transliterate(text, gadol_verb)
 
     def __repr__(self) -> str:
         return f"HebrewTransliterator(scheme='{self.scheme_name}')"
