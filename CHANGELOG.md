@@ -63,6 +63,9 @@
   row per Strong's number, 9,370 rows) instead of Genesis. Tokens followed
   by a maqaf get it back, so maqaf words no longer show a false silluq
   stress (`cháy·to` for חַֽיְתוֹ־).
+- **`biblical-transliteration>=0.5.6`** in `requirements.txt` (was
+  unpinned): an older install (0.3.1) gave different Greek and
+  `bt_phonetic` output, and pip never upgraded it.
 - **`flag` column in `compare_translit.py`**: marks rows where
   brill_simple and bt_phonetic disagree on syllable count (`syllables`) or
   on which syllable, counted from the end, is stressed (`stress`), so a
