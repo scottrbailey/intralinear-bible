@@ -358,6 +358,10 @@ def is_mater_lectionis(chars: list, i: int, scheme_name: str,
                 break
         if is_word_initial:
             return False
+        # A yod with its own vowel or a dagesh is a consonant (אֲדֹנִיָּהוּ).
+        yod_marks = get_marks(chars, i)
+        if DAGESH in yod_marks or any(v in VOWELS for v in yod_marks):
+            return False
         if '\u05B4' in prev_vowels:  # hiriq
             return True
         if '\u05B5' in prev_vowels:  # tsere
@@ -557,13 +561,97 @@ def is_qamats_qatan(chars: list, i: int) -> bool:
 # Primary stress cantillation marks (te'amim) — disjunctive accents
 CANTILLATION = set(range(0x0591, 0x05AF + 1))
 
-def silluq_positions(chars: list) -> set[int]:
-    """Indices of consonants whose U+05BD is silluq (primary stress) rather
-    than meteg (secondary stress). Unicode uses one character for both.
-    Silluq marks the last word of a verse and is that word's only accent;
-    meteg sits on a word that also has a real accent, or one joined to the
-    next by maqaf. So: the last U+05BD of a word with no other cantillation
-    that doesn't end in a maqaf."""
+# Accents written on a fixed letter whatever syllable is stressed: the
+# word's last letter (postpositive) or first letter (prepositive).
+POSITIONAL_ACCENTS = frozenset({
+    0x0592,  # segolta (post)
+    0x0599,  # pashta (post)
+    0x05A9,  # telisha qetana (post)
+    0x05AE,  # zarqa (post)
+    0x05A0,  # telisha gedola (pre)
+    0x059A,  # yetiv (pre)
+    0x05AD,  # dehi (pre)
+    0x059D,  # geresh muqdam (pre)
+})
+FURTIVE_LETTERS = {'\u05D7', '\u05E2', '\u05D4'}  # ח ע ה(+mappiq)
+
+
+def _base_of(chars: list, k: int, start: int) -> int:
+    """Index of the consonant that the mark at k belongs to."""
+    while k > start and is_combining(chars[k]):
+        k -= 1
+    return k
+
+
+def _last_nucleus(chars: list, start: int, end: int) -> int | None:
+    """Consonant carrying the word's last full vowel (a holam-vav or shureq
+    vav counts as its own), skipping a word-final furtive patach."""
+    last_letter = max((k for k in range(start, end) if is_hebrew(chars[k])), default=None)
+    for k in range(end - 1, start - 1, -1):
+        if not is_hebrew(chars[k]):
+            continue
+        marks = get_marks(chars, k)
+        if (k == last_letter and chars[k] in FURTIVE_LETTERS
+                and '\u05B7' in marks):
+            continue
+        if any(v in FULL_VOWELS for v in marks):
+            return k
+        if chars[k] == '\u05D5' and DAGESH in marks and k != start:
+            return k  # shureq
+    return None
+
+
+_SEGOLATE_FIRST = {'\u05B6', '\u05B5', '\u05B9', '\u05B7'}  # segol tsere holam patach
+_GUTTURALS = {'\u05D0', '\u05D4', '\u05D7', '\u05E2'}
+
+
+def _segolate_penult(chars: list, start: int, end: int, last: int) -> int | None:
+    """If the word ends in a segolate (מֶלֶךְ, סֵפֶר, קֹדֶשׁ, נַעַר, זֶרַע,
+    וַיֹּאמֶר), return the consonant of its stressed next-to-last syllable.
+
+    `last` carries the final vowel. The shape: that vowel is segol (or
+    patach beside a guttural), the final syllable is closed by one real
+    consonant (not a mater ה/ו/י/א), `last` has no dagesh, and the letter
+    before it carries segol, tsere, holam or patach. Qamats + segol is left
+    out: it is as often final-stressed (בָּבֶל) as not (אָרֶץ)."""
+    letters = [k for k in range(start, end) if is_hebrew(chars[k])]
+    if last not in letters:
+        return None
+    idx = letters.index(last)
+    closer = letters[idx + 1:]
+    if idx < 1 or len(closer) != 1 or chars[closer[0]] in {'\u05D4', '\u05D5', '\u05D9', '\u05D0'}:
+        return None
+    if any(m in FULL_VOWELS for m in get_marks(chars, closer[0])):
+        return None
+    last_marks = get_marks(chars, last)
+    if DAGESH in last_marks:
+        return None
+    prev = letters[idx - 1]
+    if is_quiescent_aleph(chars, prev) and idx >= 2:
+        prev = letters[idx - 2]  # silent aleph in between (וַיֹּאמֶר)
+    v_prev = [m for m in get_marks(chars, prev) if m in FULL_VOWELS]
+    v_final = [m for m in last_marks if m in FULL_VOWELS]
+    if not v_prev or not v_final or v_prev[-1] not in _SEGOLATE_FIRST:
+        return None
+    if v_final[-1] == '\u05B6':
+        return prev
+    if v_final[-1] == '\u05B7' and (chars[last] in _GUTTURALS or chars[closer[0]] in _GUTTURALS):
+        return prev
+    return None
+
+
+def stress_positions(chars: list) -> set[int]:
+    """Indices of consonants carrying primary stress, word by word:
+      1. the last ordinary (non-positional) accent marks its own syllable;
+         an earlier one is secondary (מ֣וֹעֲדִ֔ים mo·a·dím, ole-veyored);
+      2. else a positional accent written twice: the first copy marks it;
+      3. else a positional accent alone: the last syllable (the default),
+         or the one before it in a segolate (see _segolate_penult);
+      4. else silluq -- U+05BD, the same character as meteg, as the sole
+         accent of a verse-final word: the last U+05BD of a word with no
+         accent that doesn't end in a maqaf. Any other U+05BD is meteg
+         (secondary stress) and marks nothing.
+    """
     positions: set[int] = set()
     start = 0
     n = len(chars)
@@ -571,17 +659,29 @@ def silluq_positions(chars: list) -> set[int]:
         end = start
         while end < n and (is_hebrew(chars[end]) or is_combining(chars[end])):
             end += 1
-        word = range(start, end)
         if end > start:
-            ends_in_maqaf = end < n and chars[end] == MAQAF
-            has_accent = any(ord(chars[k]) in CANTILLATION for k in word)
-            if not ends_in_maqaf and not has_accent:
-                last_meteg = next((k for k in reversed(word) if chars[k] == METEG), None)
+            accents = [k for k in range(start, end) if ord(chars[k]) in CANTILLATION]
+            ordinary = [k for k in accents if ord(chars[k]) not in POSITIONAL_ACCENTS]
+            positional = [k for k in accents if ord(chars[k]) in POSITIONAL_ACCENTS]
+            if ordinary:
+                positions.add(_base_of(chars, ordinary[-1], start))
+            elif positional:
+                counts = {}
+                for k in positional:
+                    counts.setdefault(chars[k], []).append(k)
+                doubled = [ks for ks in counts.values() if len(ks) > 1]
+                if doubled:
+                    positions.add(_base_of(chars, doubled[0][0], start))
+                else:
+                    nucleus = _last_nucleus(chars, start, end)
+                    if nucleus is not None:
+                        segolate = _segolate_penult(chars, start, end, nucleus)
+                        positions.add(segolate if segolate is not None else nucleus)
+            elif not (end < n and chars[end] == MAQAF):
+                last_meteg = next((k for k in range(end - 1, start - 1, -1)
+                                   if chars[k] == METEG), None)
                 if last_meteg is not None:
-                    base = last_meteg
-                    while base > start and is_combining(chars[base]):
-                        base -= 1
-                    positions.add(base)
+                    positions.add(_base_of(chars, last_meteg, start))
         start = end + 1
     return positions
 
@@ -618,7 +718,7 @@ def hebrew_translit(text: str, scheme_name: str = 'brill_simple',
     units  = []
     i      = 0
     tlen   = len(chars)
-    silluq = silluq_positions(chars)
+    stress_at = stress_positions(chars)
 
     def push_unit(text, has_vowel=False, has_stress=False, is_word_break=False,
                   closes_syllable=False):
@@ -689,8 +789,7 @@ def hebrew_translit(text: str, scheme_name: str = 'brill_simple',
         marks      = get_marks(chars, i)
         has_dagesh   = DAGESH in marks
         has_sin_dot  = SIN_DOT in marks
-        # U+05BD is meteg (secondary stress, ignored) except as silluq.
-        stressed     = has_cantillation(marks) or i in silluq
+        stressed     = i in stress_at  # see stress_positions()
 
         # ---- Resolve consonant ----
         base_char = FINAL_FORMS.get(char, char)
@@ -846,10 +945,13 @@ def _group_syllables(word_units: list) -> list:
     stressed  = False
 
     for text, has_vowel, has_s, _, closes in word_units:
-        if not text:
-            continue
+        # Record stress before skipping an empty unit: an accent on a letter
+        # a scheme writes as nothing (aleph, ayin) still belongs to the
+        # syllable whose vowel follows (יֵעוֹרוּ ye·ó·ru).
         if has_s:
             stressed = True
+        if not text:
+            continue
         if has_vowel:
             # A trailing opener (closes_syllable=False) pairs with this vowel
             # to open the new syllable; everything before it closes the

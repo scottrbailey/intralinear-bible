@@ -35,6 +35,20 @@
 - **Misplaced syllable dot at an internal maqaf** (`translit.py`): compound
   names in lemma headwords split mid-syllable (`be·t-el`, `i·sh-bo·shet`).
   The maqaf is now a word break, giving `bet-el`, `ish-bo·shet`.
+- **Doubled yod dropped after hiriq** (`translit.py`): a yod with its own
+  vowel or a dagesh was treated as a silent vowel letter, losing a whole
+  syllable — `a·do·ni·hu` (Adonijah), `tzi·on` (Zion), `chiz·qih`
+  (Hezekiah). Now `a·do·niy·yá·hu`, `tziy·yón`, `chiz·qiy·yáh`.
+- **Stress from accents with a fixed position** (`translit.py`): pashta,
+  segolta, telisha, zarqa, dehi, yetiv and geresh muqdam always sit on a
+  word's first or last letter, so they no longer mark their own syllable.
+  The stress goes on the last syllable instead (the next-to-last in a
+  segolate), or where the accent is written twice, on the first copy:
+  `vay·hí` (was unstressed), `at·tém` (was `át·tem`), `yyó·mer`. With two
+  ordinary accents, only the last marks stress (`mo·a·dím`). An accent on
+  a letter written as nothing (ayin, aleph) now carries over to the next
+  vowel (`ye·ó·ru`). Checked against the whole WLC: 21,119 outputs changed
+  stress only; 2,772 regained their yod.
 - **Meteg marked as stress** (`translit.py`): meteg (secondary stress) got
   the stress mark like a real accent — `há·a·dám`, `váy·hi`. It's now
   ignored, except where U+05BD is silluq (the same character, as the sole

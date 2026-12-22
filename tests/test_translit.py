@@ -205,6 +205,77 @@ class TestMetegVsSilluq:
         assert translit.hebrew_translit(heb, "brill_simple") == expected
 
 
+class TestPositionalAccents:
+    """Accents written on a word's first or last letter whatever its stress
+    (pashta, segolta, telisha, zarqa, dehi, yetiv, geresh muqdam) don't mark
+    their own syllable. Regression: stress lost (vay·hi) or on the first
+    syllable (át·tem)."""
+
+    @pytest.mark.parametrize("heb,expected", [
+        ("וַֽיְהִי֙",   "vay·hí"),      # pashta on a silent final yod
+        ("רוּחַ֙",     "rú·ach"),      # furtive patach skipped
+        ("אַ֭תֶּם",     "at·tém"),      # dehi (prepositive)
+        ("מֵ֩תָה֩",    "mé·tah"),      # telisha written twice: first copy
+        ("שָׁ֝א֗וּל",   "sha·úl"),      # geresh muqdam + revia
+    ])
+    def test_stress(self, heb: str, expected: str) -> None:
+        assert translit.hebrew_translit(heb, "brill_simple") == expected
+
+
+class TestSegolateStress:
+    """With only a positional accent, a segolate is stressed on its
+    next-to-last syllable; other words default to the last."""
+
+    @pytest.mark.parametrize("heb,expected", [
+        ("יֹּאמֶר֩", "yyó·mer"),    # silent aleph between the vowels
+        ("קֹ֙דֶשׁ",  "qó·desh"),
+        ("סֵפֶר֙",   "sé·fer"),
+        ("זֶ֙רַע",   "zé·ra"),      # patach beside a guttural
+        ("מֹשֶׁה֙",  "mo·shéh"),    # open final syllable
+        ("אַתֶּם֙",  "at·tém"),     # dagesh: not a segolate
+        ("בָּבֶל֙",  "ba·vél"),     # qamats + segol: left at the default
+    ])
+    def test_stress(self, heb: str, expected: str) -> None:
+        assert translit.hebrew_translit(heb, "brill_simple") == expected
+
+
+class TestTwoOrdinaryAccents:
+    """With two ordinary accents, the last is the main one."""
+
+    @pytest.mark.parametrize("heb,expected", [
+        ("מ֣וֹעֲדִ֔ים", "mo·a·dím"),
+        ("אַ֨בְרָהָ֔ם", "av·ra·hám"),
+    ])
+    def test_stress(self, heb: str, expected: str) -> None:
+        assert translit.hebrew_translit(heb, "brill_simple") == expected
+
+
+class TestConsonantalYod:
+    """A yod with its own vowel or a dagesh is a consonant, even after
+    hiriq. Regression: it was dropped as a vowel letter (a·do·ni·hu,
+    tzi·on, chiz·qih)."""
+
+    @pytest.mark.parametrize("heb,expected", [
+        ("אֲדֹנִיָּ֨הוּ֙", "a·do·niy·yá·hu"),
+        ("צִיּ֑וֹן",     "tziy·yón"),
+        ("אִ֭יּוֹב",     "iy·yóv"),
+        ("חִזְקִיָּ֖ה",  "chiz·qiy·yáh"),
+    ])
+    def test_kept(self, heb: str, expected: str) -> None:
+        assert translit.hebrew_translit(heb, "brill_simple") == expected
+
+    def test_vowel_letter_yod_still_dropped(self) -> None:
+        assert translit.hebrew_translit("אֱלֹהִ֑ים", "brill_simple") == "e·lo·hím"
+
+
+class TestStressOnSilentLetter:
+    """An accent on a letter written as nothing (ayin, aleph) moves to the
+    syllable whose vowel follows. Regression: ye·o·ru."""
+
+    def test_ayin(self) -> None:
+        assert translit.hebrew_translit("יֵע֨וֹרוּ֙", "brill_simple") == "ye·ó·ru"
+
+
 class TestQuiescentAleph:
     """sbl_academic writes a quiescent aleph as ʾ; it closes the syllable
     before it. Regression: bə·rē·ʾšît."""
