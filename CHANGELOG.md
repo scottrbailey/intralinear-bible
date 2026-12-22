@@ -35,6 +35,14 @@
 - **Misplaced syllable dot at an internal maqaf** (`translit.py`): compound
   names in lemma headwords split mid-syllable (`be·t-el`, `i·sh-bo·shet`).
   The maqaf is now a word break, giving `bet-el`, `ish-bo·shet`.
+- **Perfect 1cs/2ms/1cp stressed on the ending** (`translit.py`): with
+  only a positional accent to go on, `va·khi·tí` for בָ֭כִיתִי. These forms
+  are stressed before the ending, and the parsing now says so:
+  `va·khí·ti`, `a·cház·ta`, `a·már·nu`. Weqatal 1cs/2ms keep the stress on
+  the ending; an ordinary accent still decides on its own. Checked against
+  the whole WLC: 340 outputs changed stress, nothing else.
+  `hebrew_translit()` and `HebrewTransliterator` now take the parsing tag
+  itself (`parsing=`) in place of the `gadol_verb` flag.
 - **Qamats qatan missed before a silent sheva** (`translit.py`, verse
   formatters): `cha·khᵉ·máh` for חָכְמָה. A qamats before a sheva is now
   qatan unless a meteg or an accent marks it gadol — `chokh·máh`,

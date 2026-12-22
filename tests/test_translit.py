@@ -342,6 +342,49 @@ class TestSourceWordParsing:
         assert SourceWord(tokens=[stem], stem=stem, text="x", lang="H").parsing == "V-Qal-Perf-3fs V-AAI-3S"
 
 
+class TestPenultPerfect:
+    """Perfect 1cs/2ms/1cp are stressed before the ending. With only a
+    positional accent the pointing doesn't say so; the parsing does.
+    Regression: va·khi·tí for בָ֭כִיתִי."""
+
+    @pytest.fixture
+    def fn(self):
+        return translit.make_transliterator("brill_simple", "SIMPLE",
+                                            syllable_sep="·", stress_marker="\u0301")
+
+    @pytest.mark.parametrize("heb,parsing,expected", [
+        ("בָ֭כִיתִי",   "Vqp1cs",          "va·khí·ti"),
+        ("בָ֭כִיתִי",   "V-Qal-Perf-1cs",  "va·khí·ti"),
+        ("אָ֭חַזְתָּ",   "Vqp2ms",          "a·cház·ta"),
+        ("אָמַרְנוּ֩",   "Vqp1cp",          "a·már·nu"),
+        ("בֵּ֝רַֽכְנוּ",  "V-Piel-Perf-1cp", "be·rákh·nu"),
+        ("בָ֭כִיתִי",   "Vqq1cs",          "va·khi·tí"),   # weqatal: ending
+        ("בָ֭כִיתִי",   "",                "va·khi·tí"),   # no parsing: default
+        ("שָׁמַרְתִּ֣י",  "Vqp1cs",          "sha·mar·tí"),  # ordinary accent wins
+    ])
+    def test_stress(self, fn, heb: str, parsing: str, expected: str) -> None:
+        assert fn(heb, "H", parsing=parsing) == expected
+
+    @pytest.mark.parametrize("parsing,expected", [
+        ("V-Qal-Perf-1cs", True),
+        ("V-Hifil-Perf-2ms", True),
+        ("V-Qal-Perf-1cp", True),
+        ("V-Qal-ConjPerf-1cp", True),
+        ("V-Qal-ConjPerf-1cs", False),
+        ("V-Qal-Perf-3fs", False),
+        ("V-Qal-Perf-2mp", False),
+        ("Vqp1cs", True),
+        ("VNp2ms", True),
+        ("Vqq1cp", True),
+        ("Vqq2ms", False),
+        ("Vqi1cs", False),
+        ("Ncmsa", False),
+        ("", False),
+    ])
+    def test_tags(self, parsing: str, expected: bool) -> None:
+        assert translit.is_penult_perfect(parsing) is expected
+
+
 class TestQuiescentAleph:
     """sbl_academic writes a quiescent aleph as ʾ; it closes the syllable
     before it. Regression: bə·rē·ʾšît."""

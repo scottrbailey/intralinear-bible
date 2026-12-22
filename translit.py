@@ -436,6 +436,23 @@ def is_gadol_verb(parsing: str) -> bool:
             and not _QATAN_VERB_RE.search(parsing))
 
 
+# Perfect 1cs, 2ms and 1cp: stressed on the syllable before the ending
+# (קָטַ֫לְתִּי qā·ṭál·tî, קָטַ֫לְנוּ qā·ṭál·nû). Weqatal 1cs/2ms shift it to the
+# ending (וְקָטַלְתִּ֫י), so only 1cp is included there.
+_PENULT_PERFECT_RE = re.compile(
+    r'\bV-\w+-(?:Perf-(?:1cs|2ms|1cp)|ConjPerf-1cp)\b'   # BSB: V-Qal-Perf-1cs
+    r'|(?:^|\s)H?V\w(?:p(?:1cs|2ms|1cp)|q1cp)',           # macula: Vqp1cs, Vqq1cp
+    re.IGNORECASE)
+
+
+def is_penult_perfect(parsing: str) -> bool:
+    """True if a token's parsing (BSB or macula, see is_gadol_verb) marks a
+    perfect stressed before its ending: 1cs and 2ms (not weqatal), and 1cp.
+    Used only where the accent doesn't say, i.e. a positional accent alone
+    (בָ֭כִיתִי ba·khí·ti)."""
+    return bool(parsing) and bool(_PENULT_PERFECT_RE.search(parsing))
+
+
 def is_vocal_sheva(chars: list, i: int, gadol_verb: bool = False) -> bool:
     """Determine if sheva at position i is vocal (na) or silent (nach)."""
     # Word-final sheva is always silent
@@ -638,6 +655,25 @@ def _last_nucleus(chars: list, start: int, end: int) -> int | None:
     return None
 
 
+def _nuclei(chars: list, start: int, end: int) -> list[int]:
+    """Consonants carrying the word's full vowels, in order (a holam-vav or
+    shureq vav counts as its own), less a word-final furtive patach."""
+    last_letter = max((k for k in range(start, end) if is_hebrew(chars[k])), default=None)
+    found = []
+    for k in range(start, end):
+        if not is_hebrew(chars[k]):
+            continue
+        marks = get_marks(chars, k)
+        if (k == last_letter and chars[k] in FURTIVE_LETTERS
+                and '\u05B7' in marks):
+            continue
+        if any(v in FULL_VOWELS for v in marks):
+            found.append(k)
+        elif chars[k] == '\u05D5' and DAGESH in marks and k != start:
+            found.append(k)  # shureq
+    return found
+
+
 _SEGOLATE_FIRST = {'\u05B6', '\u05B5', '\u05B9', '\u05B7'}  # segol tsere holam patach
 _GUTTURALS = {'\u05D0', '\u05D4', '\u05D7', '\u05E2'}
 
@@ -677,13 +713,15 @@ def _segolate_penult(chars: list, start: int, end: int, last: int) -> int | None
     return None
 
 
-def stress_positions(chars: list) -> set[int]:
+def stress_positions(chars: list, penult_perfect: bool = False) -> set[int]:
     """Indices of consonants carrying primary stress, word by word:
       1. the last ordinary (non-positional) accent marks its own syllable;
          an earlier one is secondary (מ֣וֹעֲדִ֔ים mo·a·dím, ole-veyored);
       2. else a positional accent written twice: the first copy marks it;
       3. else a positional accent alone: the last syllable (the default),
-         or the one before it in a segolate (see _segolate_penult);
+         or the one before it in a segolate (see _segolate_penult) or, for
+         the last word, in a perfect such as קָטַלְתִּי (penult_perfect, see
+         is_penult_perfect);
       4. else silluq -- U+05BD, the same character as meteg, as the sole
          accent of a verse-final word: the last U+05BD of a word with no
          accent that doesn't end in a maqaf. Any other U+05BD is meteg
@@ -711,7 +749,11 @@ def stress_positions(chars: list) -> set[int]:
                     positions.add(_base_of(chars, doubled[0][0], start))
                 else:
                     nucleus = _last_nucleus(chars, start, end)
-                    if nucleus is not None:
+                    nuclei = _nuclei(chars, start, end)
+                    last_word = not any(is_hebrew(c) for c in chars[end:])
+                    if penult_perfect and last_word and len(nuclei) >= 2:
+                        positions.add(nuclei[-2])
+                    elif nucleus is not None:
                         segolate = _segolate_penult(chars, start, end, nucleus)
                         positions.add(segolate if segolate is not None else nucleus)
             elif not (end < n and chars[end] == MAQAF):
@@ -732,12 +774,14 @@ def has_cantillation(marks: list) -> bool:
 
 def hebrew_translit(text: str, scheme_name: str = 'brill_simple',
                      scheme_overrides: dict | None = None,
-                     gadol_verb: bool = False) -> str:
+                     parsing: str = '') -> str:
     """
     Transliterate Hebrew text using the specified scheme.
-    gadol_verb: the word is a verb form with qamats gadol (see
-    is_gadol_verb), which pointing alone can't tell from a noun like חָכְמָה.
+    parsing: the token's grammar tag(s), BSB (V-Qal-Perf-3fs) or macula
+    (Vqp3fs), for what pointing alone can't tell: qamats in verb forms
+    (is_gadol_verb) and the stress of some perfects (is_penult_perfect).
     """
+    gadol_verb = is_gadol_verb(parsing)
     scheme      = {**SCHEMES.get(scheme_name, SCHEMES['brill_simple']), **(scheme_overrides or {})}
     divine      = scheme.get('divine_name', 'Yehovah')
     syl_sep     = scheme.get('syllable_sep', '')
@@ -758,7 +802,7 @@ def hebrew_translit(text: str, scheme_name: str = 'brill_simple',
     units  = []
     i      = 0
     tlen   = len(chars)
-    stress_at = stress_positions(chars)
+    stress_at = stress_positions(chars, is_penult_perfect(parsing))
 
     def push_unit(text, has_vowel=False, has_stress=False, is_word_break=False,
                   closes_syllable=False):
@@ -1327,7 +1371,7 @@ def make_transliterator(hebrew_scheme: str | None = "brill_simple",
                         stress_marker: str | None = None) -> callable:
     """Return a configured transliterate(text, lang, is_proper, provided, parsing)
     function. `parsing` is the token's grammar tag(s) -- BSB or macula, see
-    is_gadol_verb(); only our own Hebrew schemes use it.
+    is_gadol_verb() and is_penult_perfect(); only our own Hebrew schemes use it.
 
     Hebrew/Aramaic: uses our HebrewTransliterator if hebrew_scheme is in SCHEMES,
                     otherwise delegates to bt.HebrewTransliterator (falling back to
@@ -1396,7 +1440,7 @@ def make_transliterator(hebrew_scheme: str | None = "brill_simple",
             if _hebrew_t is None:
                 return provided or text
             if isinstance(_hebrew_t, HebrewTransliterator):
-                return _hebrew_t(text, gadol_verb=is_gadol_verb(parsing))
+                return _hebrew_t(text, parsing=parsing)
             return _hebrew_t(text)
 
     return transliterate
@@ -1427,12 +1471,12 @@ class HebrewTransliterator:
         # hebrew_translit() itself, which is what actually applies them.
         self.scheme      = {**SCHEMES[scheme_name], **self._overrides}
 
-    def transliterate(self, text: str, gadol_verb: bool = False) -> str:
+    def transliterate(self, text: str, parsing: str = '') -> str:
         return hebrew_translit(text, self.scheme_name, scheme_overrides=self._overrides,
-                               gadol_verb=gadol_verb)
+                               parsing=parsing)
 
-    def __call__(self, text: str, gadol_verb: bool = False) -> str:
-        return self.transliterate(text, gadol_verb)
+    def __call__(self, text: str, parsing: str = '') -> str:
+        return self.transliterate(text, parsing)
 
     def __repr__(self) -> str:
         return f"HebrewTransliterator(scheme='{self.scheme_name}')"
