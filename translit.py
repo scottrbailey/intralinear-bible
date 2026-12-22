@@ -583,9 +583,16 @@ def hebrew_translit(text: str, scheme_name: str = 'brill_simple',
                 elif char == PASEQ:
                     push_unit(' ', is_word_break=True)  # paseq = word boundary
                 elif char == MAQAF:
+                    # Trailing maqaf (BSB keeps it on the token, e.g. עַל־) is
+                    # dropped: it binds the word to the *next* Hebrew word, which
+                    # in English word order often isn't beside it, so a dangling
+                    # '-' is just noise. Internal maqaf (compound names in
+                    # lemma headwords, e.g. בֵּית־אֵל) still becomes '-'.
+                    if not any(is_hebrew(c) for c in chars[i + 1:]):
+                        pass
                     # Maqaf attaches to the preceding unit — append to its tail
                     # rather than creating a new unit that would get its own syllable
-                    if units:
+                    elif units:
                         last = list(units[-1])
                         last[0] = last[0] + '-'
                         units[-1] = tuple(last)

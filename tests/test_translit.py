@@ -157,6 +157,22 @@ class TestDageshLeneAfterShinSin:
         assert translit.hebrew_translit(heb, scheme) == expected
 
 
+class TestTrailingMaqaf:
+    """A trailing maqaf (kept on BSB's tokens) is dropped in every scheme.
+    Regression: it came through as a dangling hyphen (al-, vay·hi-)."""
+
+    @pytest.mark.parametrize("scheme", list(translit.SCHEMES))
+    @pytest.mark.parametrize("heb", ["עַל־", "וַֽיְהִי־", "כָּל־", "אֶת־"])
+    def test_dropped(self, heb: str, scheme: str) -> None:
+        with_maqaf = translit.hebrew_translit(heb, scheme)
+        assert not with_maqaf.endswith("-"), with_maqaf
+        assert with_maqaf == translit.hebrew_translit(heb.rstrip("־"), scheme)
+
+    def test_internal_maqaf_kept(self) -> None:
+        """Compound names (lemma headwords) keep their joining hyphen."""
+        assert "-" in translit.hebrew_translit("אִי־כָבוֹד", "brill_simple")
+
+
 class TestNonVowelPointsOnFinalHe:
     """Rafe and the extraordinary upper dot are not vowels: a final he carrying
     only those is still a silent mater, dropped by sbl_simple like its plain

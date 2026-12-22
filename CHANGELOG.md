@@ -29,6 +29,10 @@
 - `tests/test_reading_plan.py`.
 
 ### Fixed
+- **Dangling hyphen from trailing maqaf** (`translit.py`): BSB's tokens keep
+  the maqaf (עַל־), which came through as a trailing hyphen in every scheme
+  (`al-`, `vay·hi-`). A trailing maqaf is now dropped; an internal one
+  (compound-name lemma headwords such as בֵּית־אֵל) is unchanged for now.
 - **BTB-L2 silently built with no helper text** (`utils/import_bsb_table.py`,
   `main.py`): the BSB import recreates `bsb_tables.db` from scratch, dropping
   `strongs_lemma`, and the composer treats a missing table as "no lemmas" —
