@@ -28,23 +28,25 @@ def gk():
 class TestQamatsGadol:
     """Monosyllabic words with qamats must be gadol (ā, rendered 'a'), never qatan (ō, 'o').
     A monosyllabic word is inherently accented, so qamats qatan is impossible.
-    All examples carry cantillation or meteg to make the accent explicit."""
+    All examples carry cantillation or meteg to make the accent explicit;
+    the output carries no stress mark, since a one-syllable word has nothing
+    to contrast it with (see TestMonosyllableStress)."""
 
     CASES = [
         # (Hebrew, strongs, expected_substr, label)
-        ("שָׁ֔ם",   "H8033", "shám",  "sham — there"),
-        ("רָֽע",    "H7451", "rá",    "ra — evil"),
-        ("נָ֥ע",    "H5303", "ná",    "na — wanderer"),
-        ("נָ֖ד",    "H5110", "nád",   "nad — wanderer"),
-        ("אָ֣ז",    "H0227", "áz",    "az — then"),
-        ("חָ֥ם",    "H2526", "chám",  "Ham — proper name"),
-        ("נָ֣א",    "H4994", "ná",    "na — please"),
-        ("הָ֑ם",    "H1990", "hám",   "Ham — place name"),
-        ("דָּֽן",   "H1835", "dán",   "Dan — proper name"),
-        ("גָ֑ד",    "H1409", "gád",   "Gad — proper name"),
-        ("גָ֑ל",    "H1530", "gál",   "gal — wave"),
-        ("בָ֞ר",    "H1250", "vár",   "bar — grain"),
-        ("עָֽז",    "H5794", "áz",    "az — strong"),
+        ("שָׁ֔ם",   "H8033", "sham",  "sham — there"),
+        ("רָֽע",    "H7451", "ra",    "ra — evil"),
+        ("נָ֥ע",    "H5303", "na",    "na — wanderer"),
+        ("נָ֖ד",    "H5110", "nad",   "nad — wanderer"),
+        ("אָ֣ז",    "H0227", "az",    "az — then"),
+        ("חָ֥ם",    "H2526", "cham",  "Ham — proper name"),
+        ("נָ֣א",    "H4994", "na",    "na — please"),
+        ("הָ֑ם",    "H1990", "ham",   "Ham — place name"),
+        ("דָּֽן",   "H1835", "dan",   "Dan — proper name"),
+        ("גָ֑ד",    "H1409", "gad",   "Gad — proper name"),
+        ("גָ֑ל",    "H1530", "gal",   "gal — wave"),
+        ("בָ֞ר",    "H1250", "var",   "bar — grain"),
+        ("עָֽז",    "H5794", "az",    "az — strong"),
     ]
 
     @pytest.mark.parametrize("hebrew,strongs,substr,label", CASES)
@@ -171,6 +173,36 @@ class TestTrailingMaqaf:
     def test_internal_maqaf_kept(self) -> None:
         """Compound names (lemma headwords) keep their joining hyphen."""
         assert "-" in translit.hebrew_translit("אִי־כָבוֹד", "brill_simple")
+
+
+class TestMonosyllableStress:
+    """A one-syllable word gets no stress mark, even with cantillation or
+    meteg. Regression: ét, shám, ál-."""
+
+    @pytest.mark.parametrize("heb,expected", [
+        ("אֵ֥ת",  "et"),
+        ("שָׁ֔ם", "sham"),
+        ("עַֽל־", "al"),
+    ])
+    def test_no_stress(self, tl, heb: str, expected: str) -> None:
+        assert tl(heb) == expected
+
+    def test_polysyllable_keeps_stress(self, tl) -> None:
+        assert tl("בְּרֵאשִׁ֖ית") == "beꞏreꞏshít"
+
+
+class TestInternalMaqaf:
+    """An internal maqaf (compound-name lemma headwords) is a word break:
+    each side is syllabified on its own. Regression: be·t-el, i·sh-bo·shet."""
+
+    @pytest.mark.parametrize("heb,scheme,expected", [
+        ("בֵּית־אֵל",     "brill_simple", "bet-el"),
+        ("אִישׁ־בֹּשֶׁת",  "brill_simple", "ish-bo·shet"),
+        ("כָּל־הָאָרֶץ",  "brill_simple", "kol-ha·a·retz"),
+        ("כָּל־הָאָרֶץ",  "sbl_simple",   "kol-haarets"),
+    ])
+    def test_split_at_maqaf(self, heb: str, scheme: str, expected: str) -> None:
+        assert translit.hebrew_translit(heb, scheme) == expected
 
 
 class TestNonVowelPointsOnFinalHe:

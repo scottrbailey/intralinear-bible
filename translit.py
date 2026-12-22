@@ -587,17 +587,10 @@ def hebrew_translit(text: str, scheme_name: str = 'brill_simple',
                     # dropped: it binds the word to the *next* Hebrew word, which
                     # in English word order often isn't beside it, so a dangling
                     # '-' is just noise. Internal maqaf (compound names in
-                    # lemma headwords, e.g. בֵּית־אֵל) still becomes '-'.
-                    if not any(is_hebrew(c) for c in chars[i + 1:]):
-                        pass
-                    # Maqaf attaches to the preceding unit — append to its tail
-                    # rather than creating a new unit that would get its own syllable
-                    elif units:
-                        last = list(units[-1])
-                        last[0] = last[0] + '-'
-                        units[-1] = tuple(last)
-                    else:
-                        push_unit('-', is_word_break=False)
+                    # lemma headwords, e.g. בֵּית־אֵל) becomes a '-' word break,
+                    # so each side is syllabified on its own (bet-el, not be·t-el).
+                    if any(is_hebrew(c) for c in chars[i + 1:]):
+                        push_unit('-', is_word_break=True)
                 elif char == ' ':
                     push_unit(' ', is_word_break=True)
                 else:
@@ -871,15 +864,13 @@ def _build_output(units: list, syl_sep: str, stress_mark,
 
         syllables  = _group_syllables(data)
         word_parts = []
+        # A one-syllable word has nothing to contrast its stress with.
+        mark_stress = stress_mark and len(syllables) > 1
 
         for j, (syl_text, has_stress) in enumerate(syllables):
             if j > 0 and syl_sep:
-                # Don't insert separator if previous syllable ends with maqaf
-                # or if this syllable starts with maqaf remnant
-                prev_text = syllables[j-1][0]
-                if not prev_text.endswith('-'):
-                    word_parts.append(syl_sep)
-            if stress_mark and has_stress:
+                word_parts.append(syl_sep)
+            if mark_stress and has_stress:
                 syl_text = _apply_stress(syl_text, stress_mark)
             word_parts.append(syl_text)
 

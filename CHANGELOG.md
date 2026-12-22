@@ -31,8 +31,13 @@
 ### Fixed
 - **Dangling hyphen from trailing maqaf** (`translit.py`): BSB's tokens keep
   the maqaf (עַל־), which came through as a trailing hyphen in every scheme
-  (`al-`, `vay·hi-`). A trailing maqaf is now dropped; an internal one
-  (compound-name lemma headwords such as בֵּית־אֵל) is unchanged for now.
+  (`al-`, `vay·hi-`). A trailing maqaf is now dropped.
+- **Misplaced syllable dot at an internal maqaf** (`translit.py`): compound
+  names in lemma headwords split mid-syllable (`be·t-el`, `i·sh-bo·shet`).
+  The maqaf is now a word break, giving `bet-el`, `ish-bo·shet`.
+- **Stress marked on one-syllable words** (`translit.py`): a word with a
+  single syllable no longer gets a stress mark (`et`, not `ét`). Checked
+  against the whole WLC: 9,969 outputs changed, all of them only that.
 - **BTB-L2 silently built with no helper text** (`utils/import_bsb_table.py`,
   `main.py`): the BSB import recreates `bsb_tables.db` from scratch, dropping
   `strongs_lemma`, and the composer treats a missing table as "no lemmas" —
