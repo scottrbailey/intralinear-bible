@@ -35,6 +35,13 @@
 - **Misplaced syllable dot at an internal maqaf** (`translit.py`): compound
   names in lemma headwords split mid-syllable (`be·t-el`, `i·sh-bo·shet`).
   The maqaf is now a word break, giving `bet-el`, `ish-bo·shet`.
+- **Wayyiqtol with only a positional accent stressed on the last
+  syllable** (`translit.py`): `vay·yi·vén` for וַיִּבֶן֩. A wayyiqtol pulls
+  its stress back onto an open penult when the last syllable is closed:
+  `vay·yí·ven`, `vay·yá·qom`, `vay·yó·mar`, Niphal `vay·yish·shá·va`. Not
+  for 1cs, forms with a pronominal suffix, a hateph penult, or a jussive
+  without the waw (`is_retracting_wayyiqtol`). An ordinary accent still
+  decides on its own. 43 words (81 occurrences) in WLC.
 - **Sheva after a silent aleph read as silent** (`translit.py`):
   `vay·yom·rú` for וַיֹּאמְרוּ, `yokh·lú`, `rosh·khá`. The sheva rule
   looked only at the letter before it; past a silent aleph it now looks at

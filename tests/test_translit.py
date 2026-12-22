@@ -512,6 +512,44 @@ class TestShortImperfectQamats:
         assert translit.is_short_imperfect(parsing) is expected
 
 
+class TestRetractedWayyiqtol:
+    """A wayyiqtol with only a positional accent pulls its stress back onto
+    an open penult when the last syllable is closed. Regression:
+    vay·yi·vén for וַיִּבֶן֩."""
+
+    @pytest.mark.parametrize("heb,parsing,expected", [
+        ("וַיִּבֶן֩",     "C Vqw3ms",               "vay·yí·ven"),
+        ("וַיָּקָם֩",     "C Vqw3ms",               "vay·yá·qom"),
+        ("וַיִּיצֶר֩",    "C Vqw3ms",               "vay·yí·tzer"),   # vowel-letter yod between
+        ("וַיִּשָּׁבַע֙",  "C VNw3ms",               "vay·yish·shá·va"),
+        ("וַיָּקָם֩",     "V-Qal-ConsecImperf-3ms", "vay·yá·qom"),
+        ("וַיִּשְׁבֹּת֙",  "C Vqw3ms",               "vay·yish·bót"),  # closed penult
+        ("וַיָּבֹא֙",     "C Vqw3ms",               "vay·ya·vó"),     # open last syllable
+        ("וַיֹּאמְרוּ֙",   "C Vqw3mp",               "vay·yo·mᵉ·rú"),
+        ("וַֽיַּעֲמֹד֙",   "C Vqw3ms",               "vay·ya·a·mód"),  # hateph penult
+        ("וָֽאֹמַר֙",     "C Vqw1cs",               "va·o·már"),      # 1cs
+        ("וַיַּנִּיחֵם֙",  "C Vhw3ms Sp3mp",         "vay·yan·ni·chém"),  # suffix
+        ("יָשֵׂם֩",       "Vqj3ms",                 "ya·sém"),        # jussive, no waw
+        ("וַיִּבֶן֩",     "",                       "vay·yi·vén"),    # no parsing
+    ])
+    def test_stress(self, heb: str, parsing: str, expected: str) -> None:
+        assert translit.hebrew_translit(heb, "brill_simple", parsing=parsing) == expected
+
+    @pytest.mark.parametrize("parsing,expected", [
+        ("C Vqw3ms", True),
+        ("VNw3fs", True),
+        ("V-Hifil-ConsecImperf-3ms", True),
+        ("C Vqw1cs", False),
+        ("V-Qal-ConsecImperf-1cs", False),
+        ("C Vhw3ms Sp3mp", False),
+        ("V-Hifil-ConsecImperf-3ms | 3mp", False),
+        ("Vqj3ms", False),
+        ("", False),
+    ])
+    def test_tags(self, parsing: str, expected: bool) -> None:
+        assert translit.is_retracting_wayyiqtol(parsing) is expected
+
+
 class TestQuiescentAleph:
     """sbl_academic writes a quiescent aleph as ʾ; it closes the syllable
     before it. Regression: bə·rē·ʾšît."""

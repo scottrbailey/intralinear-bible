@@ -459,6 +459,22 @@ def is_short_imperfect(parsing: str) -> bool:
     return bool(parsing) and bool(_SHORT_IMPERFECT_RE.search(parsing))
 
 
+# Wayyiqtol that may pull its stress back: not 1cs (וָאֹמַר wā·ʾō·mar), and
+# not with a pronominal suffix (וַיּוֹשִׁיעֵם), which keeps the stress.
+_WAYYIQTOL_RE = re.compile(r'\bV-\w+-ConsecImperf-(?!1cs)'     # BSB
+                           r'|(?:^|\s)H?V\ww(?!1cs)')           # macula: Vqw3ms
+_SUFFIX_RE = re.compile(r'(?:^|\s)Sp|\|\s*[123][cmf][sp]')      # Sp3mp; | 3mp
+
+
+def is_retracting_wayyiqtol(parsing: str) -> bool:
+    """True if a token's parsing marks a wayyiqtol (not 1cs, no pronominal
+    suffix) that pulls its stress back onto an open penult when the last
+    syllable is closed: וַיִּ֫בֶן way·yí·ven, וַיָּ֫קָם way·yā́·qom. Used only
+    where the accent doesn't say (a positional accent alone)."""
+    return (bool(parsing) and bool(_WAYYIQTOL_RE.search(parsing))
+            and not _SUFFIX_RE.search(parsing))
+
+
 def is_penult_perfect(parsing: str) -> bool:
     """True if a token's parsing (BSB or macula, see is_gadol_verb) marks a
     perfect stressed before its ending: 1cs and 2ms (not weqatal), and 1cp.
@@ -798,7 +814,33 @@ def _segolate_penult(chars: list, start: int, end: int, last: int) -> int | None
     return None
 
 
-def stress_positions(chars: list, penult_perfect: bool = False) -> set[int]:
+def _retracted_penult(chars: list, start: int, end: int, nuclei: list[int]) -> int | None:
+    """The penult of a short imperfect whose stress moves forward: the last
+    syllable closed by a real consonant, the one before it open and right
+    next to it (nothing between them but a silent aleph or vowel-letter
+    yod, no doubling).
+    וַיִּבֶן way·yí·ven, וַיָּקָם way·yā́·qom, וַיִּלָּחֶם; not וַיִּשְׁבֹּת
+    (closed penult), וַיָּבֹא or וַיֹּאמְרוּ (open last syllable)."""
+    if len(nuclei) < 2:
+        return None
+    pen, ult = nuclei[-2], nuclei[-1]
+    if any('\u05B1' <= m <= '\u05B3' for m in get_marks(chars, pen)):
+        return None  # a hateph takes no stress (וַיַּעֲמֹד)
+    closer = [k for k in range(ult + 1, end) if is_hebrew(chars[k])]
+    if not closer or any(chars[k] in '\u05D0\u05D4\u05D5\u05D9' for k in closer):
+        return None  # open last syllable (or a vowel letter ends it)
+    between = [k for k in range(pen + 1, ult) if is_hebrew(chars[k])]
+    if any(not (is_quiescent_aleph(chars, k)
+                or (chars[k] == '\u05D9' and not get_marks(chars, k)))  # וַיִּיצֶר
+           for k in between):
+        return None
+    if DAGESH in get_marks(chars, ult):
+        return None  # doubling closes the penult
+    return pen
+
+
+def stress_positions(chars: list, penult_perfect: bool = False,
+                     retracting: bool = False) -> set[int]:
     """Indices of consonants carrying primary stress, word by word:
       1. the last ordinary (non-positional) accent marks its own syllable;
          an earlier one is secondary (מ֣וֹעֲדִ֔ים mo·a·dím, ole-veyored);
@@ -806,7 +848,8 @@ def stress_positions(chars: list, penult_perfect: bool = False) -> set[int]:
       3. else a positional accent alone: the last syllable (the default),
          or the one before it in a segolate (see _segolate_penult) or, for
          the last word, in a perfect such as קָטַלְתִּי (penult_perfect, see
-         is_penult_perfect);
+         is_penult_perfect) or a wayyiqtol that pulls its stress back
+         (retracting, see is_retracting_wayyiqtol and _retracted_penult);
       4. else silluq -- U+05BD, the same character as meteg, as the sole
          accent of a verse-final word: the last U+05BD of a word with no
          accent that doesn't end in a maqaf. Any other U+05BD is meteg
@@ -836,8 +879,12 @@ def stress_positions(chars: list, penult_perfect: bool = False) -> set[int]:
                     nucleus = _last_nucleus(chars, start, end)
                     nuclei = _nuclei(chars, start, end)
                     last_word = not any(is_hebrew(c) for c in chars[end:])
+                    retracted = (_retracted_penult(chars, start, end, nuclei)
+                                 if retracting and last_word else None)
                     if penult_perfect and last_word and len(nuclei) >= 2:
                         positions.add(nuclei[-2])
+                    elif retracted is not None:
+                        positions.add(retracted)
                     elif nucleus is not None:
                         segolate = _segolate_penult(chars, start, end, nucleus)
                         positions.add(segolate if segolate is not None else nucleus)
@@ -887,9 +934,10 @@ def hebrew_translit(text: str, scheme_name: str = 'brill_simple',
     units  = []
     i      = 0
     tlen   = len(chars)
-    stress_at = stress_positions(chars, is_penult_perfect(parsing))
-    hophal_prefix = _hophal_prefix(chars) if is_hophal(parsing) else None
     short_imperfect = is_short_imperfect(parsing)
+    stress_at = stress_positions(chars, is_penult_perfect(parsing),
+                                 is_retracting_wayyiqtol(parsing))
+    hophal_prefix = _hophal_prefix(chars) if is_hophal(parsing) else None
 
     def push_unit(text, has_vowel=False, has_stress=False, is_word_break=False,
                   closes_syllable=False):
