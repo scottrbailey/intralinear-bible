@@ -35,6 +35,15 @@
 - **Misplaced syllable dot at an internal maqaf** (`translit.py`): compound
   names in lemma headwords split mid-syllable (`be·t-el`, `i·sh-bo·shet`).
   The maqaf is now a word break, giving `bet-el`, `ish-bo·shet`.
+- **Qamats before a silent final he/aleph and maqaf read as qatan**
+  (`translit.py`): `moh` for מָה־, `at·toh` for אַתָּה־, `vay·yiq·ro`.
+  Qamats directly before maqaf is qatan only when a consonant closes its
+  syllable (`kol`); a silent ה or א leaves it open: `mah`, `at·tah`,
+  `vay·yiq·ra`. 264 words (523 occurrences) in WLC changed, all this.
+- **`compare_translit.py --all`** compares the whole Old Testament (one
+  row per Strong's number, 9,370 rows) instead of Genesis. Tokens followed
+  by a maqaf get it back, so maqaf words no longer show a false silluq
+  stress (`cháy·to` for חַֽיְתוֹ־).
 - **Sheva after a stressed long vowel read as vocal** (`translit.py`):
   `lá·yᵉ·lah` for לָ֑יְלָה. A long vowel leaves the sheva vocal only when
   it is unstressed (`ha·yᵉ·táh`); the stressed vowel closes its syllable:

@@ -1,10 +1,11 @@
 """
 utils/compare_translit.py
 
-Compare Hebrew transliteration schemes across unique Strong's numbers in Genesis.
+Compare Hebrew transliteration schemes across unique Strong's numbers in
+Genesis (or, with --all, the whole Old Testament).
 
 Usage:
-    python utils/compare_translit.py [path/to/macula-hebrew.tsv] [output.tsv]
+    python utils/compare_translit.py [--all] [path/to/macula-hebrew.tsv] [output.tsv]
 
 Defaults:
     source: ../../macula-hebrew/WLC/tsv/macula-hebrew.tsv
@@ -14,7 +15,10 @@ Output columns (TSV):
     strongs   original  morph  source   brill_simple   sbl_academic   phonetic_dot   bt_phonetic
 
 Our schemes get each token's macula morph as the parsing hint, as the build
-does (see translit.is_gadol_verb); bt_phonetic doesn't take one.
+does (see translit.is_gadol_verb); bt_phonetic doesn't take one. A token
+followed by a maqaf gets it back (macula keeps it in the `after` column), so
+a maqaf word isn't mistaken for a verse-final one; prefixes and suffixes stay
+split off, so each row is the stem alone.
 """
 
 import csv
@@ -34,9 +38,13 @@ GENESIS_PREFIX = "o01"   # book number in the xml:id
 # Populate to focus on specific words
 WATCHLIST = []
 
-def main():
-    source_path = Path(sys.argv[1]) if len(sys.argv) > 1 else SOURCE_DEFAULT
-    output_path = Path(sys.argv[2]) if len(sys.argv) > 2 else OUTPUT_DEFAULT
+def main() -> None:
+    """Write one row per Strong's number (its first occurrence) to a TSV."""
+    args = sys.argv[1:]
+    whole_ot = '--all' in args
+    args = [a for a in args if a != '--all']
+    source_path = Path(args[0]) if len(args) > 0 else SOURCE_DEFAULT
+    output_path = Path(args[1]) if len(args) > 1 else OUTPUT_DEFAULT
 
     brill = make_transliterator('brill_simple', 'SIMPLE')
     sbl_ac = make_transliterator('sbl_academic', 'SIMPLE')
@@ -50,7 +58,7 @@ def main():
         reader = csv.DictReader(f, delimiter='\t')
         for row in reader:
             token_id = row.get('xml:id', '')
-            if not token_id.startswith(GENESIS_PREFIX):
+            if not whole_ot and not token_id.startswith(GENESIS_PREFIX):
                 if seen_strongs:   # past Genesis, stop
                     break
                 continue
@@ -63,6 +71,8 @@ def main():
 
             seen_strongs.add(strongs)
             text   = row.get('text', '')
+            if (row.get('after') or '').startswith('\u05BE'):   # maqaf
+                text += '\u05BE'
             native = row.get('transliteration', '')
             morph  = row.get('morph', '')
 

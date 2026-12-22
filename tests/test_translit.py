@@ -448,6 +448,22 @@ class TestHophalPrefix:
         assert translit.is_hophal(parsing) is expected
 
 
+class TestQamatsBeforeMaqaf:
+    """Qamats closed by a consonant before maqaf is qatan (כָּל־ kol); a
+    silent final ה or א leaves it open and gadol. Regression: moh, at·toh."""
+
+    @pytest.mark.parametrize("heb,expected", [
+        ("כָּל־",       "kol"),
+        ("חָק־",        "choq"),
+        ("מָה־",        "mah"),
+        ("אַתָּה־",      "at·tah"),
+        ("תַֽאֲוָה־",    "ta·a·vah"),
+        ("וַיִּקְרָא־",   "vay·yiq·ra"),
+    ])
+    def test_maqaf(self, heb: str, expected: str) -> None:
+        assert translit.hebrew_translit(heb, "brill_simple") == expected
+
+
 class TestQuiescentAleph:
     """sbl_academic writes a quiescent aleph as ʾ; it closes the syllable
     before it. Regression: bə·rē·ʾšît."""

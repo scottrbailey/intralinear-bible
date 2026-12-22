@@ -591,6 +591,12 @@ def is_qamats_qatan(chars: list, i: int, gadol_verb: bool = False,
             next_consonant_idx = k
             for m in range(k + 1, len(chars)):
                 if chars[m] == MAQAF:
+                    # Qamats in a closed syllable before maqaf is qatan
+                    # (כָּל־ kol); a silent final ה or א leaves it open and
+                    # gadol (מָה־ mah, אַתָּה־ attah).
+                    if ch in ('\u05D4', '\u05D0') and not any(
+                            mk in VOWELS or mk == DAGESH for mk in next_marks):
+                        return False
                     return True
                 if is_combining(chars[m]):
                     next_marks.append(chars[m])
