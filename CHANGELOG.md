@@ -35,6 +35,18 @@
 - **Misplaced syllable dot at an internal maqaf** (`translit.py`): compound
   names in lemma headwords split mid-syllable (`be·t-el`, `i·sh-bo·shet`).
   The maqaf is now a word break, giving `bet-el`, `ish-bo·shet`.
+- **Sheva after a silent aleph read as silent** (`translit.py`):
+  `vay·yom·rú` for וַיֹּאמְרוּ, `yokh·lú`, `rosh·khá`. The sheva rule
+  looked only at the letter before it; past a silent aleph it now looks at
+  the vowel before that: `vay·yo·mᵉ·rú`, `yo·khᵉ·lú`, `ro·shᵉ·khá`.
+  209 words (555 occurrences) in WLC.
+- **Wayyiqtol/jussive final qamats read as gadol** (`translit.py`):
+  `vay·yá·mat` for וַיָּ֕מָת. With the stress pulled back, a wayyiqtol or
+  jussive's closed final qamats is qatan: `vay·yá·mot`, `vay·yá·qom`,
+  `vay·yá·shov` (113 words, 391 occurrences). Read from the parsing
+  (`is_short_imperfect`); nouns keep the long vowel (`bá·raq`). A final ה,
+  mappiq or not, no longer closes a qamats's syllable (`yoh` for יָהּ is
+  now `yah`).
 - **Qamats before a silent final he/aleph and maqaf read as qatan**
   (`translit.py`): `moh` for מָה־, `at·toh` for אַתָּה־, `vay·yiq·ro`.
   Qamats directly before maqaf is qatan only when a consonant closes its

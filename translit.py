@@ -445,6 +445,20 @@ _PENULT_PERFECT_RE = re.compile(
     re.IGNORECASE)
 
 
+# Wayyiqtol and jussive: the short imperfect, whose final vowel shortens when
+# the stress moves forward (וַיָּ֫קָם way·yā·qom, יָ֫קֹם).
+_SHORT_IMPERFECT_RE = re.compile(
+    r'\bV-\w+-(?:ConsecImperf|(?:Conj)?Imperf\.Jus)\b'   # BSB
+    r'|(?:^|\s)H?V\w[wj]')                                # macula: Vqw3ms, Vqj3fs
+
+
+def is_short_imperfect(parsing: str) -> bool:
+    """True if a token's parsing (BSB or macula, see is_gadol_verb) marks a
+    wayyiqtol or jussive. Its unstressed final qamats is qatan (וַיָּ֫מָת
+    way·yā·mot); a noun's is not (בָּ֖רָק bā·rāq)."""
+    return bool(parsing) and bool(_SHORT_IMPERFECT_RE.search(parsing))
+
+
 def is_penult_perfect(parsing: str) -> bool:
     """True if a token's parsing (BSB or macula, see is_gadol_verb) marks a
     perfect stressed before its ending: 1cs and 2ms (not weqatal), and 1cp.
@@ -516,8 +530,15 @@ def is_vocal_sheva(chars: list, i: int, gadol_verb: bool = False,
     prev_k = None
     for k in range(i - 1, -1, -1):
         if is_hebrew(chars[k]):
+            if is_quiescent_aleph(chars, k):
+                continue  # silent: the vowel before it decides (וַיֹּאמְרוּ yō·mᵉ·rû)
             prev_k = k
+            end = i
             for m in range(k + 1, i):
+                if is_hebrew(chars[m]):
+                    end = m
+                    break
+            for m in range(k + 1, end):
                 if is_combining(chars[m]) and chars[m] != DAGESH:
                     prev_vowels.append(chars[m])
             break
@@ -571,9 +592,11 @@ def is_vocal_sheva(chars: list, i: int, gadol_verb: bool = False,
 # ================== QAMATS QATAN ==================
 
 def is_qamats_qatan(chars: list, i: int, gadol_verb: bool = False,
-                    stress_at: frozenset[int] | set[int] = frozenset()) -> bool:
+                    stress_at: frozenset[int] | set[int] = frozenset(),
+                    short_imperfect: bool = False) -> bool:
     """Determine if qamats at i is qamats qatan (o) rather than gadol (a).
     gadol_verb: the word is a verb form with qamats gadol (see is_gadol_verb).
+    short_imperfect: the word is a wayyiqtol or jussive (is_short_imperfect).
     stress_at: consonants carrying the word's main stress; a stressed qamats
     is gadol (לָ֑יְלָה láy·lah), except before a hateph qamats (אָהֳלֵי)."""
     SHEWA       = '\u05B0'
@@ -643,12 +666,24 @@ def is_qamats_qatan(chars: list, i: int, gadol_verb: bool = False,
                 break
         if not is_next_final:
             return False
-        if chars[next_consonant_idx] == '\u05D4' and DAGESH not in next_marks:
-            return False
+        if chars[next_consonant_idx] == '\u05D4':
+            return False  # mater, or the -āh suffix with mappiq
+        if chars[next_consonant_idx] in ('\u05D0', '\u05D9', '\u05D5'):
+            return False  # silent aleph, or a diphthong (-āy, -āw): open/long
         # A stressed syllable cannot be qamats qatan
         current_marks = get_marks(chars, i)
         if has_cantillation(current_marks) or METEG in current_marks:
             return False
+        # A wayyiqtol or jussive with the stress pulled back: its closed,
+        # unstressed final syllable is qatan (וַיָּ֕מָת way·yā́·mot). A noun
+        # with the stress pulled back keeps its long vowel (בָּ֖רָק).
+        word_start = i
+        while word_start > 0 and (is_hebrew(chars[word_start - 1])
+                                  or is_combining(chars[word_start - 1])):
+            word_start -= 1
+        if short_imperfect and i not in stress_at and any(
+                word_start <= p < next_consonant_idx for p in stress_at):
+            return True
         consonants_before = 0
         for k in range(i - 1, -1, -1):
             if is_hebrew(chars[k]):
@@ -854,6 +889,7 @@ def hebrew_translit(text: str, scheme_name: str = 'brill_simple',
     tlen   = len(chars)
     stress_at = stress_positions(chars, is_penult_perfect(parsing))
     hophal_prefix = _hophal_prefix(chars) if is_hophal(parsing) else None
+    short_imperfect = is_short_imperfect(parsing)
 
     def push_unit(text, has_vowel=False, has_stress=False, is_word_break=False,
                   closes_syllable=False):
@@ -980,7 +1016,8 @@ def hebrew_translit(text: str, scheme_name: str = 'brill_simple',
                     else:
                         silent_sheva = True
                 elif mark == '\u05B8':  # qamats
-                    if i == hophal_prefix or is_qamats_qatan(chars, i, gadol_verb, stress_at):
+                    if i == hophal_prefix or is_qamats_qatan(chars, i, gadol_verb, stress_at,
+                                                             short_imperfect):
                         vowels.append(scheme.get('\u05C7', 'o'))
                     else:
                         vowels.append(scheme.get('\u05B8', 'a'))

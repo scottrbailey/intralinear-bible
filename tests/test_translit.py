@@ -464,6 +464,54 @@ class TestQamatsBeforeMaqaf:
         assert translit.hebrew_translit(heb, "brill_simple") == expected
 
 
+class TestShevaAfterSilentAleph:
+    """A silent aleph between a long vowel and a sheva doesn't make the
+    sheva silent: the vowel before it decides. Regression: vay·yom·rú."""
+
+    @pytest.mark.parametrize("heb,expected", [
+        ("וַיֹּאמְר֣וּ",  "vay·yo·mᵉ·rú"),
+        ("יֹאכְל֖וּ",    "yo·khᵉ·lú"),
+        ("רֹאשְׁךָ֔",    "ro·shᵉ·khá"),
+        ("בְּרֵאשִׁ֖ית",  "bᵉ·re·shít"),    # aleph before a full vowel: unchanged
+    ])
+    def test_sheva(self, heb: str, expected: str) -> None:
+        assert translit.hebrew_translit(heb, "brill_simple") == expected
+
+
+class TestShortImperfectQamats:
+    """A wayyiqtol or jussive with the stress pulled back has qamats qatan
+    in its closed final syllable; nouns and suffixes keep qamats gadol.
+    Regression: vay·yá·mat for וַיָּ֕מָת."""
+
+    @pytest.mark.parametrize("heb,parsing,expected", [
+        ("וַיָּ֕מָת",     "C Vqw3ms",               "vay·yá·mot"),
+        ("וַיָּ֥קָם",     "V-Qal-ConsecImperf-3ms", "vay·yá·qom"),
+        ("תָּ֥שָׁב",      "Vqj3fs",                 "tá·shov"),
+        ("וַיָּ֕מָת",     "",                       "vay·yá·mat"),  # no parsing: unchanged
+        ("בָּ֖רָק",       "Ncmsa",                  "bá·raq"),
+        ("נְטַעְתָּם֙",    "Vqp2ms Sp3mp",           "nᵉ·tá·tam"),
+        ("וַֽיְהַֽלְלָהּ",  "C Vpw3ms Sp3fs",         "vay·há·lᵉ·lah"),  # mappiq he
+        ("יָהּ",         "Np",                     "yah"),
+    ])
+    def test_qamats(self, heb: str, parsing: str, expected: str) -> None:
+        assert translit.hebrew_translit(heb, "brill_simple", parsing=parsing) == expected
+
+    @pytest.mark.parametrize("parsing,expected", [
+        ("C Vqw3ms", True),
+        ("Vqj3fs", True),
+        ("Vhw3ms", True),
+        ("V-Qal-ConsecImperf-3ms", True),
+        ("V-Qal-Imperf.Jus-3ms", True),
+        ("V-Qal-ConjImperf.Jus-3ms", True),
+        ("V-Qal-Imperf-3ms", False),
+        ("Vqi3ms", False),
+        ("Ncmsa", False),
+        ("", False),
+    ])
+    def test_tags(self, parsing: str, expected: bool) -> None:
+        assert translit.is_short_imperfect(parsing) is expected
+
+
 class TestQuiescentAleph:
     """sbl_academic writes a quiescent aleph as ʾ; it closes the syllable
     before it. Regression: bə·rē·ʾšît."""
