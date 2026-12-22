@@ -12,7 +12,13 @@ Defaults:
     output:  ../output/translit_compare.tsv
 
 Output columns (TSV):
-    strongs   original  morph  source   brill_simple   sbl_academic   phonetic_dot   bt_phonetic
+    strongs   original  morph  source   brill_simple   sbl_academic   phonetic_dot   bt_phonetic   flag
+
+`flag` marks rows where brill_simple and bt_phonetic disagree, the only two
+that mark syllables: `syllables` when the counts differ, `stress` when the
+stressed syllable, counted from the end of the word, differs (both words
+longer than one syllable; a word ending in maqaf is unstressed by design and
+not checked). Filter on it to find the rows worth reading.
 
 Our schemes get each token's macula morph as the parsing hint, as the build
 does (see translit.is_gadol_verb); bt_phonetic doesn't take one. A token
@@ -23,6 +29,7 @@ split off, so each row is the stem alone.
 
 import csv
 import sys
+import unicodedata
 from pathlib import Path
 
 import biblical_transliteration as bt
@@ -37,6 +44,43 @@ OUTPUT_DEFAULT = Path("../output/translit_compare.tsv")
 GENESIS_PREFIX = "o01"   # book number in the xml:id
 # Populate to focus on specific words
 WATCHLIST = []
+
+MAQAF = '\u05BE'
+
+
+def ours_syllables(xlit: str) -> tuple[int, int | None]:
+    """(syllable count, stressed syllable counted from the end: 0 = last)
+    of a `·`-separated transliteration with an acute on the stressed vowel."""
+    sylls = [s for s in xlit.split('\u00b7') if s]
+    stressed = [i for i, s in enumerate(sylls)
+                if '\u0301' in unicodedata.normalize('NFD', s)]
+    return len(sylls), (len(sylls) - 1 - stressed[-1]) if stressed else None
+
+
+def bt_syllables(xlit: str) -> tuple[int, int | None]:
+    """The same for bt_phonetic: hyphens between syllables, the stressed one
+    in capitals (MOH-ah-deem), a trailing hyphen for maqaf."""
+    sylls = [s for s in xlit.strip('-').split('-') if s]
+    stressed = [i for i, s in enumerate(sylls)
+                if any(c.isalpha() for c in s)
+                and all(c.isupper() for c in s if c.isalpha())]
+    return len(sylls), (len(sylls) - 1 - stressed[-1]) if stressed else None
+
+
+def disagreement(original: str, ours: str, bt: str) -> str:
+    """Comma-separated flags for one row ('' if brill_simple and bt_phonetic
+    agree): `syllables` if the counts differ, `stress` if the stressed
+    syllable (from the end) differs, or only one of them marks stress, in a
+    word of two or more syllables in both that doesn't end in maqaf."""
+    n_ours, s_ours = ours_syllables(ours)
+    n_bt, s_bt = bt_syllables(bt)
+    flags = []
+    if n_ours != n_bt:
+        flags.append('syllables')
+    if n_ours > 1 and n_bt > 1 and not original.endswith(MAQAF) and s_ours != s_bt:
+        flags.append('stress')
+    return ','.join(flags)
+
 
 def main() -> None:
     """Write one row per Strong's number (its first occurrence) to a TSV."""
@@ -86,17 +130,22 @@ def main() -> None:
                 'phonetic_dot': phon_d(text, 'H', parsing=morph),
                 'bt_phonetic':  phon_bt(text, 'H'),
             })
+            rows[-1]['flag'] = disagreement(text, rows[-1]['brill_simple'],
+                                            rows[-1]['bt_phonetic'])
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with open(output_path, 'w', encoding='utf-8', newline='') as f:
         writer = csv.DictWriter(f, fieldnames=[
             'strongs', 'original', 'morph', 'source', 'brill_simple', 'sbl_academic',
-            'phonetic_dot', 'bt_phonetic',
+            'phonetic_dot', 'bt_phonetic', 'flag',
         ], delimiter='\t')
         writer.writeheader()
         writer.writerows(rows)
 
     print(f"Written {len(rows):,} unique Strong's entries to {output_path}")
+    for name in ('syllables', 'stress'):
+        n = sum(1 for r in rows if name in r['flag'].split(','))
+        print(f"  flagged {name}: {n:,}")
 
 
 if __name__ == '__main__':

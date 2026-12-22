@@ -44,6 +44,10 @@
   row per Strong's number, 9,370 rows) instead of Genesis. Tokens followed
   by a maqaf get it back, so maqaf words no longer show a false silluq
   stress (`cháy·to` for חַֽיְתוֹ־).
+- **`flag` column in `compare_translit.py`**: marks rows where
+  brill_simple and bt_phonetic disagree on syllable count (`syllables`) or
+  on which syllable, counted from the end, is stressed (`stress`), so a
+  scan can start from the flagged rows (Genesis: 120 of 1,830).
 - **Sheva after a stressed long vowel read as vocal** (`translit.py`):
   `lá·yᵉ·lah` for לָ֑יְלָה. A long vowel leaves the sheva vocal only when
   it is unstressed (`ha·yᵉ·táh`); the stressed vowel closes its syllable:
