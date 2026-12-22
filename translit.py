@@ -301,6 +301,34 @@ def substitute_divine_name(text: str, substitute: str) -> str:
 
 # ================== MATER LECTIONIS ==================
 
+def is_quiescent_aleph(chars: list, i: int) -> bool:
+    """True if chars[i] is an aleph with no vowel of its own following a
+    pointed consonant -- silent, closing the syllable before it (בְּרֵאשִׁית
+    rēʾ·šît). The simple schemes drop it as a mater lectionis; sbl_academic
+    writes it as ʾ, which must then close the syllable, not open the next."""
+    if i <= 0 or i >= len(chars) or chars[i] != '\u05D0':
+        return False
+    prev_marks = []
+    for j in range(i - 1, -1, -1):
+        if is_hebrew(chars[j]):
+            prev_marks.extend(chars[k] for k in range(j + 1, i) if is_combining(chars[k]))
+            break
+        elif is_combining(chars[j]):
+            prev_marks.append(chars[j])
+    aleph_marks = []
+    k = i + 1
+    while k < len(chars) and is_combining(chars[k]):
+        aleph_marks.append(chars[k])
+        k += 1
+    # A following holam-vav or shureq is the aleph's own vowel (רָאוֹ rā·ʾō,
+    # יָצְאוּ yā·ṣə·ʾû): the aleph is then a consonant, not quiescent.
+    if k < len(chars) and chars[k] == '\u05D5':
+        vav_marks = get_marks(chars, k)
+        if ('\u05B9' in vav_marks or '\u05BA' in vav_marks
+                or (DAGESH in vav_marks and not any(v in VOWELS for v in vav_marks))):
+            return False
+    return bool(prev_marks) and not any(v in VOWELS for v in aleph_marks)
+
 def is_mater_lectionis(chars: list, i: int, scheme_name: str,
                        scheme: dict = None) -> bool:
     """Check if character at i is a mater lectionis (silent vowel letter)."""
@@ -339,13 +367,7 @@ def is_mater_lectionis(chars: list, i: int, scheme_name: str,
 
     # Aleph as mater (Simple/Phonetic only — SBL always emits ʾ)
     if char == '\u05D0' and scheme_name != 'sbl_academic':
-        aleph_vowels = []
-        for k in range(i + 1, len(chars)):
-            if is_combining(chars[k]):
-                aleph_vowels.append(chars[k])
-            else:
-                break
-        if prev_vowels and not any(v in VOWELS for v in aleph_vowels):
+        if is_quiescent_aleph(chars, i):
             return True
 
     # He as mater (silent final he — he with NO vowel point of its own)
@@ -535,6 +557,35 @@ def is_qamats_qatan(chars: list, i: int) -> bool:
 # Primary stress cantillation marks (te'amim) — disjunctive accents
 CANTILLATION = set(range(0x0591, 0x05AF + 1))
 
+def silluq_positions(chars: list) -> set[int]:
+    """Indices of consonants whose U+05BD is silluq (primary stress) rather
+    than meteg (secondary stress). Unicode uses one character for both.
+    Silluq marks the last word of a verse and is that word's only accent;
+    meteg sits on a word that also has a real accent, or one joined to the
+    next by maqaf. So: the last U+05BD of a word with no other cantillation
+    that doesn't end in a maqaf."""
+    positions: set[int] = set()
+    start = 0
+    n = len(chars)
+    while start < n:
+        end = start
+        while end < n and (is_hebrew(chars[end]) or is_combining(chars[end])):
+            end += 1
+        word = range(start, end)
+        if end > start:
+            ends_in_maqaf = end < n and chars[end] == MAQAF
+            has_accent = any(ord(chars[k]) in CANTILLATION for k in word)
+            if not ends_in_maqaf and not has_accent:
+                last_meteg = next((k for k in reversed(word) if chars[k] == METEG), None)
+                if last_meteg is not None:
+                    base = last_meteg
+                    while base > start and is_combining(chars[base]):
+                        base -= 1
+                    positions.add(base)
+        start = end + 1
+    return positions
+
+
 def has_cantillation(marks: list) -> bool:
     """Check if any mark is a cantillation (te'am) mark indicating primary stress."""
     return any(ord(m) in CANTILLATION for m in marks)
@@ -567,6 +618,7 @@ def hebrew_translit(text: str, scheme_name: str = 'brill_simple',
     units  = []
     i      = 0
     tlen   = len(chars)
+    silluq = silluq_positions(chars)
 
     def push_unit(text, has_vowel=False, has_stress=False, is_word_break=False,
                   closes_syllable=False):
@@ -637,7 +689,8 @@ def hebrew_translit(text: str, scheme_name: str = 'brill_simple',
         marks      = get_marks(chars, i)
         has_dagesh   = DAGESH in marks
         has_sin_dot  = SIN_DOT in marks
-        stressed     = has_cantillation(marks) or METEG in marks
+        # U+05BD is meteg (secondary stress, ignored) except as silluq.
+        stressed     = has_cantillation(marks) or i in silluq
 
         # ---- Resolve consonant ----
         base_char = FINAL_FORMS.get(char, char)
@@ -729,7 +782,7 @@ def hebrew_translit(text: str, scheme_name: str = 'brill_simple',
         has_v = bool(vowels)
         unit_text = consonant + ''.join(vowels)
         push_unit(unit_text, has_vowel=has_v, has_stress=stressed,
-                  closes_syllable=silent_sheva)
+                  closes_syllable=silent_sheva or is_quiescent_aleph(chars, i))
         i += 1 + len(marks)
 
     # ---- Post-process units into final string ----

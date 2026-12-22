@@ -35,6 +35,16 @@
 - **Misplaced syllable dot at an internal maqaf** (`translit.py`): compound
   names in lemma headwords split mid-syllable (`be·t-el`, `i·sh-bo·shet`).
   The maqaf is now a word break, giving `bet-el`, `ish-bo·shet`.
+- **Meteg marked as stress** (`translit.py`): meteg (secondary stress) got
+  the stress mark like a real accent — `há·a·dám`, `váy·hi`. It's now
+  ignored, except where U+05BD is silluq (the same character, as the sole
+  accent of a verse-final word), which still marks stress: `le·mór`.
+- **Quiescent aleph opened the next syllable in `sbl_academic`**
+  (`translit.py`): `bə·rē·ʾšît`. The simple schemes drop that aleph, so it
+  never showed there; `sbl_academic` writes it as `ʾ`, which now closes the
+  syllable: `bə·rēʾ·šît`. An aleph whose vowel is a following holam-vav or
+  shureq stays a consonant (`rā·ʾō`). Checked against the whole WLC: 997
+  outputs changed.
 - **Stress marked on one-syllable words** (`translit.py`): a word with a
   single syllable no longer gets a stress mark (`et`, not `ét`). Checked
   against the whole WLC: 9,969 outputs changed, all of them only that.

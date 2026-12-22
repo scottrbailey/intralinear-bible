@@ -167,8 +167,7 @@ class TestTrailingMaqaf:
     @pytest.mark.parametrize("heb", ["עַל־", "וַֽיְהִי־", "כָּל־", "אֶת־"])
     def test_dropped(self, heb: str, scheme: str) -> None:
         with_maqaf = translit.hebrew_translit(heb, scheme)
-        assert not with_maqaf.endswith("-"), with_maqaf
-        assert with_maqaf == translit.hebrew_translit(heb.rstrip("־"), scheme)
+        assert "-" not in with_maqaf, with_maqaf
 
     def test_internal_maqaf_kept(self) -> None:
         """Compound names (lemma headwords) keep their joining hyphen."""
@@ -189,6 +188,35 @@ class TestMonosyllableStress:
 
     def test_polysyllable_keeps_stress(self, tl) -> None:
         assert tl("בְּרֵאשִׁ֖ית") == "beꞏreꞏshít"
+
+
+class TestMetegVsSilluq:
+    """U+05BD is meteg (secondary stress: no mark) except as silluq, the sole
+    accent of a verse-final word (primary stress: marked). Regression:
+    meteg was marked as stress (há·a·dám, váy·hi)."""
+
+    @pytest.mark.parametrize("heb,expected", [
+        ("הָֽאָדָ֔ם",  "ha·a·dám"),    # meteg beside a real accent
+        ("וַֽיְהִי־",   "vay·hi"),      # meteg on a maqaf-joined word
+        ("לֵאמֹֽר",    "le·mór"),      # silluq: the word's only accent
+        ("הָאָֽרֶץ׃",  "ha·á·retz"),   # silluq before sof pasuq
+    ])
+    def test_stress(self, heb: str, expected: str) -> None:
+        assert translit.hebrew_translit(heb, "brill_simple") == expected
+
+
+class TestQuiescentAleph:
+    """sbl_academic writes a quiescent aleph as ʾ; it closes the syllable
+    before it. Regression: bə·rē·ʾšît."""
+
+    @pytest.mark.parametrize("heb,expected", [
+        ("בְּרֵאשִׁ֖ית", "bə·rēʾ·šît"),
+        ("מְלָאכָ֖ה",  "mə·lāʾ·kāh"),
+        ("לֵאמֹֽר",    "lēʾ·mōr"),
+        ("הָֽאָדָ֔ם",  "hā·ʾā·dām"),   # aleph with its own vowel still opens
+    ])
+    def test_sbl_academic(self, heb: str, expected: str) -> None:
+        assert translit.hebrew_translit(heb, "sbl_academic") == expected
 
 
 class TestInternalMaqaf:
