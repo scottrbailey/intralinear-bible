@@ -11,7 +11,10 @@ Defaults:
     output:  ../output/translit_compare.tsv
 
 Output columns (TSV):
-    strongs   original  source   brill_simple   sbl_academic   phonetic_dot   bt_phonetic
+    strongs   original  morph  source   brill_simple   sbl_academic   phonetic_dot   bt_phonetic
+
+Our schemes get each token's macula morph as the parsing hint, as the build
+does (see translit.is_gadol_verb); bt_phonetic doesn't take one.
 """
 
 import csv
@@ -61,22 +64,23 @@ def main():
             seen_strongs.add(strongs)
             text   = row.get('text', '')
             native = row.get('transliteration', '')
-
+            morph  = row.get('morph', '')
 
             rows.append({
                 'strongs':      strongs,
                 'original':     text,
+                'morph':        morph,
                 'source':       native,
-                'brill_simple': brill(text, 'H'),
-                'sbl_academic': sbl_ac(text, 'H'),
-                'phonetic_dot': phon_d(text, 'H'),
+                'brill_simple': brill(text, 'H', parsing=morph),
+                'sbl_academic': sbl_ac(text, 'H', parsing=morph),
+                'phonetic_dot': phon_d(text, 'H', parsing=morph),
                 'bt_phonetic':  phon_bt(text, 'H'),
             })
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with open(output_path, 'w', encoding='utf-8', newline='') as f:
         writer = csv.DictWriter(f, fieldnames=[
-            'strongs', 'original', 'source', 'brill_simple', 'sbl_academic',
+            'strongs', 'original', 'morph', 'source', 'brill_simple', 'sbl_academic',
             'phonetic_dot', 'bt_phonetic',
         ], delimiter='\t')
         writer.writeheader()
