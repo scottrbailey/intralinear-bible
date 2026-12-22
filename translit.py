@@ -453,8 +453,38 @@ def is_penult_perfect(parsing: str) -> bool:
     return bool(parsing) and bool(_PENULT_PERFECT_RE.search(parsing))
 
 
-def is_vocal_sheva(chars: list, i: int, gadol_verb: bool = False) -> bool:
-    """Determine if sheva at position i is vocal (na) or silent (nach)."""
+_HOPHAL_RE = re.compile(r'\bV-Ho(?:f|ph)al\b|(?:^|\s)H?VH')   # BSB V-Hofal-..., macula VHp3ms
+_HOPHAL_PREFIXES = set('\u05D4\u05D9\u05EA\u05D0\u05E0\u05DE')  # ה י ת א נ מ
+
+
+def is_hophal(parsing: str) -> bool:
+    """True if a token's parsing (BSB `V-Hofal-Perf-3ms`, macula `VHp3ms`)
+    marks a Hophal, whose prefix qamats is always qatan (הָקְטַל hoq·ṭal,
+    הָֽחָרְבַת ho·chor·vat), meteg or not."""
+    return bool(parsing) and bool(_HOPHAL_RE.search(parsing))
+
+
+def _hophal_prefix(chars: list) -> int | None:
+    """The Hophal prefix letter: the word's first letter with a full vowel,
+    if that vowel is qamats on ה י ת א נ or מ (a sheva prefix such as וְ is
+    skipped). A shureq first means a hollow-verb Hophal (יוּמָת yû·māt),
+    whose qamats is gadol."""
+    for k, ch in enumerate(chars):
+        if not is_hebrew(ch):
+            continue
+        marks = get_marks(chars, k)
+        if ch == '\u05D5' and DAGESH in marks and k > 0:
+            return None  # shureq
+        if any(v in FULL_VOWELS for v in marks):
+            return k if ch in _HOPHAL_PREFIXES and '\u05B8' in marks else None
+    return None
+
+
+def is_vocal_sheva(chars: list, i: int, gadol_verb: bool = False,
+                   stress_at: frozenset[int] | set[int] = frozenset()) -> bool:
+    """Determine if sheva at position i is vocal (na) or silent (nach).
+    stress_at: consonants carrying the word's main stress (stress_positions);
+    a sheva after a stressed long vowel is silent."""
     # Word-final sheva is always silent
     is_final = True
     for k in range(i + 1, len(chars)):
@@ -483,8 +513,10 @@ def is_vocal_sheva(chars: list, i: int, gadol_verb: bool = False) -> bool:
 
     # Collect previous consonant's vowels
     prev_vowels = []
+    prev_k = None
     for k in range(i - 1, -1, -1):
         if is_hebrew(chars[k]):
+            prev_k = k
             for m in range(k + 1, i):
                 if is_combining(chars[m]) and chars[m] != DAGESH:
                     prev_vowels.append(chars[m])
@@ -502,8 +534,8 @@ def is_vocal_sheva(chars: list, i: int, gadol_verb: bool = False) -> bool:
             break
         elif not is_combining(chars[k]):
             break
-    # Get current base char
-    base = chars[prev_base_loc(chars, i + 1) + 1] if prev_base_loc(chars, i + 1) >= 0 else None
+    # Current base char: i is the consonant carrying the sheva
+    base = chars[i] if is_hebrew(chars[i]) else None
     if next_consonant and base and next_consonant == base:
         return True
 
@@ -524,6 +556,13 @@ def is_vocal_sheva(chars: list, i: int, gadol_verb: bool = False) -> bool:
             return True
         return False
     if any(v in LONG_VOWELS for v in prev_vowels):
+        # A long vowel leaves its syllable open and the sheva vocal
+        # (הָיְתָה hā·yᵉ·tāh) -- unless it is the stressed vowel, which
+        # closes its syllable: לָ֑יְלָה láy·lah. A sheva on a doubled
+        # consonant stays vocal either way.
+        if prev_k is not None and prev_k in stress_at:
+            current_marks = get_marks(chars, i)
+            return DAGESH in current_marks and has_preceding_vowel_point(chars, i)
         return True
 
     return False
@@ -531,9 +570,12 @@ def is_vocal_sheva(chars: list, i: int, gadol_verb: bool = False) -> bool:
 
 # ================== QAMATS QATAN ==================
 
-def is_qamats_qatan(chars: list, i: int, gadol_verb: bool = False) -> bool:
+def is_qamats_qatan(chars: list, i: int, gadol_verb: bool = False,
+                    stress_at: frozenset[int] | set[int] = frozenset()) -> bool:
     """Determine if qamats at i is qamats qatan (o) rather than gadol (a).
-    gadol_verb: the word is a verb form with qamats gadol (see is_gadol_verb)."""
+    gadol_verb: the word is a verb form with qamats gadol (see is_gadol_verb).
+    stress_at: consonants carrying the word's main stress; a stressed qamats
+    is gadol (לָ֑יְלָה láy·lah), except before a hateph qamats (אָהֳלֵי)."""
     SHEWA       = '\u05B0'
     HATAF_QAMATS = '\u05B3'
 
@@ -562,13 +604,15 @@ def is_qamats_qatan(chars: list, i: int, gadol_verb: bool = False) -> bool:
         return False
     if HATAF_QAMATS in next_marks:
         return True
+    if i in stress_at:
+        return False
 
     has_shewa      = SHEWA in next_marks
     has_full_vowel = any(v in next_marks for v in FULL_VOWELS)
 
     if has_shewa and not has_full_vowel:
         # If the shewa is vocal the current syllable is open → qamats must be gadol.
-        if is_vocal_sheva(chars, next_consonant_idx, gadol_verb):
+        if is_vocal_sheva(chars, next_consonant_idx, gadol_verb, stress_at):
             return False
         # Silent sheva closes the qamats's syllable -> qatan, unless the sheva
         # sits on the word's last letter (לָךְ lakh, where the qamats is the
@@ -803,6 +847,7 @@ def hebrew_translit(text: str, scheme_name: str = 'brill_simple',
     i      = 0
     tlen   = len(chars)
     stress_at = stress_positions(chars, is_penult_perfect(parsing))
+    hophal_prefix = _hophal_prefix(chars) if is_hophal(parsing) else None
 
     def push_unit(text, has_vowel=False, has_stress=False, is_word_break=False,
                   closes_syllable=False):
@@ -924,12 +969,12 @@ def hebrew_translit(text: str, scheme_name: str = 'brill_simple',
         for mark in marks:
             if mark in VOWELS:
                 if mark == SHEVA:
-                    if is_vocal_sheva(chars, i, gadol_verb):
+                    if is_vocal_sheva(chars, i, gadol_verb, stress_at):
                         vowels.append(scheme.get('\u05B0', ''))
                     else:
                         silent_sheva = True
                 elif mark == '\u05B8':  # qamats
-                    if is_qamats_qatan(chars, i, gadol_verb):
+                    if i == hophal_prefix or is_qamats_qatan(chars, i, gadol_verb, stress_at):
                         vowels.append(scheme.get('\u05C7', 'o'))
                     else:
                         vowels.append(scheme.get('\u05B8', 'a'))

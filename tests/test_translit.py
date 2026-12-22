@@ -385,6 +385,69 @@ class TestPenultPerfect:
         assert translit.is_penult_perfect(parsing) is expected
 
 
+class TestShevaAfterStressedLongVowel:
+    """A sheva after an unstressed long vowel is vocal (הָיְתָה ha·yᵉ·táh);
+    after the stressed vowel it is silent, closing the syllable.
+    Regression: lá·yᵉ·lah for לָ֑יְלָה, om for עָם֙."""
+
+    @pytest.mark.parametrize("heb,parsing,expected", [
+        ("לָ֑יְלָה",     "",       "láy·lah"),
+        ("הַלָּ֑יְלָה",   "",       "hal·láy·lah"),
+        ("אָֽרְצָה",     "",       "ár·tzah"),      # silluq
+        ("מִצְרָֽיְמָה",  "",       "mitz·ráy·mah"),
+        ("שָׁ֑וְא",      "",       "shav"),
+        ("וַיֵּ֕שְׁתְּ",   "",       "vay·yésht"),    # final cluster
+        ("הָיְתָ֥ה",     "Vqp3fs", "ha·yᵉ·táh"),    # pretonic: vocal
+        ("אָֽכְלָ֖ה",    "",       "a·khᵉ·láh"),    # meteg: vocal
+        ("אָ֣הֳלֵי",     "",       "ó·ho·le"),      # before hateph qamats: qatan
+        ("עָם֙",        "",       "am"),           # stressed qamats is gadol
+        ("לָהּ֙",       "",       "lah"),
+    ])
+    def test_sheva(self, heb: str, parsing: str, expected: str) -> None:
+        assert translit.hebrew_translit(heb, "brill_simple", parsing=parsing) == expected
+
+
+class TestShevaBeforeSameConsonant:
+    """A sheva on the first of two identical letters is vocal. Regression:
+    the check compared the sheva mark, not its letter, and never matched."""
+
+    @pytest.mark.parametrize("heb,expected", [
+        ("הִנְנִ֨י",   "hi·nᵉ·ní"),
+        ("הַלְלוּ",   "ha·lᵉ·lu"),
+        ("יְחֹ֣קְקוּ",  "yᵉ·chó·qᵉ·qu"),
+    ])
+    def test_vocal(self, heb: str, expected: str) -> None:
+        assert translit.hebrew_translit(heb, "brill_simple") == expected
+
+
+class TestHophalPrefix:
+    """A Hophal's prefix qamats is qatan, meteg or not. Regression:
+    ha·chor·vát for הָֽחָרְבַֽת."""
+
+    @pytest.mark.parametrize("heb,parsing,expected", [
+        ("הָֽחָרְבַֽת",  "VHp3fs",           "ho·chor·vát"),
+        ("הָשַּׁמָּ֖ה",   "VHc Sp3fs",        "hosh·sham·máh"),
+        ("תָֽעָבְדֵ֔ם",  "VHi2ms Sp3mp",     "to·ov·dém"),
+        ("הָקְטַ֖ל",    "V-Hofal-Perf-3ms", "hoq·tál"),
+        ("יוּמָ֑ת",     "VHi3ms",           "yu·mát"),     # hollow verb: shureq prefix
+        ("הָֽחָרְבַֽת",  "",                 "ha·chor·vát"),  # no parsing: meteg decides
+    ])
+    def test_prefix(self, heb: str, parsing: str, expected: str) -> None:
+        assert translit.hebrew_translit(heb, "brill_simple", parsing=parsing) == expected
+
+    @pytest.mark.parametrize("parsing,expected", [
+        ("V-Hofal-Perf-3ms", True),
+        ("VHp3ms", True),
+        ("VHi2ms Sp3mp", True),
+        ("Vhp3ms", False),           # Hiphil
+        ("V-Hifil-Perf-3ms", False),
+        ("Ncmsa", False),
+        ("", False),
+    ])
+    def test_tags(self, parsing: str, expected: bool) -> None:
+        assert translit.is_hophal(parsing) is expected
+
+
 class TestQuiescentAleph:
     """sbl_academic writes a quiescent aleph as ʾ; it closes the syllable
     before it. Regression: bə·rē·ʾšît."""

@@ -35,6 +35,22 @@
 - **Misplaced syllable dot at an internal maqaf** (`translit.py`): compound
   names in lemma headwords split mid-syllable (`be·t-el`, `i·sh-bo·shet`).
   The maqaf is now a word break, giving `bet-el`, `ish-bo·shet`.
+- **Sheva after a stressed long vowel read as vocal** (`translit.py`):
+  `lá·yᵉ·lah` for לָ֑יְלָה. A long vowel leaves the sheva vocal only when
+  it is unstressed (`ha·yᵉ·táh`); the stressed vowel closes its syllable:
+  `láy·lah`, `ár·tzah`, `mitz·ráy·mah`, `shav`, `vay·yésht`. A stressed
+  qamats is also always gadol, which fixes one-syllable words with
+  pashta read as qatan: `om` for עָם֙, `shom`, `no`, `loh` are now `am`,
+  `sham`, `na`, `lah`.
+- **Sheva before the same consonant never vocal** (`translit.py`): the
+  check compared the sheva mark instead of its letter, so it never
+  matched. Now `hi·nᵉ·ní` (was `hin·ní`), `ha·lᵉ·lu`, `yᵉ·chó·qᵉ·qu`.
+- **Hophal prefix read as qamats gadol after a meteg** (`translit.py`):
+  `ha·chor·vát`. A Hophal's prefix qamats is now always qatan:
+  `ho·chor·vát`, `to·ov·dém`, `hosh·sham·máh`; a hollow-verb Hophal
+  (`yu·mát`) is untouched. Checked against every whole word in WLC
+  for these three: 1,006 words changed (1,826 occurrences), each one of
+  these fixes.
 - **Perfect 1cs/2ms/1cp stressed on the ending** (`translit.py`): with
   only a positional accent to go on, `va·khi·tí` for בָ֭כִיתִי. These forms
   are stressed before the ending, and the parsing now says so:

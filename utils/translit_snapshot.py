@@ -38,7 +38,9 @@ OUTPUT_DEFAULT = Path("../output/translit_snapshot.tsv")
 
 def _hint(morph: str) -> str:
     """The part of a morph tag the transliterator acts on, or '' if none."""
-    return morph if translit.is_gadol_verb(morph) or translit.is_penult_perfect(morph) else ""
+    acts = (translit.is_gadol_verb(morph) or translit.is_penult_perfect(morph)
+            or translit.is_hophal(morph))
+    return morph if acts else ""
 
 
 def unique_tokens(source_path: Path) -> list[str]:
