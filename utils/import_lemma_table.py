@@ -21,6 +21,13 @@ classic dictionaries are essentially complete): bsb_tables.db's own
 occurrence Bible Hub's own data records for that number -- see
 fill_gaps_from_bsb()'s docstring.
 
+Hebrew headwords carry no accents, so on their own they'd get only the
+transliterator's default stress (last syllable, or the one before it in a
+segolate). Where the headword occurs in the text with exactly the same
+pointing and an ordinary accent, the most common such occurrence is
+transliterated instead, so its stress comes from the text itself -- see
+text_stress_translits().
+
 Headword transliteration is run through this project's own
 translit.make_transliterator() rather than either lexicon's own provided
 romanization (Hebrew's `xlit` attribute, Greek's `translit` attribute) --
@@ -40,7 +47,9 @@ import argparse
 import re
 import sqlite3
 import sys
+import unicodedata
 import xml.etree.ElementTree as ET
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import yaml
@@ -48,7 +57,7 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from translit import make_transliterator   # noqa: E402
+from translit import CANTILLATION, POSITIONAL_ACCENTS, make_transliterator   # noqa: E402
 
 DEFAULT_HEBREW_LEXICON = ROOT / "data" / "HebrewStrong.xml"
 DEFAULT_GREEK_LEXICON  = ROOT / "data" / "strongsgreek.xml"
@@ -132,6 +141,53 @@ def _parse_greek_lexicon(path: Path) -> dict:
     return lemmas
 
 
+_MAQAF = '\u05BE'
+# Accents, meteg, and the punctuation BSB's words can carry (paseq, sof
+# pasuq): none of them is part of a headword's pointing.
+_NOT_POINTING = set(range(0x0591, 0x05B0)) | {0x05BD, 0x05C0, 0x05C3}
+
+
+def _bare(word: str) -> str:
+    """A word's consonants and vowel points only, NFC: what a headword has."""
+    return unicodedata.normalize('NFC', ''.join(
+        c for c in unicodedata.normalize('NFD', word)
+        if ord(c) not in _NOT_POINTING and c != _MAQAF and not c.isspace()))
+
+
+def _has_ordinary_accent(word: str) -> bool:
+    """True if the word carries an accent that marks its stressed syllable
+    (not one written on the first or last letter whatever the stress)."""
+    return any(ord(c) in CANTILLATION and ord(c) not in POSITIONAL_ACCENTS for c in word)
+
+
+def text_stress_translits(conn: sqlite3.Connection, lemmas: dict[str, str],
+                          transliterate) -> dict[str, str]:
+    """{Strong's number: transliteration} for Hebrew headwords found in the
+    `tokens` table with exactly the headword's pointing and an ordinary
+    accent (not before maqaf). Each is the most common transliteration among
+    those occurrences, so the stress follows the text: a pausal form or an
+    accent pulled back is outvoted (אָמַר: 587 final, 6 not). Empty if there
+    is no `tokens` table yet."""
+    if not conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='tokens'"
+    ).fetchone():
+        return {}
+    wanted = {sn: _bare(hw) for sn, hw in lemmas.items()}
+    votes: dict[str, Counter] = defaultdict(Counter)
+    for strongs, text in conn.execute(
+        "SELECT strongs, source_text FROM tokens "
+        "WHERE language IN ('H','A') AND strongs IS NOT NULL AND strongs != ''"
+    ):
+        m = re.match(r'\d+', strongs)
+        if not m:
+            continue
+        sn = str(int(m.group()))
+        if (sn in wanted and not text.rstrip().endswith(_MAQAF)
+                and _has_ordinary_accent(text) and _bare(text) == wanted[sn]):
+            votes[sn][transliterate(text.strip(), 'H')] += 1
+    return {sn: c.most_common(1)[0][0] for sn, c in votes.items()}
+
+
 def build_lemma_table(hebrew_lexicon: Path, greek_lexicon: Path, db_path: Path,
                        transliterate=None) -> None:
     """Read both Strong's lexicons, transliterate each entry's headword,
@@ -152,9 +208,17 @@ def build_lemma_table(hebrew_lexicon: Path, greek_lexicon: Path, db_path: Path,
             print(f"WARNING: {lexicon_path} not found -- skipping {label} lemmas entirely.")
             continue
         lemmas = parse(lexicon_path)
+        from_text: dict[str, str] = {}
+        if lang == 'H' and db_path.exists():
+            with sqlite3.connect(db_path) as text_conn:
+                from_text = text_stress_translits(text_conn, lemmas, transliterate)
         for strongs, headword in lemmas.items():
-            rows.append((strongs, lang, headword, transliterate(headword, lang)))
+            xlit = from_text.get(strongs) or transliterate(headword, lang)
+            rows.append((strongs, lang, headword, xlit))
         print(f"  {label}: {len(lemmas):,} entries from {lexicon_path.name}")
+        if lang == 'H':
+            print(f"    stress from the text for {len(from_text):,}; "
+                  f"default stress for the rest")
 
     if not db_path.exists():
         print(f"WARNING: {db_path} does not exist yet -- creating it with only strongs_lemma "

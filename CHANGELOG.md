@@ -29,6 +29,21 @@
   `translit.py` change can be checked by diffing before/after runs.
 
 ### Fixed
+- **Lemma transliterations had no stress marks** (`translit.py`,
+  `utils/import_lemma_table.py`): Strong's headwords carry no accents, so
+  no stress was ever marked on the L1/L2 lemma line. Where the headword
+  occurs in the text with exactly the same pointing and an ordinary
+  accent, the import now takes the most common such occurrence's stress
+  (`él·leh`, not `el·léh`). Any other word with no accent gets the
+  default: the last syllable, or the one before it in a segolate
+  (`da·vár`, `mé·lekh`). On macula's copy of WLC the text covers 41% of
+  headwords, and the default agrees with the text for 96% of those it
+  covers. A word before maqaf, or a prefix joined to the divine name,
+  stays unstressed.
+- **Patach + yod-hiriq words stressed on the last syllable**
+  (`translit.py`): `mitz·ra·yím`, `bay·yít` when only a positional accent
+  (or none) was written. These are segolates, so the stress now goes on
+  the patach (`mitz·rá·yim`, `bá·yit`, the dual `ya·dá·yim`).
 - **Dangling hyphen from trailing maqaf** (`translit.py`): BSB's tokens keep
   the maqaf (עַל־), which came through as a trailing hyphen in every scheme
   (`al-`, `vay·hi-`). A trailing maqaf is now dropped.

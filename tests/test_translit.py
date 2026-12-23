@@ -65,7 +65,7 @@ class TestQamatsQatanLegitimate:
         # הָיְתָ֥ה — was the original bug trigger; first qamats is gadol
         ("הָיְתָ֥ה", "H1961", "táh", "hayetah — she was (accent on last syllable)"),
         # כָּל־ in construct with following word often appears; standalone test
-        ("כָּל", "H3605", "kol", "kol — all/every"),
+        ("כָּל־", "H3605", "kol", "kol — all/every; occurs only before maqaf"),
     ]
 
     @pytest.mark.parametrize("hebrew,strongs,substr,label", CASES)
@@ -147,8 +147,8 @@ class TestDageshLeneAfterShinSin:
     CASES = [
         # (Hebrew, scheme, expected)
         ("וְהַמִּשְׁפָּטִ֑ים", "brill_simple", "vᵉ·ham·mish·pa·tím"),
-        ("מִשְׂפָּט",        "brill_simple", "mis·pat"),
-        ("יִשְׁבְּרוּ",       "brill_simple", "yish·bᵉ·ru"),
+        ("מִשְׂפָּט",        "brill_simple", "mis·pát"),
+        ("יִשְׁבְּרוּ",       "brill_simple", "yish·bᵉ·rú"),
         ("וְהַמִּשְׁפָּטִ֑ים", "sbl_simple",   "vehammishpatim"),
         ("מִשְׂפָּט",        "sbl_simple",   "mispat"),
         ("יִשְׁבְּרוּ",       "sbl_simple",   "yishberu"),
@@ -301,7 +301,7 @@ class TestQamatsBeforeSheva:
         ("יָדְע֖וּ",     "Vqp3cp",           "ya·dᵉ·ú"),
         ("יִכָּשְׁל֖וּ",  "VNi3mp",           "yik·ka·shᵉ·lú"),
         ("מְשָׁרְתִ֖ים",  "Vprmpa",           "mᵉ·sha·rᵉ·tím"),
-        ("זָכְרָה",      "V-Qal-Imp-ms | Pn", "zokh·rah"),    # imperative: qatan
+        ("זָכְרָה",      "V-Qal-Imp-ms | Pn", "zokh·ráh"),    # imperative: qatan
         ("הָקְטַ֖ל",     "V-Hofal-Perf-3ms", "hoq·tál"),     # Hophal: qatan
         ("חָכְמָ֖ה",     "N-fs",             "chokh·máh"),
     ])
@@ -413,7 +413,7 @@ class TestShevaBeforeSameConsonant:
 
     @pytest.mark.parametrize("heb,expected", [
         ("הִנְנִ֨י",   "hi·nᵉ·ní"),
-        ("הַלְלוּ",   "ha·lᵉ·lu"),
+        ("הַלְלוּ",   "ha·lᵉ·lú"),
         ("יְחֹ֣קְקוּ",  "yᵉ·chó·qᵉ·qu"),
     ])
     def test_vocal(self, heb: str, expected: str) -> None:
@@ -570,8 +570,8 @@ class TestInternalMaqaf:
 
     @pytest.mark.parametrize("heb,scheme,expected", [
         ("בֵּית־אֵל",     "brill_simple", "bet-el"),
-        ("אִישׁ־בֹּשֶׁת",  "brill_simple", "ish-bo·shet"),
-        ("כָּל־הָאָרֶץ",  "brill_simple", "kol-ha·a·retz"),
+        ("אִישׁ־בֹּשֶׁת",  "brill_simple", "ish-bó·shet"),
+        ("כָּל־הָאָרֶץ",  "brill_simple", "kol-ha·a·rétz"),
         ("כָּל־הָאָרֶץ",  "sbl_simple",   "kol-haarets"),
     ])
     def test_split_at_maqaf(self, heb: str, scheme: str, expected: str) -> None:
@@ -683,3 +683,48 @@ class TestGreekSyllabification:
         """Common nouns (is_proper=False) should start lowercase."""
         result = gk('λόγος', proper=False)
         assert result[0].islower(), f"Common noun not lowercased: {result!r}"
+
+
+class TestUnaccentedDefaultStress:
+    """A word with no accent at all (a dictionary headword) gets the default
+    stress: last syllable, or the one before it in a segolate. A word before
+    maqaf stays unstressed."""
+
+    @pytest.mark.parametrize("hebrew,expected", [
+        ("דָּבָר",    "da·vár"),
+        ("אֱלֹהִים",  "e·lo·hím"),
+        ("חָכְמָה",   "chokh·máh"),
+        ("מֶלֶךְ",    "mé·lekh"),
+        ("אָב",      "av"),       # one syllable: qamats gadol, no mark
+        ("כָּל־",     "kol"),      # before maqaf: unstressed, qatan
+    ])
+    def test_default(self, hebrew, expected):
+        assert translit.hebrew_translit(hebrew, "brill_simple") == expected
+
+
+class TestPatachYodSegolate:
+    """Patach + yod-hiriq at the end (בַּיִת, the dual -ַיִם) is a segolate:
+    stressed on the patach when no ordinary accent says otherwise."""
+
+    @pytest.mark.parametrize("hebrew,expected", [
+        ("בַּיִת",     "bá·yit"),
+        ("אַיִל",     "á·yil"),
+        ("מִצְרַיִם",  "mitz·rá·yim"),
+        ("יָדַיִם",    "ya·dá·yim"),
+        ("מִצְרַיִם֒", "mitz·rá·yim"),   # positional accent (zarqa)
+        ("שָׁ֭מַיִם",  "sha·má·yim"),    # prepositive dehi
+    ])
+    def test_penult(self, hebrew, expected):
+        assert translit.hebrew_translit(hebrew, "brill_simple") == expected
+
+
+class TestDivineNamePrefixUnstressed:
+    """A prefix on the Tetragrammaton is cut off from its accent by the
+    divine-name substitution; it must not get the no-accent default stress."""
+
+    @pytest.mark.parametrize("hebrew,expected", [
+        ("וּבַיהוָ֥ה",  "u·vaYᵉ·hó·vah"),
+        ("וְלֵיהוִ֥ה",  "vᵉ·leYᵉ·hó·vah"),
+    ])
+    def test_prefix(self, hebrew, expected):
+        assert translit.hebrew_translit(hebrew, "brill_simple") == expected

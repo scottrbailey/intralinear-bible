@@ -781,7 +781,7 @@ _GUTTURALS = {'\u05D0', '\u05D4', '\u05D7', '\u05E2'}
 
 def _segolate_penult(chars: list, start: int, end: int, last: int) -> int | None:
     """If the word ends in a segolate (מֶלֶךְ, סֵפֶר, קֹדֶשׁ, נַעַר, זֶרַע,
-    וַיֹּאמֶר), return the consonant of its stressed next-to-last syllable.
+    וַיֹּאמֶר, בַּיִת, and the dual -ַיִם), return the consonant of its stressed next-to-last syllable.
 
     `last` carries the final vowel. The shape: that vowel is segol (or
     patach beside a guttural), the final syllable is closed by one real
@@ -811,6 +811,8 @@ def _segolate_penult(chars: list, start: int, end: int, last: int) -> int | None
         return prev
     if v_final[-1] == '\u05B7' and (chars[last] in _GUTTURALS or chars[closer[0]] in _GUTTURALS):
         return prev
+    if v_final[-1] == '\u05B4' and chars[last] == '\u05D9' and v_prev[-1] == '\u05B7':
+        return prev  # patach + yod-hiriq: בַּיִת, אַיִל, the dual -ַיִם (מִצְרַיִם)
     return None
 
 
@@ -839,6 +841,26 @@ def _retracted_penult(chars: list, start: int, end: int, nuclei: list[int]) -> i
     return pen
 
 
+def _default_stress(chars: list, start: int, end: int, last_word: bool,
+                    penult_perfect: bool, retracting: bool) -> int | None:
+    """Where the stress falls when no accent says: the last syllable, or the
+    one before it in a segolate, a perfect 1cs/2ms/1cp (penult_perfect) or a
+    wayyiqtol that pulls its stress back (retracting); the last two only for
+    the text's last word, the one the parsing describes."""
+    nucleus = _last_nucleus(chars, start, end)
+    nuclei = _nuclei(chars, start, end)
+    retracted = (_retracted_penult(chars, start, end, nuclei)
+                 if retracting and last_word else None)
+    if penult_perfect and last_word and len(nuclei) >= 2:
+        return nuclei[-2]
+    if retracted is not None:
+        return retracted
+    if nucleus is not None:
+        segolate = _segolate_penult(chars, start, end, nucleus)
+        return segolate if segolate is not None else nucleus
+    return None
+
+
 def stress_positions(chars: list, penult_perfect: bool = False,
                      retracting: bool = False) -> set[int]:
     """Indices of consonants carrying primary stress, word by word:
@@ -853,7 +875,12 @@ def stress_positions(chars: list, penult_perfect: bool = False,
       4. else silluq -- U+05BD, the same character as meteg, as the sole
          accent of a verse-final word: the last U+05BD of a word with no
          accent that doesn't end in a maqaf. Any other U+05BD is meteg
-         (secondary stress) and marks nothing.
+         (secondary stress) and marks nothing;
+      5. else, a word with no accent at all (a dictionary headword: no word
+         in WLC lacks both accent and maqaf) gets the same default as 3, so
+         a one-syllable headword's qamats is gadol (אָב av, not ov). A word
+         ending in maqaf stays unstressed (כָּל־ kol), and so does a prefix
+         joined to the substituted divine name (וּבַ + Yᵉ·hó·vah).
     """
     positions: set[int] = set()
     start = 0
@@ -863,6 +890,7 @@ def stress_positions(chars: list, penult_perfect: bool = False,
         while end < n and (is_hebrew(chars[end]) or is_combining(chars[end])):
             end += 1
         if end > start:
+            last_word = not any(is_hebrew(c) for c in chars[end:])
             accents = [k for k in range(start, end) if ord(chars[k]) in CANTILLATION]
             ordinary = [k for k in accents if ord(chars[k]) not in POSITIONAL_ACCENTS]
             positional = [k for k in accents if ord(chars[k]) in POSITIONAL_ACCENTS]
@@ -876,23 +904,22 @@ def stress_positions(chars: list, penult_perfect: bool = False,
                 if doubled:
                     positions.add(_base_of(chars, doubled[0][0], start))
                 else:
-                    nucleus = _last_nucleus(chars, start, end)
-                    nuclei = _nuclei(chars, start, end)
-                    last_word = not any(is_hebrew(c) for c in chars[end:])
-                    retracted = (_retracted_penult(chars, start, end, nuclei)
-                                 if retracting and last_word else None)
-                    if penult_perfect and last_word and len(nuclei) >= 2:
-                        positions.add(nuclei[-2])
-                    elif retracted is not None:
-                        positions.add(retracted)
-                    elif nucleus is not None:
-                        segolate = _segolate_penult(chars, start, end, nucleus)
-                        positions.add(segolate if segolate is not None else nucleus)
+                    k = _default_stress(chars, start, end, last_word,
+                                        penult_perfect, retracting)
+                    if k is not None:
+                        positions.add(k)
             elif not (end < n and chars[end] == MAQAF):
                 last_meteg = next((k for k in range(end - 1, start - 1, -1)
                                    if chars[k] == METEG), None)
+                glued = ((start > 0 and chars[start - 1].isalpha())
+                         or (end < n and chars[end].isalpha()))
                 if last_meteg is not None:
                     positions.add(_base_of(chars, last_meteg, start))
+                elif not glued:  # glued: a prefix on the substituted divine name
+                    k = _default_stress(chars, start, end, last_word,
+                                        penult_perfect, retracting)
+                    if k is not None:
+                        positions.add(k)
         start = end + 1
     return positions
 
