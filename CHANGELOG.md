@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.6] - 2026-12-22
 
 ### Added
 - **5787 reading plan** (`data/parshat-5787.json`): MJAA's 2026–2027 plan,
@@ -12,9 +12,6 @@
   One PDF erratum is corrected: Ha'azinu's Torah portion is printed as
   Deuteronomy 31:1-31:30, repeating the end of Nitzavim-Vayeilech; the
   module reads Deuteronomy 32:1-52 (reported to MJAA).
-- **`utils/translit_snapshot.py`**: transliterates every unique token in
-  macula-hebrew under every Hebrew scheme to a sorted TSV, so a
-  `translit.py` change can be checked by diffing before/after runs.
 - **`utils/import_mjaa_plan.py`**: builds `data/parshat-<year>.json` from a
   saved copy of MJAA's reading-plan web page, applying a per-year table of
   page-vs-PDF corrections (the page is a hand-pasted copy of the PDF with
@@ -27,6 +24,9 @@
 - Translations for the eight parashiyot that are only read separately in
   leap years (`data/parashah_translations.json`).
 - `tests/test_reading_plan.py`.
+- **`utils/translit_snapshot.py`**: transliterates every unique token in
+  macula-hebrew under every Hebrew scheme to a sorted TSV, so a
+  `translit.py` change can be checked by diffing before/after runs.
 
 ### Fixed
 - **Dangling hyphen from trailing maqaf** (`translit.py`): BSB's tokens keep
@@ -59,17 +59,6 @@
   Qamats directly before maqaf is qatan only when a consonant closes its
   syllable (`kol`); a silent ה or א leaves it open: `mah`, `at·tah`,
   `vay·yiq·ra`. 264 words (523 occurrences) in WLC changed, all this.
-- **`compare_translit.py --all`** compares the whole Old Testament (one
-  row per Strong's number, 9,370 rows) instead of Genesis. Tokens followed
-  by a maqaf get it back, so maqaf words no longer show a false silluq
-  stress (`cháy·to` for חַֽיְתוֹ־).
-- **`biblical-transliteration>=0.5.6`** in `requirements.txt` (was
-  unpinned): an older install (0.3.1) gave different Greek and
-  `bt_phonetic` output, and pip never upgraded it.
-- **`flag` column in `compare_translit.py`**: marks rows where
-  brill_simple and bt_phonetic disagree on syllable count (`syllables`) or
-  on which syllable, counted from the end, is stressed (`stress`), so a
-  scan can start from the flagged rows (Genesis: 120 of 1,830).
 - **Sheva after a stressed long vowel read as vocal** (`translit.py`):
   `lá·yᵉ·lah` for לָ֑יְלָה. A long vowel leaves the sheva vocal only when
   it is unstressed (`ha·yᵉ·táh`); the stressed vowel closes its syllable:
@@ -131,13 +120,6 @@
 - **Stress marked on one-syllable words** (`translit.py`): a word with a
   single syllable no longer gets a stress mark (`et`, not `ét`). Checked
   against the whole WLC: 9,969 outputs changed, all of them only that.
-- **BTB-L2 silently built with no helper text** (`utils/import_bsb_table.py`,
-  `main.py`): the BSB import recreates `bsb_tables.db` from scratch, dropping
-  `strongs_lemma`, and the composer treats a missing table as "no lemmas" —
-  so every L2 helper line came out blank with no error. The import now
-  rebuilds `strongs_lemma` itself (`--skip-lemmas` to opt out), and an
-  L1/L2 build prints a warning when the table is missing or the alignment
-  composer (which has no lemma data) is in use.
 - **Final he kept after rafe or extraordinary dots** (`translit.py`): rafe
   and the upper/lower dots counted as vowels, so a silent final he that
   carried one was treated as consonantal — `sbl_simple` gave `hemmah` for
@@ -151,6 +133,24 @@
   for dagesh forte — `mishp·pa·tím` for מִשְׁפָּטִים, `yishb·bᵉ·ru` for
   יִשְׁבְּרוּ (whose vocal sheva was also lost). Now `mish·pa·tím` and
   `yish·bᵉ·ru`; the forte check counts only real vowel signs.
+- **`compare_translit.py --all`** compares the whole Old Testament (one
+  row per Strong's number, 9,370 rows) instead of Genesis. Tokens followed
+  by a maqaf get it back, so maqaf words no longer show a false silluq
+  stress (`cháy·to` for חַֽיְתוֹ־).
+- **`biblical-transliteration>=0.5.6`** in `requirements.txt` (was
+  unpinned): an older install (0.3.1) gave different Greek and
+  `bt_phonetic` output, and pip never upgraded it.
+- **`flag` column in `compare_translit.py`**: marks rows where
+  brill_simple and bt_phonetic disagree on syllable count (`syllables`) or
+  on which syllable, counted from the end, is stressed (`stress`), so a
+  scan can start from the flagged rows (Genesis: 120 of 1,830).
+- **BTB-L2 silently built with no helper text** (`utils/import_bsb_table.py`,
+  `main.py`): the BSB import recreates `bsb_tables.db` from scratch, dropping
+  `strongs_lemma`, and the composer treats a missing table as "no lemmas" —
+  so every L2 helper line came out blank with no error. The import now
+  rebuilds `strongs_lemma` itself (`--skip-lemmas` to opt out), and an
+  L1/L2 build prints a warning when the table is missing or the alignment
+  composer (which has no lemma data) is in use.
 - **5786 plan's Noach week read Mark 8-12** (`data/parshat.json`): a
   transcription slip copied week 8's NT readings into week 2, so Matthew
   6-10 was never read and Mark 8-12 was read twice. Week 2 now reads
