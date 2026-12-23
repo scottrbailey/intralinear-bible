@@ -52,12 +52,16 @@ NUN_HAFUKHA = '\u05C6'  # "inverted nun" bracket mark (e.g. around Num 10:34-36)
 GUTTURALS  = {'\u05D0', '\u05D4', '\u05D7', '\u05E2', '\u05E8'}  # א ה ח ע ר
 BEGADKEFAT = {'\u05D1', '\u05D2', '\u05D3', '\u05DB', '\u05E4', '\u05EA'}  # ב ג ד כ פ ת
 
-VOWEL_POINTS = {
-    '\u05B0', '\u05B1', '\u05B2', '\u05B3', '\u05B4', '\u05B5',
-    '\u05B6', '\u05B7', '\u05B8', '\u05B9', '\u05BA', '\u05BB',
-    '\u05BC', '\u05BD', '\u05BE', '\u05BF', '\u05C1', '\u05C2',
-    '\u05C3', '\u05C4', '\u05C5', '\u05C7',
-}
+SHEVA = '\u05B0'
+
+# Full vowel signs: hataf vowels through qubuts (U+05B1–U+05BB) plus qamats
+# qatan (U+05C7). Excludes sheva and every non-vowel point (dagesh, meteg,
+# rafe, shin/sin dots, upper/lower dots).
+FULL_VOWELS: frozenset[str] = frozenset(
+    [chr(c) for c in range(0x05B1, 0x05BC)] + ['\u05C7']
+)
+# Any vowel sign, sheva included.
+VOWELS: frozenset[str] = FULL_VOWELS | {SHEVA}
 
 SHORT_VOWELS = {'\u05B7', '\u05B6', '\u05B4', '\u05BB'}  # patach, segol, hiriq, qibbuts
 LONG_VOWELS  = {'\u05B5', '\u05B9', '\u05BA', '\u05B8'}   # tsere, holam, holam haser, qamats (gadol)
@@ -236,12 +240,12 @@ def prev_base_loc(chars: list, i: int) -> int:
 
 def has_preceding_vowel_point(chars: list, i: int) -> bool:
     """Check if there's a full vowel point (not sheva) between the previous base char and i.
-    Sheva is excluded because sheva nach closes a syllable and does not make dagesh forte."""
-    SHEVA = '\u05B0'
+    Sheva is excluded because sheva nach closes a syllable and does not make dagesh forte.
+    Only FULL_VOWELS count, so a shin/sin dot (or rafe, etc.) on the previous
+    consonant does not turn a following dagesh lene into dagesh forte."""
     j = i - 1
     while j >= 0 and is_combining(chars[j]):
-        if (chars[j] in VOWEL_POINTS
-                and chars[j] not in {DAGESH, METEG, SHEVA}):
+        if chars[j] in FULL_VOWELS:
             return True
         j -= 1
     return False
@@ -297,6 +301,34 @@ def substitute_divine_name(text: str, substitute: str) -> str:
 
 # ================== MATER LECTIONIS ==================
 
+def is_quiescent_aleph(chars: list, i: int) -> bool:
+    """True if chars[i] is an aleph with no vowel of its own following a
+    pointed consonant -- silent, closing the syllable before it (בְּרֵאשִׁית
+    rēʾ·šît). The simple schemes drop it as a mater lectionis; sbl_academic
+    writes it as ʾ, which must then close the syllable, not open the next."""
+    if i <= 0 or i >= len(chars) or chars[i] != '\u05D0':
+        return False
+    prev_marks = []
+    for j in range(i - 1, -1, -1):
+        if is_hebrew(chars[j]):
+            prev_marks.extend(chars[k] for k in range(j + 1, i) if is_combining(chars[k]))
+            break
+        elif is_combining(chars[j]):
+            prev_marks.append(chars[j])
+    aleph_marks = []
+    k = i + 1
+    while k < len(chars) and is_combining(chars[k]):
+        aleph_marks.append(chars[k])
+        k += 1
+    # A following holam-vav or shureq is the aleph's own vowel (רָאוֹ rā·ʾō,
+    # יָצְאוּ yā·ṣə·ʾû): the aleph is then a consonant, not quiescent.
+    if k < len(chars) and chars[k] == '\u05D5':
+        vav_marks = get_marks(chars, k)
+        if ('\u05B9' in vav_marks or '\u05BA' in vav_marks
+                or (DAGESH in vav_marks and not any(v in VOWELS for v in vav_marks))):
+            return False
+    return bool(prev_marks) and not any(v in VOWELS for v in aleph_marks)
+
 def is_mater_lectionis(chars: list, i: int, scheme_name: str,
                        scheme: dict = None) -> bool:
     """Check if character at i is a mater lectionis (silent vowel letter)."""
@@ -326,6 +358,10 @@ def is_mater_lectionis(chars: list, i: int, scheme_name: str,
                 break
         if is_word_initial:
             return False
+        # A yod with its own vowel or a dagesh is a consonant (אֲדֹנִיָּהוּ).
+        yod_marks = get_marks(chars, i)
+        if DAGESH in yod_marks or any(v in VOWELS for v in yod_marks):
+            return False
         if '\u05B4' in prev_vowels:  # hiriq
             return True
         if '\u05B5' in prev_vowels:  # tsere
@@ -335,13 +371,7 @@ def is_mater_lectionis(chars: list, i: int, scheme_name: str,
 
     # Aleph as mater (Simple/Phonetic only — SBL always emits ʾ)
     if char == '\u05D0' and scheme_name != 'sbl_academic':
-        aleph_vowels = []
-        for k in range(i + 1, len(chars)):
-            if is_combining(chars[k]):
-                aleph_vowels.append(chars[k])
-            else:
-                break
-        if prev_vowels and not any(v in aleph_vowels for v in VOWEL_POINTS - {DAGESH, METEG}):
+        if is_quiescent_aleph(chars, i):
             return True
 
     # He as mater (silent final he — he with NO vowel point of its own)
@@ -371,9 +401,7 @@ def is_mater_lectionis(chars: list, i: int, scheme_name: str,
                 return False
 
             # He with its OWN vowel point is a consonantal suffix (-ah, -āh)
-            he_vowels = [m for m in he_marks
-                         if m in VOWEL_POINTS and m not in {DAGESH, METEG, SHIN_DOT, SIN_DOT}
-                         and ord(m) not in CANTILLATION]
+            he_vowels = [m for m in he_marks if m in VOWELS]
             if he_vowels:
                 return False  # consonantal suffix, keep it
 
@@ -387,8 +415,106 @@ def is_mater_lectionis(chars: list, i: int, scheme_name: str,
 
 # ================== VOCAL SHEVA ==================
 
-def is_vocal_sheva(chars: list, i: int) -> bool:
-    """Determine if sheva at position i is vocal (na) or silent (nach)."""
+_VERB_RE = re.compile(r'\bV-|(?:^|\s)H?V[a-zA-Z]')   # BSB V-Qal-..., macula Vqp3fs
+# Verb forms whose stem vowel is a short o: Qal infinitive construct and
+# imperative (qoṭl-), and the Hophal (hoq-). (`Imp\b`, not `Imperf`.)
+_QATAN_VERB_RE = re.compile(
+    r'\bV-(?:Qal-(?:Inf|Imp)\b|Hofal|Hophal)'
+    r'|(?:^|\s)H?V(?:q[cv]|H)')
+
+
+def is_gadol_verb(parsing: str) -> bool:
+    """True if a token's parsing (BSB `V-Qal-Perf-3fs`, macula `Vqp3fs`, or
+    several of either, space-separated) marks a verb whose qamats before a
+    sheva is gadol, with the sheva vocal, as it is in nearly every verb form:
+    Qal perfect (הָיְתָה ha·yᵉ·tāh), Niphal imperfect (יִכָּשְׁלוּ), Piel
+    participle (מְשָׁרְתִים), Aramaic participles. WLC often omits the meteg
+    that marks it. Not the Qal infinitive construct or imperative, nor the
+    Hophal: their qamats is qatan (זָכְרָה zokh·rāh, הָקְטַל hoq·ṭal).
+    Nouns can't be told apart by pointing either way (חָכְמָה chokh·māh)."""
+    return (bool(parsing) and bool(_VERB_RE.search(parsing))
+            and not _QATAN_VERB_RE.search(parsing))
+
+
+# Perfect 1cs, 2ms and 1cp: stressed on the syllable before the ending
+# (קָטַ֫לְתִּי qā·ṭál·tî, קָטַ֫לְנוּ qā·ṭál·nû). Weqatal 1cs/2ms shift it to the
+# ending (וְקָטַלְתִּ֫י), so only 1cp is included there.
+_PENULT_PERFECT_RE = re.compile(
+    r'\bV-\w+-(?:Perf-(?:1cs|2ms|1cp)|ConjPerf-1cp)\b'   # BSB: V-Qal-Perf-1cs
+    r'|(?:^|\s)H?V\w(?:p(?:1cs|2ms|1cp)|q1cp)',           # macula: Vqp1cs, Vqq1cp
+    re.IGNORECASE)
+
+
+# Wayyiqtol and jussive: the short imperfect, whose final vowel shortens when
+# the stress moves forward (וַיָּ֫קָם way·yā·qom, יָ֫קֹם).
+_SHORT_IMPERFECT_RE = re.compile(
+    r'\bV-\w+-(?:ConsecImperf|(?:Conj)?Imperf\.Jus)\b'   # BSB
+    r'|(?:^|\s)H?V\w[wj]')                                # macula: Vqw3ms, Vqj3fs
+
+
+def is_short_imperfect(parsing: str) -> bool:
+    """True if a token's parsing (BSB or macula, see is_gadol_verb) marks a
+    wayyiqtol or jussive. Its unstressed final qamats is qatan (וַיָּ֫מָת
+    way·yā·mot); a noun's is not (בָּ֖רָק bā·rāq)."""
+    return bool(parsing) and bool(_SHORT_IMPERFECT_RE.search(parsing))
+
+
+# Wayyiqtol that may pull its stress back: not 1cs (וָאֹמַר wā·ʾō·mar), and
+# not with a pronominal suffix (וַיּוֹשִׁיעֵם), which keeps the stress.
+_WAYYIQTOL_RE = re.compile(r'\bV-\w+-ConsecImperf-(?!1cs)'     # BSB
+                           r'|(?:^|\s)H?V\ww(?!1cs)')           # macula: Vqw3ms
+_SUFFIX_RE = re.compile(r'(?:^|\s)Sp|\|\s*[123][cmf][sp]')      # Sp3mp; | 3mp
+
+
+def is_retracting_wayyiqtol(parsing: str) -> bool:
+    """True if a token's parsing marks a wayyiqtol (not 1cs, no pronominal
+    suffix) that pulls its stress back onto an open penult when the last
+    syllable is closed: וַיִּ֫בֶן way·yí·ven, וַיָּ֫קָם way·yā́·qom. Used only
+    where the accent doesn't say (a positional accent alone)."""
+    return (bool(parsing) and bool(_WAYYIQTOL_RE.search(parsing))
+            and not _SUFFIX_RE.search(parsing))
+
+
+def is_penult_perfect(parsing: str) -> bool:
+    """True if a token's parsing (BSB or macula, see is_gadol_verb) marks a
+    perfect stressed before its ending: 1cs and 2ms (not weqatal), and 1cp.
+    Used only where the accent doesn't say, i.e. a positional accent alone
+    (בָ֭כִיתִי ba·khí·ti)."""
+    return bool(parsing) and bool(_PENULT_PERFECT_RE.search(parsing))
+
+
+_HOPHAL_RE = re.compile(r'\bV-Ho(?:f|ph)al\b|(?:^|\s)H?VH')   # BSB V-Hofal-..., macula VHp3ms
+_HOPHAL_PREFIXES = set('\u05D4\u05D9\u05EA\u05D0\u05E0\u05DE')  # ה י ת א נ מ
+
+
+def is_hophal(parsing: str) -> bool:
+    """True if a token's parsing (BSB `V-Hofal-Perf-3ms`, macula `VHp3ms`)
+    marks a Hophal, whose prefix qamats is always qatan (הָקְטַל hoq·ṭal,
+    הָֽחָרְבַת ho·chor·vat), meteg or not."""
+    return bool(parsing) and bool(_HOPHAL_RE.search(parsing))
+
+
+def _hophal_prefix(chars: list) -> int | None:
+    """The Hophal prefix letter: the word's first letter with a full vowel,
+    if that vowel is qamats on ה י ת א נ or מ (a sheva prefix such as וְ is
+    skipped). A shureq first means a hollow-verb Hophal (יוּמָת yû·māt),
+    whose qamats is gadol."""
+    for k, ch in enumerate(chars):
+        if not is_hebrew(ch):
+            continue
+        marks = get_marks(chars, k)
+        if ch == '\u05D5' and DAGESH in marks and k > 0:
+            return None  # shureq
+        if any(v in FULL_VOWELS for v in marks):
+            return k if ch in _HOPHAL_PREFIXES and '\u05B8' in marks else None
+    return None
+
+
+def is_vocal_sheva(chars: list, i: int, gadol_verb: bool = False,
+                   stress_at: frozenset[int] | set[int] = frozenset()) -> bool:
+    """Determine if sheva at position i is vocal (na) or silent (nach).
+    stress_at: consonants carrying the word's main stress (stress_positions);
+    a sheva after a stressed long vowel is silent."""
     # Word-final sheva is always silent
     is_final = True
     for k in range(i + 1, len(chars)):
@@ -417,9 +543,18 @@ def is_vocal_sheva(chars: list, i: int) -> bool:
 
     # Collect previous consonant's vowels
     prev_vowels = []
+    prev_k = None
     for k in range(i - 1, -1, -1):
         if is_hebrew(chars[k]):
+            if is_quiescent_aleph(chars, k):
+                continue  # silent: the vowel before it decides (וַיֹּאמְרוּ yō·mᵉ·rû)
+            prev_k = k
+            end = i
             for m in range(k + 1, i):
+                if is_hebrew(chars[m]):
+                    end = m
+                    break
+            for m in range(k + 1, end):
                 if is_combining(chars[m]) and chars[m] != DAGESH:
                     prev_vowels.append(chars[m])
             break
@@ -436,18 +571,35 @@ def is_vocal_sheva(chars: list, i: int) -> bool:
             break
         elif not is_combining(chars[k]):
             break
-    # Get current base char
-    base = chars[prev_base_loc(chars, i + 1) + 1] if prev_base_loc(chars, i + 1) >= 0 else None
+    # Current base char: i is the consonant carrying the sheva
+    base = chars[i] if is_hebrew(chars[i]) else None
     if next_consonant and base and next_consonant == base:
         return True
 
-    if any(v in SHORT_VOWELS for v in prev_vowels):
+    # Qamats before a sheva: Tiberian pointing puts a meteg (or the accent)
+    # on a qamats gadol in an open syllable (אָֽכְלָה ā·khᵉ·lāh); without one
+    # the qamats is qatan, a short vowel in a closed syllable, and the sheva
+    # is silent (חָכְמָה chokh·māh). A positional accent says nothing about
+    # its syllable, so it doesn't count. Most verb forms are the exception:
+    # gadol with a vocal sheva, meteg or not (see is_gadol_verb).
+    qamats_unmarked = (not gadol_verb and '\u05B8' in prev_vowels
+                       and METEG not in prev_vowels
+                       and not any(ord(v) in CANTILLATION and ord(v) not in POSITIONAL_ACCENTS
+                                   for v in prev_vowels))
+    if qamats_unmarked or any(v in SHORT_VOWELS for v in prev_vowels):
         # Exception: sheva after dagesh forte is always vocal
         current_marks = get_marks(chars, i)
         if DAGESH in current_marks and has_preceding_vowel_point(chars, i):
             return True
         return False
     if any(v in LONG_VOWELS for v in prev_vowels):
+        # A long vowel leaves its syllable open and the sheva vocal
+        # (הָיְתָה hā·yᵉ·tāh) -- unless it is the stressed vowel, which
+        # closes its syllable: לָ֑יְלָה láy·lah. A sheva on a doubled
+        # consonant stays vocal either way.
+        if prev_k is not None and prev_k in stress_at:
+            current_marks = get_marks(chars, i)
+            return DAGESH in current_marks and has_preceding_vowel_point(chars, i)
         return True
 
     return False
@@ -455,11 +607,16 @@ def is_vocal_sheva(chars: list, i: int) -> bool:
 
 # ================== QAMATS QATAN ==================
 
-def is_qamats_qatan(chars: list, i: int) -> bool:
-    """Determine if qamats at i is qamats qatan (o) rather than gadol (a)."""
+def is_qamats_qatan(chars: list, i: int, gadol_verb: bool = False,
+                    stress_at: frozenset[int] | set[int] = frozenset(),
+                    short_imperfect: bool = False) -> bool:
+    """Determine if qamats at i is qamats qatan (o) rather than gadol (a).
+    gadol_verb: the word is a verb form with qamats gadol (see is_gadol_verb).
+    short_imperfect: the word is a wayyiqtol or jussive (is_short_imperfect).
+    stress_at: consonants carrying the word's main stress; a stressed qamats
+    is gadol (לָ֑יְלָה láy·lah), except before a hateph qamats (אָהֳלֵי)."""
     SHEWA       = '\u05B0'
     HATAF_QAMATS = '\u05B3'
-    FULL_VOWELS = set('\u05B1\u05B2\u05B3\u05B4\u05B5\u05B6\u05B7\u05B8\u05B9\u05BA\u05BB\u05C7')
 
     next_consonant_idx = None
     next_marks = []
@@ -473,6 +630,12 @@ def is_qamats_qatan(chars: list, i: int) -> bool:
             next_consonant_idx = k
             for m in range(k + 1, len(chars)):
                 if chars[m] == MAQAF:
+                    # Qamats in a closed syllable before maqaf is qatan
+                    # (כָּל־ kol); a silent final ה or א leaves it open and
+                    # gadol (מָה־ mah, אַתָּה־ attah).
+                    if ch in ('\u05D4', '\u05D0') and not any(
+                            mk in VOWELS or mk == DAGESH for mk in next_marks):
+                        return False
                     return True
                 if is_combining(chars[m]):
                     next_marks.append(chars[m])
@@ -486,19 +649,26 @@ def is_qamats_qatan(chars: list, i: int) -> bool:
         return False
     if HATAF_QAMATS in next_marks:
         return True
+    if i in stress_at:
+        return False
 
     has_shewa      = SHEWA in next_marks
     has_full_vowel = any(v in next_marks for v in FULL_VOWELS)
 
     if has_shewa and not has_full_vowel:
         # If the shewa is vocal the current syllable is open → qamats must be gadol.
-        if is_vocal_sheva(chars, next_consonant_idx):
+        if is_vocal_sheva(chars, next_consonant_idx, gadol_verb, stress_at):
             return False
+        # Silent sheva closes the qamats's syllable -> qatan, unless the sheva
+        # sits on the word's last letter (לָךְ lakh, where the qamats is the
+        # word's stressed vowel). Another letter after it, whatever vowel it
+        # carries (קָדְשׁוֹ qod·sho, a suffix split off as in קָדְשׁ), means
+        # the syllable is a closed, unstressed one.
         for k in range(next_consonant_idx + 1, len(chars)):
             ch = chars[k]
             if ch in (' ', '\t', '\n', MAQAF):
                 break
-            if ch in FULL_VOWELS:
+            if is_hebrew(ch) or ch in FULL_VOWELS:
                 return True
         return False
 
@@ -512,12 +682,24 @@ def is_qamats_qatan(chars: list, i: int) -> bool:
                 break
         if not is_next_final:
             return False
-        if chars[next_consonant_idx] == '\u05D4' and DAGESH not in next_marks:
-            return False
+        if chars[next_consonant_idx] == '\u05D4':
+            return False  # mater, or the -āh suffix with mappiq
+        if chars[next_consonant_idx] in ('\u05D0', '\u05D9', '\u05D5'):
+            return False  # silent aleph, or a diphthong (-āy, -āw): open/long
         # A stressed syllable cannot be qamats qatan
         current_marks = get_marks(chars, i)
         if has_cantillation(current_marks) or METEG in current_marks:
             return False
+        # A wayyiqtol or jussive with the stress pulled back: its closed,
+        # unstressed final syllable is qatan (וַיָּ֕מָת way·yā́·mot). A noun
+        # with the stress pulled back keeps its long vowel (בָּ֖רָק).
+        word_start = i
+        while word_start > 0 and (is_hebrew(chars[word_start - 1])
+                                  or is_combining(chars[word_start - 1])):
+            word_start -= 1
+        if short_imperfect and i not in stress_at and any(
+                word_start <= p < next_consonant_idx for p in stress_at):
+            return True
         consonants_before = 0
         for k in range(i - 1, -1, -1):
             if is_hebrew(chars[k]):
@@ -534,6 +716,187 @@ def is_qamats_qatan(chars: list, i: int) -> bool:
 # Primary stress cantillation marks (te'amim) — disjunctive accents
 CANTILLATION = set(range(0x0591, 0x05AF + 1))
 
+# Accents written on a fixed letter whatever syllable is stressed: the
+# word's last letter (postpositive) or first letter (prepositive).
+POSITIONAL_ACCENTS = frozenset({
+    0x0592,  # segolta (post)
+    0x0599,  # pashta (post)
+    0x05A9,  # telisha qetana (post)
+    0x05AE,  # zarqa (post)
+    0x05A0,  # telisha gedola (pre)
+    0x059A,  # yetiv (pre)
+    0x05AD,  # dehi (pre)
+    0x059D,  # geresh muqdam (pre)
+})
+FURTIVE_LETTERS = {'\u05D7', '\u05E2', '\u05D4'}  # ח ע ה(+mappiq)
+
+
+def _base_of(chars: list, k: int, start: int) -> int:
+    """Index of the consonant that the mark at k belongs to."""
+    while k > start and is_combining(chars[k]):
+        k -= 1
+    return k
+
+
+def _last_nucleus(chars: list, start: int, end: int) -> int | None:
+    """Consonant carrying the word's last full vowel (a holam-vav or shureq
+    vav counts as its own), skipping a word-final furtive patach."""
+    last_letter = max((k for k in range(start, end) if is_hebrew(chars[k])), default=None)
+    for k in range(end - 1, start - 1, -1):
+        if not is_hebrew(chars[k]):
+            continue
+        marks = get_marks(chars, k)
+        if (k == last_letter and chars[k] in FURTIVE_LETTERS
+                and '\u05B7' in marks):
+            continue
+        if any(v in FULL_VOWELS for v in marks):
+            return k
+        if chars[k] == '\u05D5' and DAGESH in marks and k != start:
+            return k  # shureq
+    return None
+
+
+def _nuclei(chars: list, start: int, end: int) -> list[int]:
+    """Consonants carrying the word's full vowels, in order (a holam-vav or
+    shureq vav counts as its own), less a word-final furtive patach."""
+    last_letter = max((k for k in range(start, end) if is_hebrew(chars[k])), default=None)
+    found = []
+    for k in range(start, end):
+        if not is_hebrew(chars[k]):
+            continue
+        marks = get_marks(chars, k)
+        if (k == last_letter and chars[k] in FURTIVE_LETTERS
+                and '\u05B7' in marks):
+            continue
+        if any(v in FULL_VOWELS for v in marks):
+            found.append(k)
+        elif chars[k] == '\u05D5' and DAGESH in marks and k != start:
+            found.append(k)  # shureq
+    return found
+
+
+_SEGOLATE_FIRST = {'\u05B6', '\u05B5', '\u05B9', '\u05B7'}  # segol tsere holam patach
+_GUTTURALS = {'\u05D0', '\u05D4', '\u05D7', '\u05E2'}
+
+
+def _segolate_penult(chars: list, start: int, end: int, last: int) -> int | None:
+    """If the word ends in a segolate (מֶלֶךְ, סֵפֶר, קֹדֶשׁ, נַעַר, זֶרַע,
+    וַיֹּאמֶר), return the consonant of its stressed next-to-last syllable.
+
+    `last` carries the final vowel. The shape: that vowel is segol (or
+    patach beside a guttural), the final syllable is closed by one real
+    consonant (not a mater ה/ו/י/א), `last` has no dagesh, and the letter
+    before it carries segol, tsere, holam or patach. Qamats + segol is left
+    out: it is as often final-stressed (בָּבֶל) as not (אָרֶץ)."""
+    letters = [k for k in range(start, end) if is_hebrew(chars[k])]
+    if last not in letters:
+        return None
+    idx = letters.index(last)
+    closer = letters[idx + 1:]
+    if idx < 1 or len(closer) != 1 or chars[closer[0]] in {'\u05D4', '\u05D5', '\u05D9', '\u05D0'}:
+        return None
+    if any(m in FULL_VOWELS for m in get_marks(chars, closer[0])):
+        return None
+    last_marks = get_marks(chars, last)
+    if DAGESH in last_marks:
+        return None
+    prev = letters[idx - 1]
+    if is_quiescent_aleph(chars, prev) and idx >= 2:
+        prev = letters[idx - 2]  # silent aleph in between (וַיֹּאמֶר)
+    v_prev = [m for m in get_marks(chars, prev) if m in FULL_VOWELS]
+    v_final = [m for m in last_marks if m in FULL_VOWELS]
+    if not v_prev or not v_final or v_prev[-1] not in _SEGOLATE_FIRST:
+        return None
+    if v_final[-1] == '\u05B6':
+        return prev
+    if v_final[-1] == '\u05B7' and (chars[last] in _GUTTURALS or chars[closer[0]] in _GUTTURALS):
+        return prev
+    return None
+
+
+def _retracted_penult(chars: list, start: int, end: int, nuclei: list[int]) -> int | None:
+    """The penult of a short imperfect whose stress moves forward: the last
+    syllable closed by a real consonant, the one before it open and right
+    next to it (nothing between them but a silent aleph or vowel-letter
+    yod, no doubling).
+    וַיִּבֶן way·yí·ven, וַיָּקָם way·yā́·qom, וַיִּלָּחֶם; not וַיִּשְׁבֹּת
+    (closed penult), וַיָּבֹא or וַיֹּאמְרוּ (open last syllable)."""
+    if len(nuclei) < 2:
+        return None
+    pen, ult = nuclei[-2], nuclei[-1]
+    if any('\u05B1' <= m <= '\u05B3' for m in get_marks(chars, pen)):
+        return None  # a hateph takes no stress (וַיַּעֲמֹד)
+    closer = [k for k in range(ult + 1, end) if is_hebrew(chars[k])]
+    if not closer or any(chars[k] in '\u05D0\u05D4\u05D5\u05D9' for k in closer):
+        return None  # open last syllable (or a vowel letter ends it)
+    between = [k for k in range(pen + 1, ult) if is_hebrew(chars[k])]
+    if any(not (is_quiescent_aleph(chars, k)
+                or (chars[k] == '\u05D9' and not get_marks(chars, k)))  # וַיִּיצֶר
+           for k in between):
+        return None
+    if DAGESH in get_marks(chars, ult):
+        return None  # doubling closes the penult
+    return pen
+
+
+def stress_positions(chars: list, penult_perfect: bool = False,
+                     retracting: bool = False) -> set[int]:
+    """Indices of consonants carrying primary stress, word by word:
+      1. the last ordinary (non-positional) accent marks its own syllable;
+         an earlier one is secondary (מ֣וֹעֲדִ֔ים mo·a·dím, ole-veyored);
+      2. else a positional accent written twice: the first copy marks it;
+      3. else a positional accent alone: the last syllable (the default),
+         or the one before it in a segolate (see _segolate_penult) or, for
+         the last word, in a perfect such as קָטַלְתִּי (penult_perfect, see
+         is_penult_perfect) or a wayyiqtol that pulls its stress back
+         (retracting, see is_retracting_wayyiqtol and _retracted_penult);
+      4. else silluq -- U+05BD, the same character as meteg, as the sole
+         accent of a verse-final word: the last U+05BD of a word with no
+         accent that doesn't end in a maqaf. Any other U+05BD is meteg
+         (secondary stress) and marks nothing.
+    """
+    positions: set[int] = set()
+    start = 0
+    n = len(chars)
+    while start < n:
+        end = start
+        while end < n and (is_hebrew(chars[end]) or is_combining(chars[end])):
+            end += 1
+        if end > start:
+            accents = [k for k in range(start, end) if ord(chars[k]) in CANTILLATION]
+            ordinary = [k for k in accents if ord(chars[k]) not in POSITIONAL_ACCENTS]
+            positional = [k for k in accents if ord(chars[k]) in POSITIONAL_ACCENTS]
+            if ordinary:
+                positions.add(_base_of(chars, ordinary[-1], start))
+            elif positional:
+                counts = {}
+                for k in positional:
+                    counts.setdefault(chars[k], []).append(k)
+                doubled = [ks for ks in counts.values() if len(ks) > 1]
+                if doubled:
+                    positions.add(_base_of(chars, doubled[0][0], start))
+                else:
+                    nucleus = _last_nucleus(chars, start, end)
+                    nuclei = _nuclei(chars, start, end)
+                    last_word = not any(is_hebrew(c) for c in chars[end:])
+                    retracted = (_retracted_penult(chars, start, end, nuclei)
+                                 if retracting and last_word else None)
+                    if penult_perfect and last_word and len(nuclei) >= 2:
+                        positions.add(nuclei[-2])
+                    elif retracted is not None:
+                        positions.add(retracted)
+                    elif nucleus is not None:
+                        segolate = _segolate_penult(chars, start, end, nucleus)
+                        positions.add(segolate if segolate is not None else nucleus)
+            elif not (end < n and chars[end] == MAQAF):
+                last_meteg = next((k for k in range(end - 1, start - 1, -1)
+                                   if chars[k] == METEG), None)
+                if last_meteg is not None:
+                    positions.add(_base_of(chars, last_meteg, start))
+        start = end + 1
+    return positions
+
+
 def has_cantillation(marks: list) -> bool:
     """Check if any mark is a cantillation (te'am) mark indicating primary stress."""
     return any(ord(m) in CANTILLATION for m in marks)
@@ -542,10 +905,15 @@ def has_cantillation(marks: list) -> bool:
 # ================== MAIN TRANSLITERATOR ==================
 
 def hebrew_translit(text: str, scheme_name: str = 'brill_simple',
-                     scheme_overrides: dict | None = None) -> str:
+                     scheme_overrides: dict | None = None,
+                     parsing: str = '') -> str:
     """
     Transliterate Hebrew text using the specified scheme.
+    parsing: the token's grammar tag(s), BSB (V-Qal-Perf-3fs) or macula
+    (Vqp3fs), for what pointing alone can't tell: qamats in verb forms
+    (is_gadol_verb) and the stress of some perfects (is_penult_perfect).
     """
+    gadol_verb = is_gadol_verb(parsing)
     scheme      = {**SCHEMES.get(scheme_name, SCHEMES['brill_simple']), **(scheme_overrides or {})}
     divine      = scheme.get('divine_name', 'Yehovah')
     syl_sep     = scheme.get('syllable_sep', '')
@@ -566,6 +934,10 @@ def hebrew_translit(text: str, scheme_name: str = 'brill_simple',
     units  = []
     i      = 0
     tlen   = len(chars)
+    short_imperfect = is_short_imperfect(parsing)
+    stress_at = stress_positions(chars, is_penult_perfect(parsing),
+                                 is_retracting_wayyiqtol(parsing))
+    hophal_prefix = _hophal_prefix(chars) if is_hophal(parsing) else None
 
     def push_unit(text, has_vowel=False, has_stress=False, is_word_break=False,
                   closes_syllable=False):
@@ -582,14 +954,14 @@ def hebrew_translit(text: str, scheme_name: str = 'brill_simple',
                 elif char == PASEQ:
                     push_unit(' ', is_word_break=True)  # paseq = word boundary
                 elif char == MAQAF:
-                    # Maqaf attaches to the preceding unit — append to its tail
-                    # rather than creating a new unit that would get its own syllable
-                    if units:
-                        last = list(units[-1])
-                        last[0] = last[0] + '-'
-                        units[-1] = tuple(last)
-                    else:
-                        push_unit('-', is_word_break=False)
+                    # Trailing maqaf (BSB keeps it on the token, e.g. עַל־) is
+                    # dropped: it binds the word to the *next* Hebrew word, which
+                    # in English word order often isn't beside it, so a dangling
+                    # '-' is just noise. Internal maqaf (compound names in
+                    # lemma headwords, e.g. בֵּית־אֵל) becomes a '-' word break,
+                    # so each side is syllabified on its own (bet-el, not be·t-el).
+                    if any(is_hebrew(c) for c in chars[i + 1:]):
+                        push_unit('-', is_word_break=True)
                 elif char == ' ':
                     push_unit(' ', is_word_break=True)
                 else:
@@ -615,8 +987,7 @@ def hebrew_translit(text: str, scheme_name: str = 'brill_simple',
         # string contains).
         if char in {'\u05E4', '\u05E1'}:
             marks_ahead = get_marks(chars, i)
-            has_vowel  = any(m in VOWEL_POINTS - {DAGESH, METEG, SHIN_DOT, SIN_DOT}
-                             for m in marks_ahead)
+            has_vowel  = any(m in VOWELS for m in marks_ahead)
             j = i + 1 + len(marks_ahead)
             has_geresh = j < tlen and chars[j] in {'\u05F3', '\u05F4'}
             # Skip back over any inverted-nun bracket mark(s) too — they can
@@ -637,7 +1008,7 @@ def hebrew_translit(text: str, scheme_name: str = 'brill_simple',
         marks      = get_marks(chars, i)
         has_dagesh   = DAGESH in marks
         has_sin_dot  = SIN_DOT in marks
-        stressed     = has_cantillation(marks) or METEG in marks
+        stressed     = i in stress_at  # see stress_positions()
 
         # ---- Resolve consonant ----
         base_char = FINAL_FORMS.get(char, char)
@@ -686,18 +1057,15 @@ def hebrew_translit(text: str, scheme_name: str = 'brill_simple',
         vowels = []
         silent_sheva = False
         for mark in marks:
-            if mark in {DAGESH, METEG, SHIN_DOT, SIN_DOT}:
-                continue
-            if ord(mark) in CANTILLATION:
-                continue
-            if mark in VOWEL_POINTS:
-                if mark == '\u05B0':  # sheva
-                    if is_vocal_sheva(chars, i):
+            if mark in VOWELS:
+                if mark == SHEVA:
+                    if is_vocal_sheva(chars, i, gadol_verb, stress_at):
                         vowels.append(scheme.get('\u05B0', ''))
                     else:
                         silent_sheva = True
                 elif mark == '\u05B8':  # qamats
-                    if is_qamats_qatan(chars, i):
+                    if i == hophal_prefix or is_qamats_qatan(chars, i, gadol_verb, stress_at,
+                                                             short_imperfect):
                         vowels.append(scheme.get('\u05C7', 'o'))
                     else:
                         vowels.append(scheme.get('\u05B8', 'a'))
@@ -733,7 +1101,7 @@ def hebrew_translit(text: str, scheme_name: str = 'brill_simple',
         has_v = bool(vowels)
         unit_text = consonant + ''.join(vowels)
         push_unit(unit_text, has_vowel=has_v, has_stress=stressed,
-                  closes_syllable=silent_sheva)
+                  closes_syllable=silent_sheva or is_quiescent_aleph(chars, i))
         i += 1 + len(marks)
 
     # ---- Post-process units into final string ----
@@ -797,10 +1165,13 @@ def _group_syllables(word_units: list) -> list:
     stressed  = False
 
     for text, has_vowel, has_s, _, closes in word_units:
-        if not text:
-            continue
+        # Record stress before skipping an empty unit: an accent on a letter
+        # a scheme writes as nothing (aleph, ayin) still belongs to the
+        # syllable whose vowel follows (יֵעוֹרוּ ye·ó·ru).
         if has_s:
             stressed = True
+        if not text:
+            continue
         if has_vowel:
             # A trailing opener (closes_syllable=False) pairs with this vowel
             # to open the new syllable; everything before it closes the
@@ -868,15 +1239,13 @@ def _build_output(units: list, syl_sep: str, stress_mark,
 
         syllables  = _group_syllables(data)
         word_parts = []
+        # A one-syllable word has nothing to contrast its stress with.
+        mark_stress = stress_mark and len(syllables) > 1
 
         for j, (syl_text, has_stress) in enumerate(syllables):
             if j > 0 and syl_sep:
-                # Don't insert separator if previous syllable ends with maqaf
-                # or if this syllable starts with maqaf remnant
-                prev_text = syllables[j-1][0]
-                if not prev_text.endswith('-'):
-                    word_parts.append(syl_sep)
-            if stress_mark and has_stress:
+                word_parts.append(syl_sep)
+            if mark_stress and has_stress:
                 syl_text = _apply_stress(syl_text, stress_mark)
             word_parts.append(syl_text)
 
@@ -1136,7 +1505,9 @@ def make_transliterator(hebrew_scheme: str | None = "brill_simple",
                         greek_scheme: str | None = "SIMPLE",
                         syllable_sep: str | None = None,
                         stress_marker: str | None = None) -> callable:
-    """Return a configured transliterate(text, lang, is_proper, provided) function.
+    """Return a configured transliterate(text, lang, is_proper, provided, parsing)
+    function. `parsing` is the token's grammar tag(s) -- BSB or macula, see
+    is_gadol_verb() and is_penult_perfect(); only our own Hebrew schemes use it.
 
     Hebrew/Aramaic: uses our HebrewTransliterator if hebrew_scheme is in SCHEMES,
                     otherwise delegates to bt.HebrewTransliterator (falling back to
@@ -1192,7 +1563,8 @@ def make_transliterator(hebrew_scheme: str | None = "brill_simple",
             return xlit
         return add_greek_syllable_markers(greek_text, xlit, sep=sep or '', stress=stress or '')
 
-    def transliterate(text: str, lang: str, is_proper: bool = False, provided: str = '') -> str:
+    def transliterate(text: str, lang: str, is_proper: bool = False, provided: str = '',
+                      parsing: str = '') -> str:
         if lang == 'G':
             if _greek_t is None:
                 return _add_greek_markers(text, provided or text)
@@ -1203,6 +1575,8 @@ def make_transliterator(hebrew_scheme: str | None = "brill_simple",
         else:  # H or A
             if _hebrew_t is None:
                 return provided or text
+            if isinstance(_hebrew_t, HebrewTransliterator):
+                return _hebrew_t(text, parsing=parsing)
             return _hebrew_t(text)
 
     return transliterate
@@ -1233,11 +1607,12 @@ class HebrewTransliterator:
         # hebrew_translit() itself, which is what actually applies them.
         self.scheme      = {**SCHEMES[scheme_name], **self._overrides}
 
-    def transliterate(self, text: str) -> str:
-        return hebrew_translit(text, self.scheme_name, scheme_overrides=self._overrides)
+    def transliterate(self, text: str, parsing: str = '') -> str:
+        return hebrew_translit(text, self.scheme_name, scheme_overrides=self._overrides,
+                               parsing=parsing)
 
-    def __call__(self, text: str) -> str:
-        return self.transliterate(text)
+    def __call__(self, text: str, parsing: str = '') -> str:
+        return self.transliterate(text, parsing)
 
     def __repr__(self) -> str:
         return f"HebrewTransliterator(scheme='{self.scheme_name}')"

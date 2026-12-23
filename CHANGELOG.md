@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.6] - 2026-12-22
 
 ### Added
 - **5787 reading plan** (`data/parshat-5787.json`): MJAA's 2026–2027 plan,
@@ -24,8 +24,133 @@
 - Translations for the eight parashiyot that are only read separately in
   leap years (`data/parashah_translations.json`).
 - `tests/test_reading_plan.py`.
+- **`utils/translit_snapshot.py`**: transliterates every unique token in
+  macula-hebrew under every Hebrew scheme to a sorted TSV, so a
+  `translit.py` change can be checked by diffing before/after runs.
 
 ### Fixed
+- **Dangling hyphen from trailing maqaf** (`translit.py`): BSB's tokens keep
+  the maqaf (עַל־), which came through as a trailing hyphen in every scheme
+  (`al-`, `vay·hi-`). A trailing maqaf is now dropped.
+- **Misplaced syllable dot at an internal maqaf** (`translit.py`): compound
+  names in lemma headwords split mid-syllable (`be·t-el`, `i·sh-bo·shet`).
+  The maqaf is now a word break, giving `bet-el`, `ish-bo·shet`.
+- **Wayyiqtol with only a positional accent stressed on the last
+  syllable** (`translit.py`): `vay·yi·vén` for וַיִּבֶן֩. A wayyiqtol pulls
+  its stress back onto an open penult when the last syllable is closed:
+  `vay·yí·ven`, `vay·yá·qom`, `vay·yó·mar`, Niphal `vay·yish·shá·va`. Not
+  for 1cs, forms with a pronominal suffix, a hateph penult, or a jussive
+  without the waw (`is_retracting_wayyiqtol`). An ordinary accent still
+  decides on its own. 43 words (81 occurrences) in WLC.
+- **Sheva after a silent aleph read as silent** (`translit.py`):
+  `vay·yom·rú` for וַיֹּאמְרוּ, `yokh·lú`, `rosh·khá`. The sheva rule
+  looked only at the letter before it; past a silent aleph it now looks at
+  the vowel before that: `vay·yo·mᵉ·rú`, `yo·khᵉ·lú`, `ro·shᵉ·khá`.
+  209 words (555 occurrences) in WLC.
+- **Wayyiqtol/jussive final qamats read as gadol** (`translit.py`):
+  `vay·yá·mat` for וַיָּ֕מָת. With the stress pulled back, a wayyiqtol or
+  jussive's closed final qamats is qatan: `vay·yá·mot`, `vay·yá·qom`,
+  `vay·yá·shov` (113 words, 391 occurrences). Read from the parsing
+  (`is_short_imperfect`); nouns keep the long vowel (`bá·raq`). A final ה,
+  mappiq or not, no longer closes a qamats's syllable (`yoh` for יָהּ is
+  now `yah`).
+- **Qamats before a silent final he/aleph and maqaf read as qatan**
+  (`translit.py`): `moh` for מָה־, `at·toh` for אַתָּה־, `vay·yiq·ro`.
+  Qamats directly before maqaf is qatan only when a consonant closes its
+  syllable (`kol`); a silent ה or א leaves it open: `mah`, `at·tah`,
+  `vay·yiq·ra`. 264 words (523 occurrences) in WLC changed, all this.
+- **Sheva after a stressed long vowel read as vocal** (`translit.py`):
+  `lá·yᵉ·lah` for לָ֑יְלָה. A long vowel leaves the sheva vocal only when
+  it is unstressed (`ha·yᵉ·táh`); the stressed vowel closes its syllable:
+  `láy·lah`, `ár·tzah`, `mitz·ráy·mah`, `shav`, `vay·yésht`. A stressed
+  qamats is also always gadol, which fixes one-syllable words with
+  pashta read as qatan: `om` for עָם֙, `shom`, `no`, `loh` are now `am`,
+  `sham`, `na`, `lah`.
+- **Sheva before the same consonant never vocal** (`translit.py`): the
+  check compared the sheva mark instead of its letter, so it never
+  matched. Now `hi·nᵉ·ní` (was `hin·ní`), `ha·lᵉ·lu`, `yᵉ·chó·qᵉ·qu`.
+- **Hophal prefix read as qamats gadol after a meteg** (`translit.py`):
+  `ha·chor·vát`. A Hophal's prefix qamats is now always qatan:
+  `ho·chor·vát`, `to·ov·dém`, `hosh·sham·máh`; a hollow-verb Hophal
+  (`yu·mát`) is untouched. Checked against every whole word in WLC
+  for these three: 1,006 words changed (1,826 occurrences), each one of
+  these fixes.
+- **Perfect 1cs/2ms/1cp stressed on the ending** (`translit.py`): with
+  only a positional accent to go on, `va·khi·tí` for בָ֭כִיתִי. These forms
+  are stressed before the ending, and the parsing now says so:
+  `va·khí·ti`, `a·cház·ta`, `a·már·nu`. Weqatal 1cs/2ms keep the stress on
+  the ending; an ordinary accent still decides on its own. Checked against
+  the whole WLC: 340 outputs changed stress, nothing else.
+  `hebrew_translit()` and `HebrewTransliterator` now take the parsing tag
+  itself (`parsing=`) in place of the `gadol_verb` flag.
+- **Qamats qatan missed before a silent sheva** (`translit.py`, verse
+  formatters): `cha·khᵉ·máh` for חָכְמָה. A qamats before a sheva is now
+  qatan unless a meteg or an accent marks it gadol — `chokh·máh`,
+  `oz·né`, `qor·bán`, `ya·rov·ám` — except in verb forms, which are gadol
+  whether or not WLC writes the meteg (`ha·yᵉ·táh`); the pointing alone
+  can't tell the two apart. The transliterator takes the token's parsing
+  (BSB's or macula's tag, via the new `SourceWord.parsing`) for this; the
+  Qal infinitive construct and imperative and the Hophal stay qatan
+  (`zokh·rah`, `hoq·tál`). Checked against the whole WLC: 1,077 words
+  changed, none of them a verb form outside those three.
+- **Doubled yod dropped after hiriq** (`translit.py`): a yod with its own
+  vowel or a dagesh was treated as a silent vowel letter, losing a whole
+  syllable — `a·do·ni·hu` (Adonijah), `tzi·on` (Zion), `chiz·qih`
+  (Hezekiah). Now `a·do·niy·yá·hu`, `tziy·yón`, `chiz·qiy·yáh`.
+- **Stress from accents with a fixed position** (`translit.py`): pashta,
+  segolta, telisha, zarqa, dehi, yetiv and geresh muqdam always sit on a
+  word's first or last letter, so they no longer mark their own syllable.
+  The stress goes on the last syllable instead (the next-to-last in a
+  segolate), or where the accent is written twice, on the first copy:
+  `vay·hí` (was unstressed), `at·tém` (was `át·tem`), `yyó·mer`. With two
+  ordinary accents, only the last marks stress (`mo·a·dím`). An accent on
+  a letter written as nothing (ayin, aleph) now carries over to the next
+  vowel (`ye·ó·ru`). Checked against the whole WLC: 21,119 outputs changed
+  stress only; 2,772 regained their yod.
+- **Meteg marked as stress** (`translit.py`): meteg (secondary stress) got
+  the stress mark like a real accent — `há·a·dám`, `váy·hi`. It's now
+  ignored, except where U+05BD is silluq (the same character, as the sole
+  accent of a verse-final word), which still marks stress: `le·mór`.
+- **Quiescent aleph opened the next syllable in `sbl_academic`**
+  (`translit.py`): `bə·rē·ʾšît`. The simple schemes drop that aleph, so it
+  never showed there; `sbl_academic` writes it as `ʾ`, which now closes the
+  syllable: `bə·rēʾ·šît`. An aleph whose vowel is a following holam-vav or
+  shureq stays a consonant (`rā·ʾō`). Checked against the whole WLC: 997
+  outputs changed.
+- **Stress marked on one-syllable words** (`translit.py`): a word with a
+  single syllable no longer gets a stress mark (`et`, not `ét`). Checked
+  against the whole WLC: 9,969 outputs changed, all of them only that.
+- **Final he kept after rafe or extraordinary dots** (`translit.py`): rafe
+  and the upper/lower dots counted as vowels, so a silent final he that
+  carried one was treated as consonantal — `sbl_simple` gave `hemmah` for
+  Num 3:39's dotted הֵׄמָּׄהׄ but `hemma` for plain הֵמָּה. `VOWEL_POINTS`
+  (which mixed vowels with dagesh, meteg, rafe, shin/sin dots and more) is
+  replaced by `VOWELS` / `FULL_VOWELS`, holding vowel signs only. Checked
+  against the whole WLC (89,090 tokens × 4 schemes): only Num 3:39 and
+  Num 9:10 changed.
+- **BGDKPT doubled after shin/sin with silent sheva** (`translit.py`): the
+  shin/sin dot was counted as a vowel, so a following dagesh lene was taken
+  for dagesh forte — `mishp·pa·tím` for מִשְׁפָּטִים, `yishb·bᵉ·ru` for
+  יִשְׁבְּרוּ (whose vocal sheva was also lost). Now `mish·pa·tím` and
+  `yish·bᵉ·ru`; the forte check counts only real vowel signs.
+- **`compare_translit.py --all`** compares the whole Old Testament (one
+  row per Strong's number, 9,370 rows) instead of Genesis. Tokens followed
+  by a maqaf get it back, so maqaf words no longer show a false silluq
+  stress (`cháy·to` for חַֽיְתוֹ־).
+- **`biblical-transliteration>=0.5.6`** in `requirements.txt` (was
+  unpinned): an older install (0.3.1) gave different Greek and
+  `bt_phonetic` output, and pip never upgraded it.
+- **`flag` column in `compare_translit.py`**: marks rows where
+  brill_simple and bt_phonetic disagree on syllable count (`syllables`) or
+  on which syllable, counted from the end, is stressed (`stress`), so a
+  scan can start from the flagged rows (Genesis: 120 of 1,830).
+- **BTB-L2 silently built with no helper text** (`utils/import_bsb_table.py`,
+  `main.py`): the BSB import recreates `bsb_tables.db` from scratch, dropping
+  `strongs_lemma`, and the composer treats a missing table as "no lemmas" —
+  so every L2 helper line came out blank with no error. The import now
+  rebuilds `strongs_lemma` itself (`--skip-lemmas` to opt out), and an
+  L1/L2 build prints a warning when the table is missing or the alignment
+  composer (which has no lemma data) is in use.
 - **5786 plan's Noach week read Mark 8-12** (`data/parshat.json`): a
   transcription slip copied week 8's NT readings into week 2, so Matthew
   6-10 was never read and Mark 8-12 was read twice. Week 2 now reads

@@ -137,7 +137,8 @@ class ESwordReverseInterlinearFormatter(_ESwordXrefMixin, VerseFormatter):
                     else:
                         break
 
-                xlits = [self.transliterate(sw.text, sw.lang, sw.is_proper, provided=sw.stem.translit)
+                xlits = [self.transliterate(sw.text, sw.lang, sw.is_proper, provided=sw.stem.translit,
+                                               parsing=sw.parsing)
                          for sw in token.source_words]
                 groups = _group_source_words(token.source_words, xlits,
                                                max(_visible_len(english), self.min_lemma_row_len))
@@ -231,7 +232,8 @@ class MySwordReverseInterlinearFormatter(_MySwordXrefMixin, VerseFormatter):
                     parts.append(f"<RF q=N{seq}>{note['text']}<Rf> ")
             else:
                 english = self.transform_english(token.english, token.par_class, token.is_red)
-                xlits = [self.transliterate(sw.text, sw.lang, sw.is_proper, provided=sw.stem.translit)
+                xlits = [self.transliterate(sw.text, sw.lang, sw.is_proper, provided=sw.stem.translit,
+                                               parsing=sw.parsing)
                          for sw in token.source_words]
                 groups = _group_source_words(token.source_words, xlits,
                                                max(_visible_len(english), self.min_lemma_row_len))

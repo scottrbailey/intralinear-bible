@@ -103,7 +103,8 @@ class OSISWriter(BibleWriter):
             else:
                 _append_text(verse, token.english)
                 for sw in token.source_words:
-                    xlit  = "Latn:" + self.transliterate(sw.text, sw.lang, sw.is_proper)
+                    xlit  = "Latn:" + self.transliterate(sw.text, sw.lang, sw.is_proper,
+                                                          parsing=sw.parsing)
                     lemma = f"lemma.BSBlex:{sw.text} strong:{sw.stem.strongs}"
                     SubElement(verse, _ns("w"), {"lemma": lemma, "xlit": xlit})
                 for note in token.notes:

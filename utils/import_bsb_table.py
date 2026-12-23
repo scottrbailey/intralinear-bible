@@ -16,7 +16,11 @@ See docs/DEVELOPMENT.md for the schema/gloss_type rationale — this was
 worked out against the real file, not guessed.
 
 Usage:
-    python utils/import_bsb_table.py [--source FILE] [--output FILE]
+    python utils/import_bsb_table.py [--source FILE] [--output FILE] [--skip-lemmas]
+
+The output database is recreated from scratch, so this also rebuilds its
+strongs_lemma table (utils/import_lemma_table.py) afterwards -- otherwise
+L1/L2 lose their lemma lines. --skip-lemmas leaves that table out.
 """
 
 import argparse
@@ -808,11 +812,32 @@ def import_bsb_table(tsv_path: Path, db_path: Path, batch_size: int = 5000) -> N
               f"at a verse/blank-row boundary — unexpected, worth investigating.")
 
 
+def rebuild_lemma_table(db_path: Path) -> None:
+    """Re-add strongs_lemma to a freshly imported database, using
+    import_lemma_table.py's default lexicons and transliteration config.
+    import_bsb_table() deletes and recreates the whole file, so without
+    this the table is silently gone and L1/L2 build without lemma lines."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from import_lemma_table import (  # noqa: E402
+        DEFAULT_GREEK_LEXICON, DEFAULT_HEBREW_LEXICON, build_lemma_table,
+    )
+    print("Rebuilding strongs_lemma (L1/L2 lemma lines)...")
+    build_lemma_table(DEFAULT_HEBREW_LEXICON, DEFAULT_GREEK_LEXICON, Path(db_path))
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--source', type=Path, default=DEFAULT_SOURCE,
                          help=f"Path to bsb_tables.tsv (default: {DEFAULT_SOURCE})")
     parser.add_argument('--output', type=Path, default=DEFAULT_OUTPUT,
                          help=f"Output SQLite path (default: {DEFAULT_OUTPUT})")
+    parser.add_argument('--skip-lemmas', action='store_true',
+                         help="Don't rebuild strongs_lemma afterwards (L1/L2 lemma "
+                              "lines will be missing until utils/import_lemma_table.py runs)")
     args = parser.parse_args()
     import_bsb_table(args.source, args.output)
+    if args.skip_lemmas:
+        print("Skipped strongs_lemma -- run utils/import_lemma_table.py before "
+              "building L1/L2.")
+    else:
+        rebuild_lemma_table(args.output)

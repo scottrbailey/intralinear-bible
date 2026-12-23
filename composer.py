@@ -64,6 +64,14 @@ class AlignmentComposer(Composer):
                          and reverse interlinear outputs).
       SOURCE_TO_TARGET — Source-primary tokens (forward interlinear; not yet
                          implemented).
+
+    Known gap (Hebrew transliteration): macula keeps a word's maqaf in the
+    `after` column, so _group_source_words builds the word without it.
+    translit.stress_positions treats a lone meteg as silluq unless the word
+    ends in a maqaf, so a maqaf-joined word with a meteg and no accent gets
+    its stress on the meteg (חָֽטְאוּ־ -> chát·u, not cha·tᵉ·ú). TableComposer
+    isn't affected: BSB keeps the maqaf in the word. Fix before relying on
+    this composer again: tell the transliterator the word ended in a maqaf.
     """
 
     def __init__(self, config: dict,

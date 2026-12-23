@@ -28,23 +28,25 @@ def gk():
 class TestQamatsGadol:
     """Monosyllabic words with qamats must be gadol (ā, rendered 'a'), never qatan (ō, 'o').
     A monosyllabic word is inherently accented, so qamats qatan is impossible.
-    All examples carry cantillation or meteg to make the accent explicit."""
+    All examples carry cantillation or meteg to make the accent explicit;
+    the output carries no stress mark, since a one-syllable word has nothing
+    to contrast it with (see TestMonosyllableStress)."""
 
     CASES = [
         # (Hebrew, strongs, expected_substr, label)
-        ("שָׁ֔ם",   "H8033", "shám",  "sham — there"),
-        ("רָֽע",    "H7451", "rá",    "ra — evil"),
-        ("נָ֥ע",    "H5303", "ná",    "na — wanderer"),
-        ("נָ֖ד",    "H5110", "nád",   "nad — wanderer"),
-        ("אָ֣ז",    "H0227", "áz",    "az — then"),
-        ("חָ֥ם",    "H2526", "chám",  "Ham — proper name"),
-        ("נָ֣א",    "H4994", "ná",    "na — please"),
-        ("הָ֑ם",    "H1990", "hám",   "Ham — place name"),
-        ("דָּֽן",   "H1835", "dán",   "Dan — proper name"),
-        ("גָ֑ד",    "H1409", "gád",   "Gad — proper name"),
-        ("גָ֑ל",    "H1530", "gál",   "gal — wave"),
-        ("בָ֞ר",    "H1250", "vár",   "bar — grain"),
-        ("עָֽז",    "H5794", "áz",    "az — strong"),
+        ("שָׁ֔ם",   "H8033", "sham",  "sham — there"),
+        ("רָֽע",    "H7451", "ra",    "ra — evil"),
+        ("נָ֥ע",    "H5303", "na",    "na — wanderer"),
+        ("נָ֖ד",    "H5110", "nad",   "nad — wanderer"),
+        ("אָ֣ז",    "H0227", "az",    "az — then"),
+        ("חָ֥ם",    "H2526", "cham",  "Ham — proper name"),
+        ("נָ֣א",    "H4994", "na",    "na — please"),
+        ("הָ֑ם",    "H1990", "ham",   "Ham — place name"),
+        ("דָּֽן",   "H1835", "dan",   "Dan — proper name"),
+        ("גָ֑ד",    "H1409", "gad",   "Gad — proper name"),
+        ("גָ֑ל",    "H1530", "gal",   "gal — wave"),
+        ("בָ֞ר",    "H1250", "var",   "bar — grain"),
+        ("עָֽז",    "H5794", "az",    "az — strong"),
     ]
 
     @pytest.mark.parametrize("hebrew,strongs,substr,label", CASES)
@@ -133,6 +135,500 @@ class TestDoubledConsonant:
         assert not result.startswith("m·"), (
             f"Spurious leading syllable dot: {result!r}"
         )
+
+
+# ── Dagesh lene after shin/sin + silent sheva ───────────────────────────────
+
+class TestDageshLeneAfterShinSin:
+    """A BGDKPT dagesh after shin/sin with silent sheva is lene, not forte.
+    Regression: the shin/sin dot was mistaken for a vowel, so the consonant
+    was doubled (mishp·pa·tím, vehammishppatim)."""
+
+    CASES = [
+        # (Hebrew, scheme, expected)
+        ("וְהַמִּשְׁפָּטִ֑ים", "brill_simple", "vᵉ·ham·mish·pa·tím"),
+        ("מִשְׂפָּט",        "brill_simple", "mis·pat"),
+        ("יִשְׁבְּרוּ",       "brill_simple", "yish·bᵉ·ru"),
+        ("וְהַמִּשְׁפָּטִ֑ים", "sbl_simple",   "vehammishpatim"),
+        ("מִשְׂפָּט",        "sbl_simple",   "mispat"),
+        ("יִשְׁבְּרוּ",       "sbl_simple",   "yishberu"),
+    ]
+
+    @pytest.mark.parametrize("heb,scheme,expected", CASES)
+    def test_no_doubling(self, heb: str, scheme: str, expected: str) -> None:
+        assert translit.hebrew_translit(heb, scheme) == expected
+
+
+class TestTrailingMaqaf:
+    """A trailing maqaf (kept on BSB's tokens) is dropped in every scheme.
+    Regression: it came through as a dangling hyphen (al-, vay·hi-)."""
+
+    @pytest.mark.parametrize("scheme", list(translit.SCHEMES))
+    @pytest.mark.parametrize("heb", ["עַל־", "וַֽיְהִי־", "כָּל־", "אֶת־"])
+    def test_dropped(self, heb: str, scheme: str) -> None:
+        with_maqaf = translit.hebrew_translit(heb, scheme)
+        assert "-" not in with_maqaf, with_maqaf
+
+    def test_internal_maqaf_kept(self) -> None:
+        """Compound names (lemma headwords) keep their joining hyphen."""
+        assert "-" in translit.hebrew_translit("אִי־כָבוֹד", "brill_simple")
+
+
+class TestMonosyllableStress:
+    """A one-syllable word gets no stress mark, even with cantillation or
+    meteg. Regression: ét, shám, ál-."""
+
+    @pytest.mark.parametrize("heb,expected", [
+        ("אֵ֥ת",  "et"),
+        ("שָׁ֔ם", "sham"),
+        ("עַֽל־", "al"),
+    ])
+    def test_no_stress(self, tl, heb: str, expected: str) -> None:
+        assert tl(heb) == expected
+
+    def test_polysyllable_keeps_stress(self, tl) -> None:
+        assert tl("בְּרֵאשִׁ֖ית") == "beꞏreꞏshít"
+
+
+class TestMetegVsSilluq:
+    """U+05BD is meteg (secondary stress: no mark) except as silluq, the sole
+    accent of a verse-final word (primary stress: marked). Regression:
+    meteg was marked as stress (há·a·dám, váy·hi)."""
+
+    @pytest.mark.parametrize("heb,expected", [
+        ("הָֽאָדָ֔ם",  "ha·a·dám"),    # meteg beside a real accent
+        ("וַֽיְהִי־",   "vay·hi"),      # meteg on a maqaf-joined word
+        ("לֵאמֹֽר",    "le·mór"),      # silluq: the word's only accent
+        ("הָאָֽרֶץ׃",  "ha·á·retz"),   # silluq before sof pasuq
+    ])
+    def test_stress(self, heb: str, expected: str) -> None:
+        assert translit.hebrew_translit(heb, "brill_simple") == expected
+
+
+class TestPositionalAccents:
+    """Accents written on a word's first or last letter whatever its stress
+    (pashta, segolta, telisha, zarqa, dehi, yetiv, geresh muqdam) don't mark
+    their own syllable. Regression: stress lost (vay·hi) or on the first
+    syllable (át·tem)."""
+
+    @pytest.mark.parametrize("heb,expected", [
+        ("וַֽיְהִי֙",   "vay·hí"),      # pashta on a silent final yod
+        ("רוּחַ֙",     "rú·ach"),      # furtive patach skipped
+        ("אַ֭תֶּם",     "at·tém"),      # dehi (prepositive)
+        ("מֵ֩תָה֩",    "mé·tah"),      # telisha written twice: first copy
+        ("שָׁ֝א֗וּל",   "sha·úl"),      # geresh muqdam + revia
+    ])
+    def test_stress(self, heb: str, expected: str) -> None:
+        assert translit.hebrew_translit(heb, "brill_simple") == expected
+
+
+class TestSegolateStress:
+    """With only a positional accent, a segolate is stressed on its
+    next-to-last syllable; other words default to the last."""
+
+    @pytest.mark.parametrize("heb,expected", [
+        ("יֹּאמֶר֩", "yyó·mer"),    # silent aleph between the vowels
+        ("קֹ֙דֶשׁ",  "qó·desh"),
+        ("סֵפֶר֙",   "sé·fer"),
+        ("זֶ֙רַע",   "zé·ra"),      # patach beside a guttural
+        ("מֹשֶׁה֙",  "mo·shéh"),    # open final syllable
+        ("אַתֶּם֙",  "at·tém"),     # dagesh: not a segolate
+        ("בָּבֶל֙",  "ba·vél"),     # qamats + segol: left at the default
+    ])
+    def test_stress(self, heb: str, expected: str) -> None:
+        assert translit.hebrew_translit(heb, "brill_simple") == expected
+
+
+class TestTwoOrdinaryAccents:
+    """With two ordinary accents, the last is the main one."""
+
+    @pytest.mark.parametrize("heb,expected", [
+        ("מ֣וֹעֲדִ֔ים", "mo·a·dím"),
+        ("אַ֨בְרָהָ֔ם", "av·ra·hám"),
+    ])
+    def test_stress(self, heb: str, expected: str) -> None:
+        assert translit.hebrew_translit(heb, "brill_simple") == expected
+
+
+class TestConsonantalYod:
+    """A yod with its own vowel or a dagesh is a consonant, even after
+    hiriq. Regression: it was dropped as a vowel letter (a·do·ni·hu,
+    tzi·on, chiz·qih)."""
+
+    @pytest.mark.parametrize("heb,expected", [
+        ("אֲדֹנִיָּ֨הוּ֙", "a·do·niy·yá·hu"),
+        ("צִיּ֑וֹן",     "tziy·yón"),
+        ("אִ֭יּוֹב",     "iy·yóv"),
+        ("חִזְקִיָּ֖ה",  "chiz·qiy·yáh"),
+    ])
+    def test_kept(self, heb: str, expected: str) -> None:
+        assert translit.hebrew_translit(heb, "brill_simple") == expected
+
+    def test_vowel_letter_yod_still_dropped(self) -> None:
+        assert translit.hebrew_translit("אֱלֹהִ֑ים", "brill_simple") == "e·lo·hím"
+
+
+class TestStressOnSilentLetter:
+    """An accent on a letter written as nothing (ayin, aleph) moves to the
+    syllable whose vowel follows. Regression: ye·o·ru."""
+
+    def test_ayin(self) -> None:
+        assert translit.hebrew_translit("יֵע֨וֹרוּ֙", "brill_simple") == "ye·ó·ru"
+
+
+class TestQamatsBeforeSheva:
+    """A qamats before a simple sheva: gadol (vocal sheva) with a meteg or an
+    accent, qatan (silent sheva) without -- except in verb forms, which are
+    gadol regardless, since WLC often omits the meteg there. Regression:
+    cha·khᵉ·máh for חָכְמָה."""
+
+    @pytest.mark.parametrize("heb,expected", [
+        ("חָכְמָ֖ה",    "chokh·máh"),
+        ("חָ֭כְמָה",    "chokh·máh"),     # dehi doesn't mark the syllable
+        ("אָזְנֵ֣י",    "oz·né"),
+        ("קָרְבַּ֥ן",   "qor·bán"),
+        ("יָרָבְעָ֖ם",  "ya·rov·ám"),
+        ("קָדְשֽׁ",     "qodsh"),         # suffix split off
+        ("אָֽכְלָ֖ה",   "a·khᵉ·láh"),     # meteg: gadol
+        ("לָ֣ךְ",       "lakh"),          # sheva on the last letter
+    ])
+    def test_no_parsing(self, heb: str, expected: str) -> None:
+        assert translit.hebrew_translit(heb, "brill_simple") == expected
+
+    @pytest.mark.parametrize("heb,parsing,expected", [
+        ("הָיְתָ֥ה",     "V-Qal-Perf-3fs",   "ha·yᵉ·táh"),
+        ("הָיְתָ֥ה",     "Vqp3fs",           "ha·yᵉ·táh"),
+        ("יָדְע֖וּ",     "Vqp3cp",           "ya·dᵉ·ú"),
+        ("יִכָּשְׁל֖וּ",  "VNi3mp",           "yik·ka·shᵉ·lú"),
+        ("מְשָׁרְתִ֖ים",  "Vprmpa",           "mᵉ·sha·rᵉ·tím"),
+        ("זָכְרָה",      "V-Qal-Imp-ms | Pn", "zokh·rah"),    # imperative: qatan
+        ("הָקְטַ֖ל",     "V-Hofal-Perf-3ms", "hoq·tál"),     # Hophal: qatan
+        ("חָכְמָ֖ה",     "N-fs",             "chokh·máh"),
+    ])
+    def test_with_parsing(self, heb: str, parsing: str, expected: str) -> None:
+        fn = translit.make_transliterator("brill_simple", "SIMPLE",
+                                          syllable_sep="·", stress_marker="\u0301")
+        assert fn(heb, "H", parsing=parsing) == expected
+
+
+class TestIsGadolVerb:
+
+    @pytest.mark.parametrize("parsing,expected", [
+        ("V-Qal-Perf-3fs", True),
+        ("Conj-w | V-Qal-ConjPerf-3cp V-FAI-3P", True),
+        ("V-Qal-Imperf-3mp", True),      # Imperf is not Imp
+        ("V-Nifal-Imperf-3mp", True),
+        ("Vqp3fs", True),
+        ("V-Qal-Imp-ms", False),
+        ("V-Qal-Inf", False),
+        ("V-Hofal-Perf-3ms", False),
+        ("Vqc", False),
+        ("VHp3ms", False),
+        ("N-fs", False),
+        ("Ncfsa", False),
+        ("", False),
+    ])
+    def test_tags(self, parsing: str, expected: bool) -> None:
+        assert translit.is_gadol_verb(parsing) is expected
+
+
+class TestSourceWordParsing:
+    """SourceWord.parsing combines both composers' grammar tags."""
+
+    def test_joins_class_and_morph(self) -> None:
+        from models import SourceToken, SourceWord
+        stem = SourceToken(id="1", text="x", strongs="H1961", gloss="", token_class="V-Qal-Perf-3fs",
+                           pos="", noun_type="", morph="V-AAI-3S", lang="H")
+        assert SourceWord(tokens=[stem], stem=stem, text="x", lang="H").parsing == "V-Qal-Perf-3fs V-AAI-3S"
+
+
+class TestPenultPerfect:
+    """Perfect 1cs/2ms/1cp are stressed before the ending. With only a
+    positional accent the pointing doesn't say so; the parsing does.
+    Regression: va·khi·tí for בָ֭כִיתִי."""
+
+    @pytest.fixture
+    def fn(self):
+        return translit.make_transliterator("brill_simple", "SIMPLE",
+                                            syllable_sep="·", stress_marker="\u0301")
+
+    @pytest.mark.parametrize("heb,parsing,expected", [
+        ("בָ֭כִיתִי",   "Vqp1cs",          "va·khí·ti"),
+        ("בָ֭כִיתִי",   "V-Qal-Perf-1cs",  "va·khí·ti"),
+        ("אָ֭חַזְתָּ",   "Vqp2ms",          "a·cház·ta"),
+        ("אָמַרְנוּ֩",   "Vqp1cp",          "a·már·nu"),
+        ("בֵּ֝רַֽכְנוּ",  "V-Piel-Perf-1cp", "be·rákh·nu"),
+        ("בָ֭כִיתִי",   "Vqq1cs",          "va·khi·tí"),   # weqatal: ending
+        ("בָ֭כִיתִי",   "",                "va·khi·tí"),   # no parsing: default
+        ("שָׁמַרְתִּ֣י",  "Vqp1cs",          "sha·mar·tí"),  # ordinary accent wins
+    ])
+    def test_stress(self, fn, heb: str, parsing: str, expected: str) -> None:
+        assert fn(heb, "H", parsing=parsing) == expected
+
+    @pytest.mark.parametrize("parsing,expected", [
+        ("V-Qal-Perf-1cs", True),
+        ("V-Hifil-Perf-2ms", True),
+        ("V-Qal-Perf-1cp", True),
+        ("V-Qal-ConjPerf-1cp", True),
+        ("V-Qal-ConjPerf-1cs", False),
+        ("V-Qal-Perf-3fs", False),
+        ("V-Qal-Perf-2mp", False),
+        ("Vqp1cs", True),
+        ("VNp2ms", True),
+        ("Vqq1cp", True),
+        ("Vqq2ms", False),
+        ("Vqi1cs", False),
+        ("Ncmsa", False),
+        ("", False),
+    ])
+    def test_tags(self, parsing: str, expected: bool) -> None:
+        assert translit.is_penult_perfect(parsing) is expected
+
+
+class TestShevaAfterStressedLongVowel:
+    """A sheva after an unstressed long vowel is vocal (הָיְתָה ha·yᵉ·táh);
+    after the stressed vowel it is silent, closing the syllable.
+    Regression: lá·yᵉ·lah for לָ֑יְלָה, om for עָם֙."""
+
+    @pytest.mark.parametrize("heb,parsing,expected", [
+        ("לָ֑יְלָה",     "",       "láy·lah"),
+        ("הַלָּ֑יְלָה",   "",       "hal·láy·lah"),
+        ("אָֽרְצָה",     "",       "ár·tzah"),      # silluq
+        ("מִצְרָֽיְמָה",  "",       "mitz·ráy·mah"),
+        ("שָׁ֑וְא",      "",       "shav"),
+        ("וַיֵּ֕שְׁתְּ",   "",       "vay·yésht"),    # final cluster
+        ("הָיְתָ֥ה",     "Vqp3fs", "ha·yᵉ·táh"),    # pretonic: vocal
+        ("אָֽכְלָ֖ה",    "",       "a·khᵉ·láh"),    # meteg: vocal
+        ("אָ֣הֳלֵי",     "",       "ó·ho·le"),      # before hateph qamats: qatan
+        ("עָם֙",        "",       "am"),           # stressed qamats is gadol
+        ("לָהּ֙",       "",       "lah"),
+    ])
+    def test_sheva(self, heb: str, parsing: str, expected: str) -> None:
+        assert translit.hebrew_translit(heb, "brill_simple", parsing=parsing) == expected
+
+
+class TestShevaBeforeSameConsonant:
+    """A sheva on the first of two identical letters is vocal. Regression:
+    the check compared the sheva mark, not its letter, and never matched."""
+
+    @pytest.mark.parametrize("heb,expected", [
+        ("הִנְנִ֨י",   "hi·nᵉ·ní"),
+        ("הַלְלוּ",   "ha·lᵉ·lu"),
+        ("יְחֹ֣קְקוּ",  "yᵉ·chó·qᵉ·qu"),
+    ])
+    def test_vocal(self, heb: str, expected: str) -> None:
+        assert translit.hebrew_translit(heb, "brill_simple") == expected
+
+
+class TestHophalPrefix:
+    """A Hophal's prefix qamats is qatan, meteg or not. Regression:
+    ha·chor·vát for הָֽחָרְבַֽת."""
+
+    @pytest.mark.parametrize("heb,parsing,expected", [
+        ("הָֽחָרְבַֽת",  "VHp3fs",           "ho·chor·vát"),
+        ("הָשַּׁמָּ֖ה",   "VHc Sp3fs",        "hosh·sham·máh"),
+        ("תָֽעָבְדֵ֔ם",  "VHi2ms Sp3mp",     "to·ov·dém"),
+        ("הָקְטַ֖ל",    "V-Hofal-Perf-3ms", "hoq·tál"),
+        ("יוּמָ֑ת",     "VHi3ms",           "yu·mát"),     # hollow verb: shureq prefix
+        ("הָֽחָרְבַֽת",  "",                 "ha·chor·vát"),  # no parsing: meteg decides
+    ])
+    def test_prefix(self, heb: str, parsing: str, expected: str) -> None:
+        assert translit.hebrew_translit(heb, "brill_simple", parsing=parsing) == expected
+
+    @pytest.mark.parametrize("parsing,expected", [
+        ("V-Hofal-Perf-3ms", True),
+        ("VHp3ms", True),
+        ("VHi2ms Sp3mp", True),
+        ("Vhp3ms", False),           # Hiphil
+        ("V-Hifil-Perf-3ms", False),
+        ("Ncmsa", False),
+        ("", False),
+    ])
+    def test_tags(self, parsing: str, expected: bool) -> None:
+        assert translit.is_hophal(parsing) is expected
+
+
+class TestQamatsBeforeMaqaf:
+    """Qamats closed by a consonant before maqaf is qatan (כָּל־ kol); a
+    silent final ה or א leaves it open and gadol. Regression: moh, at·toh."""
+
+    @pytest.mark.parametrize("heb,expected", [
+        ("כָּל־",       "kol"),
+        ("חָק־",        "choq"),
+        ("מָה־",        "mah"),
+        ("אַתָּה־",      "at·tah"),
+        ("תַֽאֲוָה־",    "ta·a·vah"),
+        ("וַיִּקְרָא־",   "vay·yiq·ra"),
+    ])
+    def test_maqaf(self, heb: str, expected: str) -> None:
+        assert translit.hebrew_translit(heb, "brill_simple") == expected
+
+
+class TestShevaAfterSilentAleph:
+    """A silent aleph between a long vowel and a sheva doesn't make the
+    sheva silent: the vowel before it decides. Regression: vay·yom·rú."""
+
+    @pytest.mark.parametrize("heb,expected", [
+        ("וַיֹּאמְר֣וּ",  "vay·yo·mᵉ·rú"),
+        ("יֹאכְל֖וּ",    "yo·khᵉ·lú"),
+        ("רֹאשְׁךָ֔",    "ro·shᵉ·khá"),
+        ("בְּרֵאשִׁ֖ית",  "bᵉ·re·shít"),    # aleph before a full vowel: unchanged
+    ])
+    def test_sheva(self, heb: str, expected: str) -> None:
+        assert translit.hebrew_translit(heb, "brill_simple") == expected
+
+
+class TestShortImperfectQamats:
+    """A wayyiqtol or jussive with the stress pulled back has qamats qatan
+    in its closed final syllable; nouns and suffixes keep qamats gadol.
+    Regression: vay·yá·mat for וַיָּ֕מָת."""
+
+    @pytest.mark.parametrize("heb,parsing,expected", [
+        ("וַיָּ֕מָת",     "C Vqw3ms",               "vay·yá·mot"),
+        ("וַיָּ֥קָם",     "V-Qal-ConsecImperf-3ms", "vay·yá·qom"),
+        ("תָּ֥שָׁב",      "Vqj3fs",                 "tá·shov"),
+        ("וַיָּ֕מָת",     "",                       "vay·yá·mat"),  # no parsing: unchanged
+        ("בָּ֖רָק",       "Ncmsa",                  "bá·raq"),
+        ("נְטַעְתָּם֙",    "Vqp2ms Sp3mp",           "nᵉ·tá·tam"),
+        ("וַֽיְהַֽלְלָהּ",  "C Vpw3ms Sp3fs",         "vay·há·lᵉ·lah"),  # mappiq he
+        ("יָהּ",         "Np",                     "yah"),
+    ])
+    def test_qamats(self, heb: str, parsing: str, expected: str) -> None:
+        assert translit.hebrew_translit(heb, "brill_simple", parsing=parsing) == expected
+
+    @pytest.mark.parametrize("parsing,expected", [
+        ("C Vqw3ms", True),
+        ("Vqj3fs", True),
+        ("Vhw3ms", True),
+        ("V-Qal-ConsecImperf-3ms", True),
+        ("V-Qal-Imperf.Jus-3ms", True),
+        ("V-Qal-ConjImperf.Jus-3ms", True),
+        ("V-Qal-Imperf-3ms", False),
+        ("Vqi3ms", False),
+        ("Ncmsa", False),
+        ("", False),
+    ])
+    def test_tags(self, parsing: str, expected: bool) -> None:
+        assert translit.is_short_imperfect(parsing) is expected
+
+
+class TestRetractedWayyiqtol:
+    """A wayyiqtol with only a positional accent pulls its stress back onto
+    an open penult when the last syllable is closed. Regression:
+    vay·yi·vén for וַיִּבֶן֩."""
+
+    @pytest.mark.parametrize("heb,parsing,expected", [
+        ("וַיִּבֶן֩",     "C Vqw3ms",               "vay·yí·ven"),
+        ("וַיָּקָם֩",     "C Vqw3ms",               "vay·yá·qom"),
+        ("וַיִּיצֶר֩",    "C Vqw3ms",               "vay·yí·tzer"),   # vowel-letter yod between
+        ("וַיִּשָּׁבַע֙",  "C VNw3ms",               "vay·yish·shá·va"),
+        ("וַיָּקָם֩",     "V-Qal-ConsecImperf-3ms", "vay·yá·qom"),
+        ("וַיִּשְׁבֹּת֙",  "C Vqw3ms",               "vay·yish·bót"),  # closed penult
+        ("וַיָּבֹא֙",     "C Vqw3ms",               "vay·ya·vó"),     # open last syllable
+        ("וַיֹּאמְרוּ֙",   "C Vqw3mp",               "vay·yo·mᵉ·rú"),
+        ("וַֽיַּעֲמֹד֙",   "C Vqw3ms",               "vay·ya·a·mód"),  # hateph penult
+        ("וָֽאֹמַר֙",     "C Vqw1cs",               "va·o·már"),      # 1cs
+        ("וַיַּנִּיחֵם֙",  "C Vhw3ms Sp3mp",         "vay·yan·ni·chém"),  # suffix
+        ("יָשֵׂם֩",       "Vqj3ms",                 "ya·sém"),        # jussive, no waw
+        ("וַיִּבֶן֩",     "",                       "vay·yi·vén"),    # no parsing
+    ])
+    def test_stress(self, heb: str, parsing: str, expected: str) -> None:
+        assert translit.hebrew_translit(heb, "brill_simple", parsing=parsing) == expected
+
+    @pytest.mark.parametrize("parsing,expected", [
+        ("C Vqw3ms", True),
+        ("VNw3fs", True),
+        ("V-Hifil-ConsecImperf-3ms", True),
+        ("C Vqw1cs", False),
+        ("V-Qal-ConsecImperf-1cs", False),
+        ("C Vhw3ms Sp3mp", False),
+        ("V-Hifil-ConsecImperf-3ms | 3mp", False),
+        ("Vqj3ms", False),
+        ("", False),
+    ])
+    def test_tags(self, parsing: str, expected: bool) -> None:
+        assert translit.is_retracting_wayyiqtol(parsing) is expected
+
+
+class TestQuiescentAleph:
+    """sbl_academic writes a quiescent aleph as ʾ; it closes the syllable
+    before it. Regression: bə·rē·ʾšît."""
+
+    @pytest.mark.parametrize("heb,expected", [
+        ("בְּרֵאשִׁ֖ית", "bə·rēʾ·šît"),
+        ("מְלָאכָ֖ה",  "mə·lāʾ·kāh"),
+        ("לֵאמֹֽר",    "lēʾ·mōr"),
+        ("הָֽאָדָ֔ם",  "hā·ʾā·dām"),   # aleph with its own vowel still opens
+    ])
+    def test_sbl_academic(self, heb: str, expected: str) -> None:
+        assert translit.hebrew_translit(heb, "sbl_academic") == expected
+
+
+class TestInternalMaqaf:
+    """An internal maqaf (compound-name lemma headwords) is a word break:
+    each side is syllabified on its own. Regression: be·t-el, i·sh-bo·shet."""
+
+    @pytest.mark.parametrize("heb,scheme,expected", [
+        ("בֵּית־אֵל",     "brill_simple", "bet-el"),
+        ("אִישׁ־בֹּשֶׁת",  "brill_simple", "ish-bo·shet"),
+        ("כָּל־הָאָרֶץ",  "brill_simple", "kol-ha·a·retz"),
+        ("כָּל־הָאָרֶץ",  "sbl_simple",   "kol-haarets"),
+    ])
+    def test_split_at_maqaf(self, heb: str, scheme: str, expected: str) -> None:
+        assert translit.hebrew_translit(heb, scheme) == expected
+
+
+class TestNonVowelPointsOnFinalHe:
+    """Rafe and the extraordinary upper dot are not vowels: a final he carrying
+    only those is still a silent mater, dropped by sbl_simple like its plain
+    counterpart. Regression: they counted as the he's own vowel, so it was kept."""
+
+    CASES = [
+        # (marked form, plain form, label)
+        ("הֵׄ֗מָּׄהׄ", "הֵ֗מָּה", "Num 3:39 — upper dots"),
+        ("רְחֹקָ֜הׄ", "רְחֹקָ֜ה", "Num 9:10 — upper dot"),
+        ("מַלְכָּהֿ", "מַלְכָּה", "rafe on final he"),
+    ]
+
+    @pytest.mark.parametrize("marked,plain,label", CASES)
+    def test_matches_plain_form(self, marked: str, plain: str, label: str) -> None:
+        assert (translit.hebrew_translit(marked, "sbl_simple")
+                == translit.hebrew_translit(plain, "sbl_simple")), label
+
+    def test_he_with_real_vowel_kept(self) -> None:
+        """A final he with its own vowel stays consonantal."""
+        assert translit.hebrew_translit("אֹתָהּ", "sbl_simple") == "otah"
+
+
+class TestVowelSets:
+    """FULL_VOWELS / VOWELS hold vowel signs and nothing else."""
+
+    @pytest.mark.parametrize("mark", [
+        "\u05BC", "\u05BD", "\u05BF", "\u05C1", "\u05C2", "\u05C4", "\u05C5",
+    ])
+    def test_non_vowels_excluded(self, mark: str) -> None:
+        assert mark not in translit.VOWELS
+
+    def test_sheva_only_in_vowels(self) -> None:
+        assert translit.SHEVA in translit.VOWELS
+        assert translit.SHEVA not in translit.FULL_VOWELS
+
+
+class TestHasPrecedingVowelPoint:
+    """has_preceding_vowel_point counts only real vowels."""
+
+    @pytest.mark.parametrize("prefix,expected", [
+        ("שְׁ", False),   # shin dot + sheva
+        ("שְׂ", False),   # sin dot + sheva
+        ("שׁ", False),    # shin dot alone
+        ("בֿ", False),    # rafe
+        ("שָׁ", True),    # shin dot + qamats
+        ("מִּ", True),    # dagesh + hiriq
+        ("כׇ", True),     # qamats qatan
+    ])
+    def test_marks(self, prefix: str, expected: bool) -> None:
+        chars = list(prefix + "פּ")
+        assert translit.has_preceding_vowel_point(chars, len(prefix)) is expected
 
 
 # ── Greek syllabification ────────────────────────────────────────────────────
