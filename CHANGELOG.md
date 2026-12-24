@@ -28,6 +28,11 @@
   macula-hebrew under every Hebrew scheme to a sorted TSV, so a
   `translit.py` change can be checked by diffing before/after runs.
 
+### Changed
+- **`--zip` makes one archive per module** (`main.py`): each output file
+  gets its own zip beside it, named after the file (`BSTB.bbli.zip`,
+  `BSTB.bbl.mybible.zip`), instead of one archive for the whole run.
+
 ### Fixed
 - **Lemma transliterations had no stress marks** (`translit.py`,
   `utils/import_lemma_table.py`): Strong's headwords carry no accents, so
