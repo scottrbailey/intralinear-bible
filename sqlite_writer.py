@@ -163,7 +163,7 @@ class SQLiteBibleWriter(BibleWriter):
         review in a browser instead of dumping (often not-well-formed-XML)
         verse markup to the console. _format_name keeps e-Sword and MySword
         from overwriting each other's sample when they share an abbreviation
-        (e.g. both platforms' Intralinear formatter is "BSTB"). Returns the
+        (e.g. both platforms' L1 Intralinear formatter is "BTB-L1"). Returns the
         path written, or None if there was nothing to preview (e.g. an
         empty book filter).
         """

@@ -30,8 +30,11 @@ Usage:
                 a database built, no config change is needed at all. Either
                 config key or this flag forces one path over the other.
 
-    --zip       Also zip this run's output file(s) into one archive
-                (output/<translation>_<format>.zip) alongside the originals.
+    --zip       Also zip each of this run's output files into its own
+                archive: the file name minus its last extension, plus .zip
+                (output/BTB-L1.zip for e-Sword's BTB-L1.bbli,
+                output/BTB-L1.bbl.zip for MySword's BTB-L1.bbl.mybible),
+                alongside the originals.
 
     --test      Quick-render mode: restrict to Genesis chapter 1 (known
                 trouble spots from earlier testing) and Matthew chapters 1-5
@@ -150,7 +153,7 @@ def parse_args():
     )
     parser.add_argument(
         "--zip", action="store_true",
-        help="Also zip this run's output file(s) into one archive in the output directory",
+        help="Also zip each output file into its own archive in the output directory",
     )
     parser.add_argument(
         "--test", action="store_true",
@@ -268,19 +271,27 @@ def lemma_warning(config: dict, writers: list) -> str | None:
 # ----------------------------------------------------------------- zip
 
 def writer_abbreviation(writer) -> str:
-    """A writer's module abbreviation (BSTB, BSRB, ...) -- MySword/e-Sword
+    """A writer's module abbreviation (BTB-L1, BSRB, ...) -- MySword/e-Sword
     writers carry it on their profile (formatter instance); OSISWriter has
     no profile and carries it directly on itself."""
     return getattr(writer, 'profile', writer).abbreviation
 
 
-def zip_outputs(paths: list, zip_path: Path) -> None:
-    """Zip this run's output file(s) (flat, no directory structure) into one archive."""
-    zip_path.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zf:
-        for path in paths:
+def zip_outputs(paths: list[Path]) -> list[Path]:
+    """Zip each output file into its own archive beside it, named after the
+    file minus its last extension (the release naming): BTB-L1.bbli ->
+    BTB-L1.zip, BTB-L1.bbl.mybible -> BTB-L1.bbl.zip, BTB-L1.osis.xml ->
+    BTB-L1.osis.zip. One module's formats share an abbreviation, and the
+    extensions that are left keep their archives apart. Returns the
+    archives' paths."""
+    zips = []
+    for path in paths:
+        zip_path = path.with_name(path.stem + '.zip')
+        with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zf:
             zf.write(path, arcname=path.name)
-    print(f"Zipped {len(paths)} file(s) to {zip_path}")
+        print(f"Zipped {path.name} to {zip_path}")
+        zips.append(zip_path)
+    return zips
 
 
 # ----------------------------------------------------------------- main
@@ -347,12 +358,7 @@ def main():
         writer.write()
 
     if args.zip:
-        # Dedupe while preserving order -- a multi-format run (e.g. one
-        # writer per platform for the same module) shouldn't repeat the
-        # same abbreviation twice in the file name.
-        seen = dict.fromkeys(writer_abbreviation(writer) for writer in writers)
-        zip_path = output_dir / f"{'_'.join(seen)}.zip"
-        zip_outputs([writer.output_path for writer in writers], zip_path)
+        zip_outputs([writer.output_path for writer in writers])
 
 
 if __name__ == '__main__':

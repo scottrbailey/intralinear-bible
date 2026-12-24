@@ -728,3 +728,43 @@ class TestDivineNamePrefixUnstressed:
     ])
     def test_prefix(self, hebrew, expected):
         assert translit.hebrew_translit(hebrew, "brill_simple") == expected
+
+
+class TestNesigahSheva:
+    """A conjunctive accent pulled back by nesigah (before a word stressed on
+    its first syllable) stresses an open syllable: the sheva after it stays
+    vocal. A pausal or disjunctive stress is the word's own: silent."""
+
+    @pytest.mark.parametrize("hebrew,parsing,expected", [
+        ("וְהָ֥יְתָה",   "Conj-w | V-Qal-ConjPerf-3fs", "vᵉ·há·yᵉ·tah"),
+        ("וַיֹּ֣אמְרוּ", "Conj-w | V-Qal-ConsecImperf-3mp", "vay·yó·mᵉ·ru"),
+        ("יֹ֥שְׁבֵי",    "V-Qal-Prtcpl-mpc", "yó·shᵉ·ve"),
+        ("יָ֣דְךָ",      "N-fs | 2ms", "yá·dᵉ·kha"),
+    ])
+    def test_vocal(self, hebrew, parsing, expected):
+        assert translit.hebrew_translit(hebrew, "brill_simple", parsing=parsing) == expected
+
+    @pytest.mark.parametrize("hebrew,parsing,expected", [
+        ("לָ֑יְלָה",     "N-ms", "láy·lah"),         # atnach: pausal, own stress
+        ("לָ֥יְלָה",     "N-ms", "láy·lah"),         # unstressed -āh: not nesigah
+        ("בַּלָּ֥יְלָה", "Prep-b, Art | N-ms", "bal·láy·lah"),
+        ("קֵ֣דְמָה",     "N-ms | 3fs", "qéd·mah"),   # BSB directional he
+        ("קֵ֣דְמָה",     "Ncmsa Sd", "qéd·mah"),     # macula directional he
+        ("מֵהָ֣לְאָה",   "Prep-m | Adv", "me·hál·ah"),
+    ])
+    def test_silent(self, hebrew, parsing, expected):
+        assert translit.hebrew_translit(hebrew, "brill_simple", parsing=parsing) == expected
+
+
+class TestUnstressedFinalAh:
+    @pytest.mark.parametrize("hebrew,parsing,expected", [
+        ("קֵדְמָה",  "N-ms | 3fs", True),
+        ("סוּסָהּ",  "N-ms | 3fs", False),   # mappiq: "her horse"
+        ("סוּסֶיהָ", "N-mp | 3fs", False),   # vowel after the he
+        ("קֵדְמָה",  "Ncmsa Sd", True),
+        ("לַיְלָה",  "N-ms", True),
+        ("הָיְתָה",  "V-Qal-Perf-3fs", False),
+        ("תּוֹרָה",  "N-fs", False),
+    ])
+    def test_detect(self, hebrew, parsing, expected):
+        assert translit.has_unstressed_final_ah(parsing, list(hebrew)) is expected

@@ -59,7 +59,7 @@ this redesign). Only what fills each role changes per tier:
 - **L3** — primary: the original Hebrew/Greek script; secondary: the
   word's own transliteration, always shown (script and transliteration
   never coincide, so there's no "matches, omit it" case here). The
-  heaviest tier, unchanged in substance from the retired `BSXB`.
+  heaviest tier.
 
 Because tapping the primary line always opens the Strong's dictionary
 entry, every tier's tap target matches what's actually being read — the

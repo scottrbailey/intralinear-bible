@@ -36,10 +36,11 @@ SOURCE_DEFAULT = Path("../macula-hebrew/WLC/tsv/macula-hebrew.tsv")
 OUTPUT_DEFAULT = Path("../output/translit_snapshot.tsv")
 
 
-def _hint(morph: str) -> str:
-    """The part of a morph tag the transliterator acts on, or '' if none."""
+def _hint(morph: str, text: str = "") -> str:
+    """The morph tag if the transliterator acts on it for this token, or ''."""
     acts = (translit.is_gadol_verb(morph) or translit.is_penult_perfect(morph)
-            or translit.is_hophal(morph) or translit.is_short_imperfect(morph))
+            or translit.is_hophal(morph) or translit.is_short_imperfect(morph)
+            or translit.has_unstressed_final_ah(morph, list(text)))
     return morph if acts else ""
 
 
@@ -52,7 +53,7 @@ def unique_tokens(source_path: Path) -> list[str]:
         for row in csv.DictReader(f, delimiter="\t"):
             text = (row.get("text") or "").strip()
             if text:
-                hint = _hint(row.get("morph") or "")
+                hint = _hint(row.get("morph") or "", text)
                 tokens.add(f"{text}|{hint}" if hint else text)
     return sorted(tokens)
 
