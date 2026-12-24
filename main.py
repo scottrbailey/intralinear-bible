@@ -271,7 +271,7 @@ def lemma_warning(config: dict, writers: list) -> str | None:
 # ----------------------------------------------------------------- zip
 
 def writer_abbreviation(writer) -> str:
-    """A writer's module abbreviation (BSTB, BSRB, ...) -- MySword/e-Sword
+    """A writer's module abbreviation (BTB-L1, BSRB, ...) -- MySword/e-Sword
     writers carry it on their profile (formatter instance); OSISWriter has
     no profile and carries it directly on itself."""
     return getattr(writer, 'profile', writer).abbreviation
