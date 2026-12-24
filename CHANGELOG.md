@@ -169,6 +169,13 @@
   brill_simple and bt_phonetic disagree on syllable count (`syllables`) or
   on which syllable, counted from the end, is stressed (`stress`), so a
   scan can start from the flagged rows (Genesis: 120 of 1,830).
+- **L2 words without a helper line sat a few pixels low** (`verse_formatter/
+  intralinear.py`): where L2 suppresses the helper (lemma matches the
+  word), the word's top line sat lower than its neighbours', noticeable when
+  one English phrase links several Hebrew/Greek words. The helper line had
+  only a minimum height, so a real helper's glyphs (`ᵉ`, stressed vowels)
+  made those blocks taller, and vertical centring lifted them. The helper
+  line now has a fixed height (1.15em), so every block is the same height.
 - **BTB-L2 silently built with no helper text** (`utils/import_bsb_table.py`,
   `main.py`): the BSB import recreates `bsb_tables.db` from scratch, dropping
   `strongs_lemma`, and the composer treats a missing table as "no lemmas" —

@@ -20,7 +20,7 @@ shown below `ro`. Only *what content* fills each role changes per tier:
     L3     original script             word's own transliteration (always)
 
 `rt` is never truly *absent* in any tier, even L1, where it has nothing to
-say: `rt`'s `min-height` reserves a second line's worth of box height, and
+say: `rt`'s fixed height reserves a second line's worth of box height, and
 `.ilb`'s `vertical-align:middle` needs that reserved height to lift `ro`
 above the English baseline into its intended raised, superscript-like
 position. Confirmed on-device: omitting `rt` entirely for L1 (rather than
@@ -119,8 +119,13 @@ LEMMA_SUPPRESSED_STRONGS = {'G3588', 'G1473', 'G4771'}
 # every word that has one) so its `min-height:1em` is just insurance; `rt`
 # is the one that's sometimes a bare space (L2, see
 # _MySwordBTBFormatter._secondary_content's docstring) or entirely absent
-# (L1), so *its* min-height is what actually prevents the baseline-riding
-# bug a collapsed box used to cause.
+# (L1), so *its* height is what actually prevents the baseline-riding
+# bug a collapsed box used to cause. It's a fixed height, not min-height:
+# a helper line's glyphs (ᵉ, stressed vowels, often from a fallback font
+# with taller metrics) grew its box past a bare space's, and
+# vertical-align:middle then set ro a few pixels higher in those blocks
+# than in their L2 neighbours whose helper was suppressed. 1.15em leaves
+# room for the diacritics; overflow stays visible, so nothing is clipped.
 _INTRALINEAR_CSS = dedent(f'''\
     .acrostic, .ihdg, .subhdg {{color:#777; font-style:italic; font-weight:bold;}}
     .acrostic {{text-align:center;}}
@@ -131,7 +136,7 @@ _INTRALINEAR_CSS = dedent(f'''\
     .ilb ruby {{display:inline-flex; flex-direction:column;}}
     ruby ro {{display:block; min-height:1em; font-size:1.1em; color:{COLOR_PRIMARY}; text-align:center;}}
     ruby ro.unlinked {{color: {COLOR_UNLINKED};}}
-    ruby rt {{display:block; min-height:1em; font-size:1.1em; color:{COLOR_HELPER}; text-align:center;}}
+    ruby rt {{display:block; height:1.15em; font-size:1.1em; color:{COLOR_HELPER}; text-align:center;}}
 ''')
 # .hb ruby ro's larger font-size (helps Hebrew's small vowel points stay
 # legible) used to live in the shared block above -- fine back when every
@@ -266,7 +271,7 @@ class ESwordLemmaFormatter(_ESwordBTBFormatter):
     secondary *content* -- L1 is meant to get you to the lexicon as
     directly as possible, not to teach pronunciation -- but `_secondary_
     content()` still returns a bare space rather than None: `rt`'s
-    min-height reserves a second line's worth of box height even with
+    fixed height reserves a second line's worth of box height even with
     nothing in it, and `.ilb`'s vertical-align:middle needs that reserved
     height to lift `ro` above the English baseline (confirmed on-device --
     omitting `rt` entirely dropped `ro` straight onto the baseline instead
@@ -446,7 +451,7 @@ class MySwordLemmaFormatter(_MySwordBTBFormatter):
     secondary *content* -- L1 is meant to get you to the lexicon as
     directly as possible, not to teach pronunciation -- but `_secondary_
     content()` still returns a bare space rather than None: `rt`'s
-    min-height reserves a second line's worth of box height even with
+    fixed height reserves a second line's worth of box height even with
     nothing in it, and `.ilb`'s vertical-align:middle needs that reserved
     height to lift `ro` above the English baseline (confirmed on-device --
     omitting `rt` entirely dropped `ro` straight onto the baseline instead
