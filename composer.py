@@ -67,9 +67,11 @@ class AlignmentComposer(Composer):
 
     Known gap (Hebrew transliteration): macula keeps a word's maqaf in the
     `after` column, so _group_source_words builds the word without it.
-    translit.stress_positions treats a lone meteg as silluq unless the word
-    ends in a maqaf, so a maqaf-joined word with a meteg and no accent gets
-    its stress on the meteg (חָֽטְאוּ־ -> chát·u, not cha·tᵉ·ú). TableComposer
+    translit.stress_positions leaves a word unstressed only when it ends in
+    a maqaf: without it, a lone meteg is taken for silluq (חָֽטְאוּ־ ->
+    chát·u, not cha·tᵉ·ú), and a word with no accent gets the default stress,
+    which also makes a one-syllable qamats gadol (כָּל־ -> kal, not kol).
+    TableComposer
     isn't affected: BSB keeps the maqaf in the word. Fix before relying on
     this composer again: tell the transliterator the word ended in a maqaf.
     """
