@@ -30,8 +30,9 @@
 
 ### Changed
 - **`--zip` makes one archive per module** (`main.py`): each output file
-  gets its own zip beside it, named after the file (`BSTB.bbli.zip`,
-  `BSTB.bbl.mybible.zip`), instead of one archive for the whole run.
+  gets its own zip beside it, named as the release files are
+  (`BTB-L1.zip` for e-Sword, `BTB-L1.bbl.zip` for MySword), instead of one
+  archive for the whole run.
 
 ### Fixed
 - **Lemma transliterations had no stress marks** (`translit.py`,

@@ -31,8 +31,10 @@ Usage:
                 config key or this flag forces one path over the other.
 
     --zip       Also zip each of this run's output files into its own
-                archive, named after the file (output/BSTB.bbli.zip,
-                output/BSTB.bbl.mybible.zip), alongside the originals.
+                archive: the file name minus its last extension, plus .zip
+                (output/BTB-L1.zip for e-Sword's BTB-L1.bbli,
+                output/BTB-L1.bbl.zip for MySword's BTB-L1.bbl.mybible),
+                alongside the originals.
 
     --test      Quick-render mode: restrict to Genesis chapter 1 (known
                 trouble spots from earlier testing) and Matthew chapters 1-5
@@ -277,12 +279,14 @@ def writer_abbreviation(writer) -> str:
 
 def zip_outputs(paths: list[Path]) -> list[Path]:
     """Zip each output file into its own archive beside it, named after the
-    whole file name (BSTB.bbli -> BSTB.bbli.zip), so one module's e-Sword,
-    MySword and OSIS files, which share an abbreviation, don't collide.
-    Returns the archives' paths."""
+    file minus its last extension (the release naming): BTB-L1.bbli ->
+    BTB-L1.zip, BTB-L1.bbl.mybible -> BTB-L1.bbl.zip, BTB-L1.osis.xml ->
+    BTB-L1.osis.zip. One module's formats share an abbreviation, and the
+    extensions that are left keep their archives apart. Returns the
+    archives' paths."""
     zips = []
     for path in paths:
-        zip_path = path.with_name(path.name + '.zip')
+        zip_path = path.with_name(path.stem + '.zip')
         with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zf:
             zf.write(path, arcname=path.name)
         print(f"Zipped {path.name} to {zip_path}")
