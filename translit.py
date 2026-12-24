@@ -466,6 +466,60 @@ _WAYYIQTOL_RE = re.compile(r'\bV-\w+-ConsecImperf-(?!1cs)'     # BSB
 _SUFFIX_RE = re.compile(r'(?:^|\s)Sp|\|\s*[123][cmf][sp]')      # Sp3mp; | 3mp
 
 
+# An unstressed final -āh: directional he (קֵ֫דְמָה, "eastward"), and the
+# same old ending on a masculine noun or adverb (לַ֫יְלָה, הָ֫לְאָה). macula
+# tags directional he Sd; BSB tags it "| 3fs" like a "her" suffix, told
+# apart by the pointing: the suffix has a mappiq (סוּסָהּ) or a vowel after
+# the he (סוּסֶיהָ), the directional he neither (see _bare_final_he). For the
+# noun/adverb class (masculine, so -āh isn't the feminine ending) only
+# words with a sheva after the stressed syllable are affected, which are
+# the לַיְלָה family and הָלְאָה; עַתָּה (ʿat·tā́) has no sheva to change.
+_DIRECTIONAL_MACULA_RE = re.compile(r'(?:^|\s)Sd\b')
+_DIRECTIONAL_BSB_RE = re.compile(r'\|\s*3fs\s*$')
+_MASC_OR_ADVERB_RE = re.compile(r'(?:^|[\s|])(?:N-ms|Adv|Ncms\w*|D)\s*$')
+
+
+def _bare_final_he(chars: list) -> bool:
+    """True if the text's last letter is a he with no vowel and no mappiq
+    (accents allowed: a postpositive one can sit on it, קֵדְמָה֙)."""
+    last = max((k for k, c in enumerate(chars) if is_hebrew(c)), default=None)
+    if last is None or chars[last] != '\u05D4':
+        return False
+    marks = get_marks(chars, last)
+    return DAGESH not in marks and not any(v in VOWELS for v in marks)
+
+
+def has_unstressed_final_ah(parsing: str, chars: list) -> bool:
+    """True if the text's last word ends in an unstressed -āh: a directional
+    he (macula Sd; BSB "| 3fs" with a bare final he, see _bare_final_he), or
+    a masculine noun or adverb ending in qamats + bare he (לַיְלָה)."""
+    if not parsing:
+        return False
+    if _DIRECTIONAL_MACULA_RE.search(parsing):
+        return True
+    if not _bare_final_he(chars):
+        return False
+    if _DIRECTIONAL_BSB_RE.search(parsing):
+        return True
+    if not _MASC_OR_ADVERB_RE.search(parsing):
+        return False
+    letters = [k for k, c in enumerate(chars) if is_hebrew(c)]
+    return len(letters) >= 2 and '\u05B8' in get_marks(chars, letters[-2])  # qamats
+
+
+# Conjunctive accents: the ones that can carry a stress pulled back by
+# nesigah (see nesigah_positions).
+CONJUNCTIVE_ACCENTS = frozenset({
+    0x05A3,  # munach
+    0x05A4,  # mahpakh
+    0x05A5,  # merkha
+    0x05A6,  # merkha kefula
+    0x05A7,  # darga
+    0x05A8,  # qadma
+    0x05AA,  # yerah ben yomo (galgal)
+})
+
+
 def is_retracting_wayyiqtol(parsing: str) -> bool:
     """True if a token's parsing marks a wayyiqtol (not 1cs, no pronominal
     suffix) that pulls its stress back onto an open penult when the last
@@ -924,6 +978,39 @@ def stress_positions(chars: list, penult_perfect: bool = False,
     return positions
 
 
+def nesigah_positions(chars: list, stress_at: frozenset[int] | set[int],
+                      unstressed_ah: bool = False) -> set[int]:
+    """Stressed consonants whose stress was pulled back by nesigah: the
+    word's stressing accent is conjunctive and sits before the syllable its
+    stress would normally fall on (_default_stress; for an unstressed final
+    -āh on the last word, see has_unstressed_final_ah, the syllable before). Nesigah is rhythm, not
+    syllable structure: the syllable stays open, so a sheva after it stays
+    vocal (וְהָ֥יְתָה vᵉ·hā́·yᵉ·tāh, not háy·tah). A pausal or disjunctive
+    stress (לָ֑יְלָה láy·lah) is the word's own and is not included."""
+    out: set[int] = set()
+    n = len(chars)
+    start = 0
+    while start < n:
+        end = start
+        while end < n and (is_hebrew(chars[end]) or is_combining(chars[end])):
+            end += 1
+        if end > start:
+            ordinary = [k for k in range(start, end) if ord(chars[k]) in CANTILLATION
+                        and ord(chars[k]) not in POSITIONAL_ACCENTS]
+            if ordinary and ord(chars[ordinary[-1]]) in CONJUNCTIVE_ACCENTS:
+                k = _base_of(chars, ordinary[-1], start)
+                last_word = not any(is_hebrew(c) for c in chars[end:])
+                nuclei = _nuclei(chars, start, end)
+                if unstressed_ah and last_word and len(nuclei) >= 2:
+                    normal = nuclei[-2]
+                else:
+                    normal = _default_stress(chars, start, end, False, False, False)
+                if k in stress_at and normal is not None and k < normal:
+                    out.add(k)
+        start = end + 1
+    return out
+
+
 def has_cantillation(marks: list) -> bool:
     """Check if any mark is a cantillation (te'am) mark indicating primary stress."""
     return any(ord(m) in CANTILLATION for m in marks)
@@ -965,6 +1052,9 @@ def hebrew_translit(text: str, scheme_name: str = 'brill_simple',
     stress_at = stress_positions(chars, is_penult_perfect(parsing),
                                  is_retracting_wayyiqtol(parsing))
     hophal_prefix = _hophal_prefix(chars) if is_hophal(parsing) else None
+    # A sheva after a vowel stressed only by nesigah stays vocal.
+    own_stress = stress_at - nesigah_positions(chars, stress_at,
+                                               has_unstressed_final_ah(parsing, chars))
 
     def push_unit(text, has_vowel=False, has_stress=False, is_word_break=False,
                   closes_syllable=False):
@@ -1086,7 +1176,7 @@ def hebrew_translit(text: str, scheme_name: str = 'brill_simple',
         for mark in marks:
             if mark in VOWELS:
                 if mark == SHEVA:
-                    if is_vocal_sheva(chars, i, gadol_verb, stress_at):
+                    if is_vocal_sheva(chars, i, gadol_verb, own_stress):
                         vowels.append(scheme.get('\u05B0', ''))
                     else:
                         silent_sheva = True

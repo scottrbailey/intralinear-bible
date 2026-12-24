@@ -40,6 +40,16 @@
   headwords, and the default agrees with the text for 96% of those it
   covers. A word before maqaf, or a prefix joined to the divine name,
   stays unstressed.
+- **Sheva after a nesigah stress read as silent** (`translit.py`): a
+  conjunctive accent pulled back before a word stressed on its first
+  syllable (nesigah) was treated like the word's own stress, closing the
+  syllable: `vᵉ·háy·tah`, `vay·yóm·ru`, `yósh·ve`. Nesigah is rhythm, not
+  syllable structure, so the sheva stays vocal: `vᵉ·há·yᵉ·tah`,
+  `vay·yó·mᵉ·ru`, `yó·shᵉ·ve` (246 distinct words, 353 occurrences).
+  Pausal and disjunctive stress is unchanged (`láy·lah`), and so are words
+  whose final *-āh* is unstressed: directional he (`qéd·mah`; macula `Sd`,
+  BSB `| 3fs` on a bare he) and masculine nouns/adverbs such as לַיְלָה and
+  הָלְאָה.
 - **Patach + yod-hiriq words stressed on the last syllable**
   (`translit.py`): `mitz·ra·yím`, `bay·yít` when only a positional accent
   (or none) was written. These are segolates, so the stress now goes on
