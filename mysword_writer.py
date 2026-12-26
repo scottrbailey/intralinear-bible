@@ -80,7 +80,7 @@ class MySwordWriter(SQLiteBibleWriter):
         """, (
             self.profile.module_name,
             self.profile.abbreviation,
-            self.profile.description,
+            self.profile.module_info(self.version),
             4,           # needs 4 to indicate HTML... I know
             today,
             self.profile.publish_date,

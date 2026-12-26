@@ -135,7 +135,7 @@ class ESwordWriter(SQLiteBibleWriter):
         """, (
             self.profile.module_name,
             self.profile.abbreviation,
-            self.profile.description,
+            self.profile.module_info(self.version),
             4,          # must be 4 for e-Sword to render HTML
             1 if self._has_ot else 0,
             1 if self._has_nt else 0,

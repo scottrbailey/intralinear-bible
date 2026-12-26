@@ -253,6 +253,8 @@ intralinear-bible/
     ├── parshat.json            # MJAA Hebrew-calendar reading plan, 5786 (heb_devotional/ input)
     ├── parshat-<year>.json     # one per later Hebrew year (utils/import_mjaa_plan.py)
     ├── parashah_translations.json  # English translation of each parashah name
+    ├── module_info/            # each module's "about" page (BTB.html, BSRB.html): plain HTML,
+    │                           #   {{placeholders}} filled by VerseFormatter.module_info()
     └── translit_reviewed.yaml  # audit patterns already reviewed (see Checking transliteration)
 ```
 

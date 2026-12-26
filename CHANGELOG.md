@@ -3,6 +3,13 @@
 ## [Unreleased]
 
 ### Added
+- **An "about this module" page in each module.** e-Sword's module
+  information and MySword's module comments now explain how to read the
+  module (each BTB level its own paragraph), give a key to the
+  transliteration, and credit every source with its license, as CC BY-SA
+  and CC BY require. The pages are plain HTML in `data/module_info/`
+  (`BTB.html` for all three levels, `BSRB.html`), with the version filled
+  in from `config.yaml`. BSFI keeps the old two-line description for now.
 - **Corpus audits that check output, not just changes.** Before/after
   diffs only show what a change moves, so a bug present all along (the
   shureq sheva below) never shows up. Two audits read every distinct whole
