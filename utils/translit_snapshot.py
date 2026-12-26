@@ -7,9 +7,9 @@ so a refactor of translit.py can be checked by diffing before/after runs.
 Usage:
     python utils/translit_snapshot.py [path/to/macula-hebrew.tsv] [output.tsv] [scheme ...]
 
-Defaults:
+Defaults (run from the repo root):
     source:  ../macula-hebrew/WLC/tsv/macula-hebrew.tsv
-    output:  ../output/translit_snapshot.tsv
+    output:  output/translit_snapshot.tsv
     schemes: every Hebrew scheme in translit.SCHEMES
 
 Typical use:
@@ -33,7 +33,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 import translit
 
 SOURCE_DEFAULT = Path("../macula-hebrew/WLC/tsv/macula-hebrew.tsv")
-OUTPUT_DEFAULT = Path("../output/translit_snapshot.tsv")
+OUTPUT_DEFAULT = Path("output/translit_snapshot.tsv")
 
 
 def _hint(morph: str, text: str = "") -> str:

@@ -28,6 +28,11 @@ from translit import make_transliterator
 # data/books.db (see utils/build_books_table.py) — our display abbreviation
 # ('Joh', '1Co', ...) -> usfm_number, for MySword's <RX b.c.v> cross-ref tags.
 _BOOKS_DB = Path(__file__).resolve().parent.parent / "data" / "books.db"
+
+# The "about this module" page shown in e-Sword (Details.Information) and
+# MySword (Details.Comments): one plain-HTML file per module family, with
+# {{placeholders}} filled by VerseFormatter.module_info().
+MODULE_INFO_DIR = Path(__file__).resolve().parent.parent / "data" / "module_info"
 with sqlite3.connect(_BOOKS_DB) as _conn:
     ABBREV_TO_BOOK_NUM = {r[0]: r[1] for r in
                            _conn.execute("SELECT display_abbrev, usfm_number FROM books")}
@@ -259,7 +264,12 @@ class VerseFormatter(ABC):
       abbreviation   — module abbreviation used as file stem and work_id (e.g. "BSBi")
       module_name    — human-readable title
       file_extension — output file extension (e.g. ".bbli", ".bbl.mybible")
-      description    — freeform text for the Details table
+      description    — freeform text for the Details table, used when the
+                     module has no info_file
+      info_file      — file in data/module_info/ holding the module's "about"
+                     page (see module_info()); empty = use description
+      level_description — HTML filling {{level_description}} in that page,
+                     for modules that share one file (BTB-L1/L2/L3)
       publish_date   — date translation was published (YYYY-MM-DD)
       css            — CSS string inserted into the module (empty if not applicable)
       verse_rules    — VerseRules transform string (MySword only; empty otherwise)
@@ -293,6 +303,8 @@ class VerseFormatter(ABC):
     module_name:    str = ""
     file_extension: str = ""
     description:    str = MODULE_DESCRIPTION
+    info_file:      str = ""
+    level_description: str = ""
     publish_date:   str = "2020-12-01"
     css:            str = ""
     verse_rules:    str = ""
@@ -303,6 +315,27 @@ class VerseFormatter(ABC):
 
     def __init__(self, transliterate: Callable = None):
         self.transliterate = transliterate or make_transliterator()
+
+    def module_info(self, version: str) -> str:
+        """The module's "about" page for the Details table: info_file from
+        data/module_info/ with {{version}}, {{module_name}}, {{abbreviation}}
+        and {{level_description}} filled in, or `description` if there is no
+        info_file or it doesn't exist. Raises ValueError if the file uses a
+        placeholder not in that list."""
+        path = MODULE_INFO_DIR / self.info_file if self.info_file else None
+        if path is None or not path.is_file():
+            return self.description
+        values = {
+            'version':           version,
+            'module_name':       self.module_name,
+            'abbreviation':      self.abbreviation,
+            'level_description': self.level_description,
+        }
+        text = path.read_text(encoding='utf-8')
+        unknown = set(re.findall(r'\{\{(\w+)\}\}', text)) - values.keys()
+        if unknown:
+            raise ValueError(f"{path.name}: unknown placeholder(s) {sorted(unknown)}")
+        return re.sub(r'\{\{(\w+)\}\}', lambda m: values[m.group(1)], text)
 
     @abstractmethod
     def render_verse(self, tokens: list, header: str = None,

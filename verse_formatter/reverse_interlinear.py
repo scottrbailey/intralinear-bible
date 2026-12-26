@@ -84,6 +84,7 @@ sb > *, mb > * {vertical-align:normal; font-size:.7em; padding:0; line-height:.8
 class ESwordReverseInterlinearFormatter(_ESwordXrefMixin, VerseFormatter):
     abbreviation   = "BSRB"
     module_name    = "Berean Reverse Interlinear Bible"
+    info_file      = "BSRB.html"
     file_extension = ".bbli"
     css            = _ESWORD_INTERLINEAR_CSS
     bracket_replacement = ('<i>', '</i>')
@@ -188,6 +189,7 @@ _MYSWORD_INTERLINEAR_RULES = ""  # GBF tags handled natively by MySword
 class MySwordReverseInterlinearFormatter(_MySwordXrefMixin, VerseFormatter):
     abbreviation   = "BSRB"
     module_name    = "Berean Reverse Interlinear Bible"
+    info_file      = "BSRB.html"
     file_extension = ".bbl.mybible"
     css            = _MYSWORD_INTERLINEAR_CSS
     verse_rules    = _MYSWORD_INTERLINEAR_RULES

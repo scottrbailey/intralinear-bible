@@ -1,0 +1,12 @@
+# Patterns the corpus audits have already looked at: a key from a summary
+# (compare_translit.py --joined, check_bgdkpt.py), a verdict, and the
+# occurrence count when reviewed. Reviewed patterns fold to one line in the
+# summary; one whose count rises by more than a quarter (plus ten) is shown
+# again as GREW. Copy keys exactly as the summary prints them.
+#
+# compare:
+#   "stress | accents=silluq | prefix=- | suffix=no":
+#     verdict: "bt ignores pausal stress"
+#     count: 1495
+compare: {}
+bgdkpt: {}

@@ -2,7 +2,7 @@
 # Run: python main.py [--format esword|mysword|osis] [--mode intralinear|interlinear|reverse|L1|L2|L3]
 
 # ── Module identity ──────────────────────────────────────────
-version: "1.1.6"
+version: "1.1.7"
 translation: "BSB"
 description: "Berean Standard Bible"
 

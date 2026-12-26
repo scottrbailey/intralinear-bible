@@ -282,7 +282,11 @@ def find_tetragrammaton(chars: list) -> list:
         i += 1
     return spans
 
-def substitute_divine_name(text: str, substitute: str) -> str:
+def substitute_divine_name(text: str, substitute: str, sep: str = '') -> str:
+    """Replace each Tetragrammaton in text with `substitute`. A prefix
+    written onto it (לַיהוָה) is kept apart from the substitute by `sep`,
+    the scheme's syllable separator, so it reads la·Yᵉ·hó·vah, not
+    laYᵉ·hó·vah."""
     if not substitute:
         return text
     chars = list(text)
@@ -293,6 +297,11 @@ def substitute_divine_name(text: str, substitute: str) -> str:
     last = 0
     for start, end in spans:
         result.append(text[last:start])
+        k = start - 1
+        while k >= 0 and is_combining(chars[k]):
+            k -= 1
+        if sep and k >= 0 and is_hebrew(chars[k]):
+            result.append(sep)
         result.append(substitute)
         last = end
     result.append(text[last:])
@@ -564,6 +573,18 @@ def _hophal_prefix(chars: list) -> int | None:
     return None
 
 
+def _is_shtayim(chars: list, i: int, tav: int) -> bool:
+    """True for the shin-tav of שְׁתַּיִם/שְׁתֵּי(ם) "two": shin at i, then
+    a tav (at `tav`) with patach, tsere or (pausal) qamats and a yod after
+    it. Not בֹּשְׁתִּי or דָּרַשְׁתִּי, roots ending in shin before -ti."""
+    if chars[i] != '\u05E9' or chars[tav] != '\u05EA':
+        return False
+    if not ({'\u05B7', '\u05B8', '\u05B5'} & set(get_marks(chars, tav))):
+        return False
+    nxt = next((k for k in range(tav + 1, len(chars)) if is_hebrew(chars[k])), None)
+    return nxt is not None and chars[nxt] == '\u05D9'
+
+
 def is_vocal_sheva(chars: list, i: int, gadol_verb: bool = False,
                    stress_at: frozenset[int] | set[int] = frozenset()) -> bool:
     """Determine if sheva at position i is vocal (na) or silent (nach).
@@ -595,6 +616,17 @@ def is_vocal_sheva(chars: list, i: int, gadol_verb: bool = False,
     if is_word_initial:
         return True
 
+    # Dagesh in a BGDKPT letter after the sheva can only be lene (forte
+    # needs a full vowel before it), and lene follows a closed syllable:
+    # the sheva is silent whatever the vowel before it (סוּמְפּוֹנְיָה
+    # sum·po·nᵉ·yah). The pointing settles it, so it comes before the
+    # vowel rules below. שְׁתַּיִם/שְׁתֵּי is the famous exception, vocal
+    # with a hard tav, prefixed or not (וּשְׁתֵּי u·shᵉ·te).
+    after = next((k for k in range(i + 1, len(chars)) if not is_combining(chars[k])), None)
+    if (after is not None and chars[after] in BEGADKEFAT and DAGESH in get_marks(chars, after)
+            and not _is_shtayim(chars, i, after)):
+        return False
+
     # Collect previous consonant's vowels
     prev_vowels = []
     prev_k = None
@@ -612,6 +644,13 @@ def is_vocal_sheva(chars: list, i: int, gadol_verb: bool = False,
                 if is_combining(chars[m]) and chars[m] != DAGESH:
                     prev_vowels.append(chars[m])
             break
+
+    # A shureq (vav + dagesh, no vowel point) is a long vowel, though its
+    # only mark is the dagesh skipped above: the conjunction וּ before a
+    # sheva (וּבְדֶרֶךְ u·vᵉ·de·rekh) or a shureq mid-word.
+    shureq = (prev_k is not None and chars[prev_k] == '\u05D5'
+              and DAGESH in get_marks(chars, prev_k)
+              and not any(v in VOWELS for v in prev_vowels))
 
     # Consecutive sheva: second is vocal
     if '\u05B0' in prev_vowels:
@@ -646,7 +685,7 @@ def is_vocal_sheva(chars: list, i: int, gadol_verb: bool = False,
         if DAGESH in current_marks and has_preceding_vowel_point(chars, i):
             return True
         return False
-    if any(v in LONG_VOWELS for v in prev_vowels):
+    if shureq or any(v in LONG_VOWELS for v in prev_vowels):
         # A long vowel leaves its syllable open and the sheva vocal
         # (הָיְתָה hā·yᵉ·tāh) -- unless it is the stressed vowel, which
         # closes its syllable: לָ֑יְלָה láy·lah. A sheva on a doubled
@@ -876,7 +915,8 @@ def _retracted_penult(chars: list, start: int, end: int, nuclei: list[int]) -> i
     next to it (nothing between them but a silent aleph or vowel-letter
     yod, no doubling).
     וַיִּבֶן way·yí·ven, וַיָּקָם way·yā́·qom, וַיִּלָּחֶם; not וַיִּשְׁבֹּת
-    (closed penult), וַיָּבֹא or וַיֹּאמְרוּ (open last syllable)."""
+    (closed penult), וַיָּבֹא or וַיֹּאמְרוּ (open last syllable), or
+    וַיִּקָּבֵר (a last-syllable tsere: retraction would have made it segol)."""
     if len(nuclei) < 2:
         return None
     pen, ult = nuclei[-2], nuclei[-1]
@@ -892,7 +932,22 @@ def _retracted_penult(chars: list, start: int, end: int, nuclei: list[int]) -> i
         return None
     if DAGESH in get_marks(chars, ult):
         return None  # doubling closes the penult
+    if '\u05B5' in get_marks(chars, ult):
+        return None  # a tsere would have shortened to segol (וַיִּקָּבֵר, וַיְמָאֵן)
     return pen
+
+
+def _glued(chars: list, start: int, end: int) -> bool:
+    """True if the Hebrew run chars[start:end] is joined to Latin text: the
+    substituted divine name right after it, or after one separator
+    character (לַ + · + Yᵉ·hó·vah), or right before it."""
+    if start > 0 and chars[start - 1].isalpha():
+        return True
+    after = chars[end:end + 2]
+    if after and after[0].isalpha():
+        return True
+    return (len(after) == 2 and after[1].isalpha() and not is_hebrew(after[1])
+            and not after[0].isspace() and after[0] != MAQAF)
 
 
 def _default_stress(chars: list, start: int, end: int, last_word: bool,
@@ -933,8 +988,9 @@ def stress_positions(chars: list, penult_perfect: bool = False,
       5. else, a word with no accent at all (a dictionary headword: no word
          in WLC lacks both accent and maqaf) gets the same default as 3, so
          a one-syllable headword's qamats is gadol (אָב av, not ov). A word
-         ending in maqaf stays unstressed (כָּל־ kol), and so does a prefix
-         joined to the substituted divine name (וּבַ + Yᵉ·hó·vah).
+         ending in maqaf stays unstressed (כָּל־ kol).
+    A prefix joined to the substituted divine name (וּבַ + Yᵉ·hó·vah) takes
+    no stress at all: any accent or meteg on it belongs to the name.
     """
     positions: set[int] = set()
     start = 0
@@ -943,7 +999,9 @@ def stress_positions(chars: list, penult_perfect: bool = False,
         end = start
         while end < n and (is_hebrew(chars[end]) or is_combining(chars[end])):
             end += 1
-        if end > start:
+        if end > start and _glued(chars, start, end):
+            pass  # a prefix on the substituted divine name: its accents belong to the name
+        elif end > start:
             last_word = not any(is_hebrew(c) for c in chars[end:])
             accents = [k for k in range(start, end) if ord(chars[k]) in CANTILLATION]
             ordinary = [k for k in accents if ord(chars[k]) not in POSITIONAL_ACCENTS]
@@ -965,11 +1023,9 @@ def stress_positions(chars: list, penult_perfect: bool = False,
             elif not (end < n and chars[end] == MAQAF):
                 last_meteg = next((k for k in range(end - 1, start - 1, -1)
                                    if chars[k] == METEG), None)
-                glued = ((start > 0 and chars[start - 1].isalpha())
-                         or (end < n and chars[end].isalpha()))
                 if last_meteg is not None:
                     positions.add(_base_of(chars, last_meteg, start))
-                elif not glued:  # glued: a prefix on the substituted divine name
+                else:
                     k = _default_stress(chars, start, end, last_word,
                                         penult_perfect, retracting)
                     if k is not None:
@@ -1034,7 +1090,7 @@ def hebrew_translit(text: str, scheme_name: str = 'brill_simple',
     stress_mark = scheme.get('stress_marker', None)
 
     text = substitute_divine_name(
-        unicodedata.normalize('NFC', text), divine
+        unicodedata.normalize('NFC', text), divine, syl_sep or ''
     )
 
     chars  = list(text)
@@ -1077,7 +1133,8 @@ def hebrew_translit(text: str, scheme_name: str = 'brill_simple',
                     # '-' is just noise. Internal maqaf (compound names in
                     # lemma headwords, e.g. בֵּית־אֵל) becomes a '-' word break,
                     # so each side is syllabified on its own (bet-el, not be·t-el).
-                    if any(is_hebrew(c) for c in chars[i + 1:]):
+                    # Latin counts too: the substituted divine name (אֶת־יְהוָה et-Yᵉ·hó·vah).
+                    if any(is_hebrew(c) or c.isalpha() for c in chars[i + 1:]):
                         push_unit('-', is_word_break=True)
                 elif char == ' ':
                     push_unit(' ', is_word_break=True)

@@ -1,5 +1,59 @@
 # Changelog
 
+## [1.1.7] - 2026-12-25
+
+### Added
+- **An "about this module" page in each module.** e-Sword's module
+  information and MySword's module comments now explain how to read the
+  module (each BTB level its own paragraph), give a key to the
+  transliteration, and credit every source with its license, as CC BY-SA
+  and CC BY require. The pages are plain HTML in `data/module_info/`
+  (`BTB.html` for all three levels, `BSRB.html`), with the version filled
+  in from `config.yaml`. BSFI keeps the old two-line description for now.
+- **Corpus audits that check output, not just changes.** Before/after
+  diffs only show what a change moves, so a bug present all along (the
+  shureq sheva below) never shows up. Two audits read every distinct whole
+  word, prefixes and suffixes attached, and write a summary grouping
+  disagreements by pattern, so a class of error is one line:
+  - `utils/check_bgdkpt.py`: our vocal/silent sheva readings against the
+    text's own dagesh lene (a silent sheva before a soft BGDKPT letter
+    contradicts the pointing).
+  - `utils/compare_translit.py --joined`: brill_simple against bt_phonetic
+    on whole words, keyed by what differs, the word's accents, the prefix
+    and suffix.
+
+  Patterns already looked at go in `data/translit_reviewed.yaml` with a
+  verdict; they fold to one line, and come back as GREW if their count
+  jumps. Both audits flag the shureq bug near the top when run on the code
+  from before its fix.
+
+### Fixed
+- **A prefix on the divine name is set off and never stressed.** לַיהוָה
+  read *laYᵉ·hó·vah*; it is now *la·Yᵉ·hó·vah* in every scheme with a
+  syllable separator. A meteg or prepositive accent on the prefix no longer
+  stresses it (*vᵉ·láYᵉ·hó·vah* → *vᵉ·la·Yᵉ·hó·vah*), and a maqaf before
+  the name is kept (*et-Yᵉ·hó·vah*, not *etYᵉ·hó·vah*). About 840
+  occurrences.
+- **No stress retraction in a wayyiqtol ending in tsere.** With only a
+  positional accent to go on, Niphal and Piel wayyiqtols were stressed on
+  the next-to-last syllable (*vay·yiq·qá·ver*). Retraction shortens a final
+  tsere to segol (וַיְבָ֫רֶךְ), so a tsere means it didn't happen: now
+  *vay·yiq·qa·vér*, *vay·ma·én*. 18 occurrences; lemmas unaffected.
+- **A sheva before a dagesh lene is silent.** A dagesh in a BGDKPT letter
+  after a sheva can only be lene, which follows a closed syllable, but a
+  sheva after a long vowel was read as vocal regardless: *ne·rᵉ·gal* for
+  Nergal, *she·shᵉ·batz·tzar*, *su·mᵉ·po·nᵉ·yah*. Now *ner·gal*,
+  *shesh·batz·tzar*, *sum·po·nᵉ·yah*. שְׁתַּיִם/שְׁתֵּי ("two") keeps its
+  famous vocal sheva. Found by the new BGDKPT audit; about 30 words in the
+  text and a handful of lemmas (re-run `import_lemma_table.py`).
+- **Sheva after a shureq read as silent** (`translit.py`): the conjunction
+  וּ closed its syllable, so וּבְדֶרֶךְ came out `uv·dé·rekh` instead of
+  `u·vᵉ·dé·rekh` (and `ush·mu·él`, `ul·khol`). A shureq (vav + dagesh, no
+  vowel point) is a long vowel, so the sheva after it is vocal; the check
+  skipped the dagesh and saw no vowel. 3,253 distinct words, 4,733
+  occurrences, almost all the conjunction; the rest are mid-word shureqs
+  (`yu·khᵉ·lú`, `gᵉ·vu·lᵉ·khá`).
+
 ## [1.1.6] - 2026-12-22
 
 ### Added

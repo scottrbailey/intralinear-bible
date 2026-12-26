@@ -230,7 +230,11 @@ intralinear-bible/
 │   │                          #   BTB-L1/L2's lemma transliteration
 │   ├── build_books_table.py  # one-time: biblelib -> data/books.db
 │   ├── import_mjaa_plan.py   # yearly: MJAA reading-plan web page -> data/parshat-<year>.json
-│   └── extract_bsb_xrefs.py  # one-time: BSB USX -> data/bsb_xrefs.json (AlignmentComposer path)
+│   ├── extract_bsb_xrefs.py  # one-time: BSB USX -> data/bsb_xrefs.json (AlignmentComposer path)
+│   ├── translit_snapshot.py  # check: every token's transliteration, for before/after diffs
+│   ├── compare_translit.py   # check: ours vs bt_phonetic, by stem or (--joined) whole word
+│   ├── check_bgdkpt.py       # check: sheva readings vs the text's dagesh lene
+│   └── translit_audit.py     # shared by the two audits: joined words, pattern summary
 ├── heb_devotional/       # separate pipeline — see Devotional Modules below
 │   ├── reading_plan.py   # Hebcal fetch, day/date assignment, reference resolution (shared)
 │   ├── esword.py         # .devi rendering + SQLite writing
@@ -248,7 +252,10 @@ intralinear-bible/
     │                           #   primary source for strongs_lemma
     ├── parshat.json            # MJAA Hebrew-calendar reading plan, 5786 (heb_devotional/ input)
     ├── parshat-<year>.json     # one per later Hebrew year (utils/import_mjaa_plan.py)
-    └── parashah_translations.json  # English translation of each parashah name
+    ├── parashah_translations.json  # English translation of each parashah name
+    ├── module_info/            # each module's "about" page (BTB.html, BSRB.html): plain HTML,
+    │                           #   {{placeholders}} filled by VerseFormatter.module_info()
+    └── translit_reviewed.yaml  # audit patterns already reviewed (see Checking transliteration)
 ```
 
 ---
@@ -546,6 +553,90 @@ importer reads the web page instead:
 | `sbl_simple`   | bereʾshit       |
 | `sbl_academic` | bərēʾšîṯ        |
 | `phonetic_dot` | beh·reh·SHEET   |
+
+### Checking transliteration
+
+Hebrew transliteration rules interact, and a fix in one place can break words
+elsewhere. Four tools in `utils/` check it against the whole Old Testament.
+All of them read macula-hebrew's TSV
+(`macula-hebrew/WLC/tsv/macula-hebrew.tsv`) and take its path as their first
+argument.
+
+| Tool | Answers | Run it |
+|------|---------|--------|
+| `translit_snapshot.py` | What did my change move? | Before and after every change to `translit.py` |
+| `compare_translit.py` | Does a stem disagree with an independent transliterator? | When working on a rule |
+| `compare_translit.py --joined` | Does a whole *class* of word disagree? | Before a release |
+| `check_bgdkpt.py` | Do our sheva readings contradict the pointing? | Before a release |
+
+**Snapshot diff.** This is the main check while changing a rule. Run it on the
+old code and on the new code, then diff the two outputs:
+
+```bash
+git checkout main   && python utils/translit_snapshot.py SRC before.tsv
+git checkout BRANCH && python utils/translit_snapshot.py SRC after.tsv
+diff before.tsv after.tsv
+```
+
+Read every changed word, or a sample of each kind of change if there are many.
+Keep in mind that a diff only shows what a change *moved*. A bug that was in
+the output all along shows up in neither file. The two audits below look for
+those.
+
+**Stem comparison.** `compare_translit.py [--all]` writes one row per Strong's
+number, from Genesis or with `--all` the whole OT. Each row shows the word in
+every scheme next to `bt_phonetic`, from the `biblical-transliteration`
+package, which is written independently of ours. The `flag` column marks rows
+where we and bt disagree on syllable count or stress. Prefixes and suffixes are
+split off, so each row is the bare stem.
+
+**The audits.** The stem comparison never sees a word with its prefixes
+attached, which is how the modules show them. That is how `וּבְדֶרֶךְ` went out
+as *uv·dé·rekh* in place of *u·vᵉ·dé·rekh*. The two audits read every distinct
+*whole* word (about 53,000, accents ignored) and group what they flag into
+patterns, so a whole class of error shows up as one line:
+
+```bash
+python utils/check_bgdkpt.py SRC out/bgdkpt.md
+python utils/compare_translit.py --joined SRC out/compare.tsv   # writes out/compare_joined.md and .tsv
+```
+
+- **`check_bgdkpt.py`** uses the text's own pointing as the reference. A BGDKPT
+  letter after a silent sheva takes dagesh lene; after a vocal sheva it
+  doesn't. So a sheva we read as silent, followed by a soft BGDKPT letter, is
+  a contradiction. Some contradictions are conventions, not bugs: the "sheva
+  medium" of `מַלְכֵי` *mal·khé* and `אֶתְכֶם` *et·khém*, and the anomalous
+  `שְׁתַּיִם`. A pattern key gives the kind of contradiction, the vowel before
+  the sheva, where the sheva and the next letter fall (`stem`, `prefix>stem` or
+  `stem>suffix`), and the stem's part of speech.
+- **`compare_translit.py --joined`** compares whole words with bt. A key gives
+  what differs (`ours fewer syllables`, `ours more syllables`, `stress`), the
+  word's accents (`silluq`, `two-ordinary`, `divine-name`…), the kind of
+  prefix, and whether there is a suffix. The accent class usually explains the
+  disagreement: bt ignores pausal stress, picks the other of two accents, and
+  has its own spelling of the divine name. The `.tsv` holds every flagged word
+  for a closer look.
+
+Each summary lists patterns by number of occurrences, each with its three most
+frequent words. Patterns under 10 occurrences get one line each.
+
+**The reviewed list.** Once you've looked at a pattern and decided it's fine
+(or explained), add its key, copied exactly from the summary, to
+`data/translit_reviewed.yaml`. Put it under the check that printed it (`compare`
+or `bgdkpt`), with a verdict and the count at the time:
+
+```yaml
+bgdkpt:
+  "silent+no-dagesh | after=patach | stem | stem=N":
+    verdict: "sheva medium: segolate construct plurals (mal·khe)"
+    count: 748
+```
+
+Later runs fold reviewed patterns to one line, so the summary leads with what
+nobody has looked at yet. A reviewed pattern whose count rises by more than a
+quarter plus ten comes back at the top marked **GREW**: a regression hiding
+inside a class you'd already cleared. When a fix shrinks a pattern, lower its
+count, so the next jump is measured from there.
 
 ---
 

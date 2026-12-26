@@ -105,6 +105,25 @@ def _letters_only(xlit: str) -> str:
 # word-transliteration primary).
 LEMMA_SUPPRESSED_STRONGS = {'G3588', 'G1473', 'G4771'}
 
+# The level-specific paragraph of data/module_info/BTB.html, shared by each
+# level's e-Sword and MySword formatter.
+L1_DESCRIPTION = (
+    "<p><b>Level 1</b> is the beginner level. The line above each English word "
+    "is the transliteration of the <i>lemma</i>, the word's dictionary form. "
+    "Hebrew especially adds prefixes, suffixes and vowel changes that can make "
+    "a word look very different from the form you'd find in a lexicon; Level 1 "
+    "shows you the form to look up. There is no helper line.</p>")
+L2_DESCRIPTION = (
+    "<p><b>Level 2</b> is the intermediate level. The line above each English "
+    "word is the transliteration of the word as it stands in the verse, "
+    "prefixes and suffixes included. The helper line below it is the "
+    "transliteration of the lemma, the word's dictionary form, left blank "
+    "when the two are the same.</p>")
+L3_DESCRIPTION = (
+    "<p><b>Level 3</b> is the advanced level. The line above each English word "
+    "is the original Hebrew, Aramaic or Greek. The helper line below it is "
+    "the transliteration of that word.</p>")
+
 # Shared by both MySword and e-Sword.
 #
 # .acrostic/.ihdg/.subhdg stay plain inline spans (no display/float trick —
@@ -191,6 +210,7 @@ class _ESwordBTBFormatter(_ESwordXrefMixin, VerseFormatter):
     look right -- but no concrete tier actually returns None; even L1
     overrides it to return `' '` unconditionally.
     """
+    info_file = "BTB.html"
     file_extension = ".bbli"
 
     @staticmethod
@@ -277,6 +297,7 @@ class ESwordLemmaFormatter(_ESwordBTBFormatter):
     omitting `rt` entirely dropped `ro` straight onto the baseline instead
     of the intended raised, superscript-like position)."""
     abbreviation = "BTB-L1"
+    level_description = L1_DESCRIPTION
     module_name  = "Berean Transliterated Bible - Level 1"
     css          = _ESWORD_LEMMA_CSS
 
@@ -300,6 +321,7 @@ class ESwordLemmaDetailFormatter(_ESwordBTBFormatter):
     primary line (see LEMMA_SUPPRESSED_STRONGS for the extremely common
     Greek function words excluded from that comparison entirely)."""
     abbreviation = "BTB-L2"
+    level_description = L2_DESCRIPTION
     module_name  = "Berean Transliterated Bible - Level 2"
     css          = _ESWORD_LEMMA_CSS
 
@@ -324,6 +346,7 @@ class ESwordScriptFormatter(_ESwordBTBFormatter):
     it never coincides with the primary line's content, so there's no
     "matches, omit it" case here."""
     abbreviation = "BTB-L3"
+    level_description = L3_DESCRIPTION
     module_name  = "Berean Transliterated Bible - Level 3"
     css          = _ESWORD_SCRIPT_CSS
 
@@ -363,6 +386,7 @@ class _MySwordBTBFormatter(_MySwordXrefMixin, VerseFormatter):
     """Shared render_verse() for all three MySword BTB tiers -- see
     _ESwordBTBFormatter's docstring, same contract and the same
     never-actually-None-in-practice caveat on `_secondary_content()`."""
+    info_file = "BTB.html"
     file_extension = ".bbl.mybible"
     verse_rules    = _MYSWORD_BTB_RULES
 
@@ -457,6 +481,7 @@ class MySwordLemmaFormatter(_MySwordBTBFormatter):
     omitting `rt` entirely dropped `ro` straight onto the baseline instead
     of the intended raised, superscript-like position)."""
     abbreviation = "BTB-L1"
+    level_description = L1_DESCRIPTION
     module_name  = "Berean Transliterated Bible - Level 1"
     css          = _MYSWORD_LEMMA_CSS
 
@@ -494,6 +519,7 @@ class MySwordLemmaDetailFormatter(_MySwordBTBFormatter):
     their place.
     """
     abbreviation = "BTB-L2"
+    level_description = L2_DESCRIPTION
     module_name  = "Berean Transliterated Bible - Level 2"
     css          = _MYSWORD_LEMMA_CSS
 
@@ -518,6 +544,7 @@ class MySwordScriptFormatter(_MySwordBTBFormatter):
     it never coincides with the primary line's content, so there's no
     "matches, omit it" case here."""
     abbreviation = "BTB-L3"
+    level_description = L3_DESCRIPTION
     module_name  = "Berean Transliterated Bible - Level 3"
     css          = _MYSWORD_SCRIPT_CSS
 

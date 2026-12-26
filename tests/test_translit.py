@@ -527,6 +527,10 @@ class TestRetractedWayyiqtol:
         ("וַיָּבֹא֙",     "C Vqw3ms",               "vay·ya·vó"),     # open last syllable
         ("וַיֹּאמְרוּ֙",   "C Vqw3mp",               "vay·yo·mᵉ·rú"),
         ("וַֽיַּעֲמֹד֙",   "C Vqw3ms",               "vay·ya·a·mód"),  # hateph penult
+        # Regression: a last-syllable tsere means no retraction (it would be segol)
+        ("וַיִּקָּבֵר֙",   "C VNw3ms",               "vay·yiq·qa·vér"),
+        ("וַיְמָאֵן֙",     "C Vpw3ms",               "vay·ma·én"),
+        ("וַתְּמַהֵר֙",    "C Vpw3fs",               "vat·tᵉ·ma·hér"),
         ("וָֽאֹמַר֙",     "C Vqw1cs",               "va·o·már"),      # 1cs
         ("וַיַּנִּיחֵם֙",  "C Vhw3ms Sp3mp",         "vay·yan·ni·chém"),  # suffix
         ("יָשֵׂם֩",       "Vqj3ms",                 "ya·sém"),        # jussive, no waw
@@ -720,14 +724,24 @@ class TestPatachYodSegolate:
 
 class TestDivineNamePrefixUnstressed:
     """A prefix on the Tetragrammaton is cut off from its accent by the
-    divine-name substitution; it must not get the no-accent default stress."""
+    divine-name substitution; it must not get the no-accent default stress,
+    nor read its meteg as silluq. It is kept apart from the substitute by
+    the scheme's syllable separator (regression: laYᵉ·hó·vah)."""
 
     @pytest.mark.parametrize("hebrew,expected", [
-        ("וּבַיהוָ֥ה",  "u·vaYᵉ·hó·vah"),
-        ("וְלֵיהוִ֥ה",  "vᵉ·leYᵉ·hó·vah"),
+        ("וּבַיהוָ֥ה",  "u·va·Yᵉ·hó·vah"),
+        ("וְלֵיהוִ֥ה",  "vᵉ·le·Yᵉ·hó·vah"),
+        ("לַֽיהוָ֖ה",   "la·Yᵉ·hó·vah"),
+        ("וּבַֽיהוָ֑ה",  "u·va·Yᵉ·hó·vah"),    # meteg on the prefix: not silluq
+        ("וְ֝לַֽיהוָ֗ה",  "vᵉ·la·Yᵉ·hó·vah"),   # prepositive geresh muqdam on the prefix
+        ("יְהוָ֥ה",     "Yᵉ·hó·vah"),        # no prefix, no separator
+        ("אֶת־יְהוָ֖ה",  "et-Yᵉ·hó·vah"),     # maqaf kept before the substitute
     ])
-    def test_prefix(self, hebrew, expected):
+    def test_prefix(self, hebrew: str, expected: str) -> None:
         assert translit.hebrew_translit(hebrew, "brill_simple") == expected
+
+    def test_scheme_without_separator(self) -> None:
+        assert translit.hebrew_translit("לַֽיהוָ֖ה", "sbl_simple") == "laYehovah"
 
 
 class TestNesigahSheva:
@@ -768,3 +782,47 @@ class TestUnstressedFinalAh:
     ])
     def test_detect(self, hebrew, parsing, expected):
         assert translit.has_unstressed_final_ah(parsing, list(hebrew)) is expected
+
+
+class TestShevaAfterShureq:
+    """A shureq (vav + dagesh, no vowel point) is a long vowel: the sheva
+    after it is vocal. Regression: the dagesh was skipped when collecting
+    the previous letter's vowels, so the conjunction וּ closed its syllable
+    (uv·dé·rekh)."""
+
+    @pytest.mark.parametrize("hebrew,expected", [
+        ("וּבְדֶ֣רֶךְ",  "u·vᵉ·dé·rekh"),
+        ("וּבְמוֹשַׁ֥ב", "u·vᵉ·mo·sháv"),
+        ("וּלְכָל־",     "u·lᵉ·khol"),
+        ("וּשְׁמוּאֵל",  "u·shᵉ·mu·él"),
+        ("יוּכְל֖וּ",    "yu·khᵉ·lú"),     # mid-word shureq
+        ("בָּר֥וּךְ",    "ba·rúkh"),       # word-final sheva stays silent
+        ("צִוָּה",       "tziv·váh"),      # vav with its own vowel: not a shureq
+    ])
+    def test_vocal(self, hebrew, expected):
+        assert translit.hebrew_translit(hebrew, "brill_simple") == expected
+
+
+class TestShevaBeforeDageshLene:
+    """A dagesh in a BGDKPT letter after a sheva can only be lene, which
+    follows a closed syllable: the sheva is silent even after a long vowel.
+    Regression: the long-vowel rule made it vocal (su·mᵉ·po·nᵉ·yáh)."""
+
+    @pytest.mark.parametrize("hebrew,expected", [
+        ("סוּמְפֹּ֣נְיָ֔ה", "sum·po·nᵉ·yáh"),
+        ("וּמָ֨רְדֳּכַ֔י",  "u·mor·do·kháy"),
+        ("שֵׁשְׁבַּצַּ֣ר",  "shesh·batz·tzár"),
+        ("בֹּ֣שְׁתִּי",     "bósh·ti"),       # shin-tav, but not "two"
+        ("דָּ֫רָ֥שְׁתִּי",  "da·rásh·ti"),
+    ])
+    def test_silent(self, hebrew: str, expected: str) -> None:
+        assert translit.hebrew_translit(hebrew, "brill_simple") == expected
+
+    @pytest.mark.parametrize("hebrew,expected", [
+        ("שְׁתַּ֧יִם",    "shᵉ·tá·yim"),
+        ("וּשְׁתֵּ֤י",    "u·shᵉ·té"),
+        ("וּשְׁתָּֽיִם",  "u·shᵉ·tá·yim"),   # pausal qamats
+        ("יוּכְל֖וּ",     "yu·khᵉ·lú"),     # no dagesh: long-vowel rule still applies
+    ])
+    def test_vocal(self, hebrew: str, expected: str) -> None:
+        assert translit.hebrew_translit(hebrew, "brill_simple") == expected
