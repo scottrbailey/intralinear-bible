@@ -906,7 +906,8 @@ def _retracted_penult(chars: list, start: int, end: int, nuclei: list[int]) -> i
     next to it (nothing between them but a silent aleph or vowel-letter
     yod, no doubling).
     וַיִּבֶן way·yí·ven, וַיָּקָם way·yā́·qom, וַיִּלָּחֶם; not וַיִּשְׁבֹּת
-    (closed penult), וַיָּבֹא or וַיֹּאמְרוּ (open last syllable)."""
+    (closed penult), וַיָּבֹא or וַיֹּאמְרוּ (open last syllable), or
+    וַיִּקָּבֵר (a last-syllable tsere: retraction would have made it segol)."""
     if len(nuclei) < 2:
         return None
     pen, ult = nuclei[-2], nuclei[-1]
@@ -922,6 +923,8 @@ def _retracted_penult(chars: list, start: int, end: int, nuclei: list[int]) -> i
         return None
     if DAGESH in get_marks(chars, ult):
         return None  # doubling closes the penult
+    if '\u05B5' in get_marks(chars, ult):
+        return None  # a tsere would have shortened to segol (וַיִּקָּבֵר, וַיְמָאֵן)
     return pen
 
 

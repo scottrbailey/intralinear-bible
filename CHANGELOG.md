@@ -21,6 +21,11 @@
   from before its fix.
 
 ### Fixed
+- **No stress retraction in a wayyiqtol ending in tsere.** With only a
+  positional accent to go on, Niphal and Piel wayyiqtols were stressed on
+  the next-to-last syllable (*vay·yiq·qá·ver*). Retraction shortens a final
+  tsere to segol (וַיְבָ֫רֶךְ), so a tsere means it didn't happen: now
+  *vay·yiq·qa·vér*, *vay·ma·én*. 18 occurrences; lemmas unaffected.
 - **A sheva before a dagesh lene is silent.** A dagesh in a BGDKPT letter
   after a sheva can only be lene, which follows a closed syllable, but a
   sheva after a long vowel was read as vocal regardless: *ne·rᵉ·gal* for

@@ -527,6 +527,10 @@ class TestRetractedWayyiqtol:
         ("וַיָּבֹא֙",     "C Vqw3ms",               "vay·ya·vó"),     # open last syllable
         ("וַיֹּאמְרוּ֙",   "C Vqw3mp",               "vay·yo·mᵉ·rú"),
         ("וַֽיַּעֲמֹד֙",   "C Vqw3ms",               "vay·ya·a·mód"),  # hateph penult
+        # Regression: a last-syllable tsere means no retraction (it would be segol)
+        ("וַיִּקָּבֵר֙",   "C VNw3ms",               "vay·yiq·qa·vér"),
+        ("וַיְמָאֵן֙",     "C Vpw3ms",               "vay·ma·én"),
+        ("וַתְּמַהֵר֙",    "C Vpw3fs",               "vat·tᵉ·ma·hér"),
         ("וָֽאֹמַר֙",     "C Vqw1cs",               "va·o·már"),      # 1cs
         ("וַיַּנִּיחֵם֙",  "C Vhw3ms Sp3mp",         "vay·yan·ni·chém"),  # suffix
         ("יָשֵׂם֩",       "Vqj3ms",                 "ya·sém"),        # jussive, no waw
