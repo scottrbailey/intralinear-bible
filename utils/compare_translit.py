@@ -8,9 +8,9 @@ Usage:
     python utils/compare_translit.py [--all] [path/to/macula-hebrew.tsv] [output.tsv]
     python utils/compare_translit.py --joined [path/to/macula-hebrew.tsv] [output.tsv]
 
-Defaults:
-    source: ../../macula-hebrew/WLC/tsv/macula-hebrew.tsv
-    output:  ../output/translit_compare.tsv
+Defaults (run from the repo root):
+    source: ../macula-hebrew/WLC/tsv/macula-hebrew.tsv
+    output:  output/translit_compare.tsv
 
 Output columns (TSV):
     strongs   original  morph  source   brill_simple   sbl_academic   phonetic_dot   bt_phonetic   flag
@@ -49,8 +49,8 @@ from translit import (CANTILLATION, METEG, POSITIONAL_ACCENTS, find_tetragrammat
                       make_transliterator)
 from translit_audit import REVIEWED_DEFAULT, group, joined_words, load_reviewed, summary
 
-SOURCE_DEFAULT = Path("../../macula-hebrew/WLC/tsv/macula-hebrew.tsv")
-OUTPUT_DEFAULT = Path("../output/translit_compare.tsv")
+SOURCE_DEFAULT = Path("../macula-hebrew/WLC/tsv/macula-hebrew.tsv")
+OUTPUT_DEFAULT = Path("output/translit_compare.tsv")
 
 GENESIS_PREFIX = "o01"   # book number in the xml:id
 # Populate to focus on specific words

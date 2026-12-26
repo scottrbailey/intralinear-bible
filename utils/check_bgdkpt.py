@@ -16,6 +16,10 @@ Those belong in the reviewed list.
 Usage:
     python utils/check_bgdkpt.py [path/to/macula-hebrew.tsv] [output.md]
 
+Defaults (run from the repo root):
+    source: ../macula-hebrew/WLC/tsv/macula-hebrew.tsv
+    output: output/bgdkpt_check.md
+
 Reads every distinct whole word (prefixes and suffixes attached, accents
 ignored when picking words) and writes a summary grouping contradictions by
 pattern -- kind, the vowel before the sheva, where the pair falls (inside
@@ -33,8 +37,8 @@ import translit as t  # noqa: E402
 from translit_audit import (REVIEWED_DEFAULT, JoinedWord, group, joined_words,  # noqa: E402
                             load_reviewed, summary)
 
-SOURCE_DEFAULT = Path("../../macula-hebrew/WLC/tsv/macula-hebrew.tsv")
-OUTPUT_DEFAULT = Path("../output/bgdkpt_check.md")
+SOURCE_DEFAULT = Path("../macula-hebrew/WLC/tsv/macula-hebrew.tsv")
+OUTPUT_DEFAULT = Path("output/bgdkpt_check.md")
 
 BGDKPT = frozenset('בגדכפת')
 VOWEL_NAMES = {
