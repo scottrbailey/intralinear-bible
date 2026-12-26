@@ -787,3 +787,28 @@ class TestShevaAfterShureq:
     ])
     def test_vocal(self, hebrew, expected):
         assert translit.hebrew_translit(hebrew, "brill_simple") == expected
+
+
+class TestShevaBeforeDageshLene:
+    """A dagesh in a BGDKPT letter after a sheva can only be lene, which
+    follows a closed syllable: the sheva is silent even after a long vowel.
+    Regression: the long-vowel rule made it vocal (su·mᵉ·po·nᵉ·yáh)."""
+
+    @pytest.mark.parametrize("hebrew,expected", [
+        ("סוּמְפֹּ֣נְיָ֔ה", "sum·po·nᵉ·yáh"),
+        ("וּמָ֨רְדֳּכַ֔י",  "u·mor·do·kháy"),
+        ("שֵׁשְׁבַּצַּ֣ר",  "shesh·batz·tzár"),
+        ("בֹּ֣שְׁתִּי",     "bósh·ti"),       # shin-tav, but not "two"
+        ("דָּ֫רָ֥שְׁתִּי",  "da·rásh·ti"),
+    ])
+    def test_silent(self, hebrew: str, expected: str) -> None:
+        assert translit.hebrew_translit(hebrew, "brill_simple") == expected
+
+    @pytest.mark.parametrize("hebrew,expected", [
+        ("שְׁתַּ֧יִם",    "shᵉ·tá·yim"),
+        ("וּשְׁתֵּ֤י",    "u·shᵉ·té"),
+        ("וּשְׁתָּֽיִם",  "u·shᵉ·tá·yim"),   # pausal qamats
+        ("יוּכְל֖וּ",     "yu·khᵉ·lú"),     # no dagesh: long-vowel rule still applies
+    ])
+    def test_vocal(self, hebrew: str, expected: str) -> None:
+        assert translit.hebrew_translit(hebrew, "brill_simple") == expected

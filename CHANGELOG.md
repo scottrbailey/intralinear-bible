@@ -21,6 +21,13 @@
   from before its fix.
 
 ### Fixed
+- **A sheva before a dagesh lene is silent.** A dagesh in a BGDKPT letter
+  after a sheva can only be lene, which follows a closed syllable, but a
+  sheva after a long vowel was read as vocal regardless: *ne·rᵉ·gal* for
+  Nergal, *she·shᵉ·batz·tzar*, *su·mᵉ·po·nᵉ·yah*. Now *ner·gal*,
+  *shesh·batz·tzar*, *sum·po·nᵉ·yah*. שְׁתַּיִם/שְׁתֵּי ("two") keeps its
+  famous vocal sheva. Found by the new BGDKPT audit; about 30 words in the
+  text and a handful of lemmas (re-run `import_lemma_table.py`).
 - **Sheva after a shureq read as silent** (`translit.py`): the conjunction
   וּ closed its syllable, so וּבְדֶרֶךְ came out `uv·dé·rekh` instead of
   `u·vᵉ·dé·rekh` (and `ush·mu·él`, `ul·khol`). A shureq (vav + dagesh, no

@@ -564,6 +564,18 @@ def _hophal_prefix(chars: list) -> int | None:
     return None
 
 
+def _is_shtayim(chars: list, i: int, tav: int) -> bool:
+    """True for the shin-tav of שְׁתַּיִם/שְׁתֵּי(ם) "two": shin at i, then
+    a tav (at `tav`) with patach, tsere or (pausal) qamats and a yod after
+    it. Not בֹּשְׁתִּי or דָּרַשְׁתִּי, roots ending in shin before -ti."""
+    if chars[i] != '\u05E9' or chars[tav] != '\u05EA':
+        return False
+    if not ({'\u05B7', '\u05B8', '\u05B5'} & set(get_marks(chars, tav))):
+        return False
+    nxt = next((k for k in range(tav + 1, len(chars)) if is_hebrew(chars[k])), None)
+    return nxt is not None and chars[nxt] == '\u05D9'
+
+
 def is_vocal_sheva(chars: list, i: int, gadol_verb: bool = False,
                    stress_at: frozenset[int] | set[int] = frozenset()) -> bool:
     """Determine if sheva at position i is vocal (na) or silent (nach).
@@ -594,6 +606,17 @@ def is_vocal_sheva(chars: list, i: int, gadol_verb: bool = False,
             break
     if is_word_initial:
         return True
+
+    # Dagesh in a BGDKPT letter after the sheva can only be lene (forte
+    # needs a full vowel before it), and lene follows a closed syllable:
+    # the sheva is silent whatever the vowel before it (סוּמְפּוֹנְיָה
+    # sum·po·nᵉ·yah). The pointing settles it, so it comes before the
+    # vowel rules below. שְׁתַּיִם/שְׁתֵּי is the famous exception, vocal
+    # with a hard tav, prefixed or not (וּשְׁתֵּי u·shᵉ·te).
+    after = next((k for k in range(i + 1, len(chars)) if not is_combining(chars[k])), None)
+    if (after is not None and chars[after] in BEGADKEFAT and DAGESH in get_marks(chars, after)
+            and not _is_shtayim(chars, i, after)):
+        return False
 
     # Collect previous consonant's vowels
     prev_vowels = []
