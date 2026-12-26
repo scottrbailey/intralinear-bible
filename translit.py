@@ -613,6 +613,13 @@ def is_vocal_sheva(chars: list, i: int, gadol_verb: bool = False,
                     prev_vowels.append(chars[m])
             break
 
+    # A shureq (vav + dagesh, no vowel point) is a long vowel, though its
+    # only mark is the dagesh skipped above: the conjunction וּ before a
+    # sheva (וּבְדֶרֶךְ u·vᵉ·de·rekh) or a shureq mid-word.
+    shureq = (prev_k is not None and chars[prev_k] == '\u05D5'
+              and DAGESH in get_marks(chars, prev_k)
+              and not any(v in VOWELS for v in prev_vowels))
+
     # Consecutive sheva: second is vocal
     if '\u05B0' in prev_vowels:
         return True
@@ -646,7 +653,7 @@ def is_vocal_sheva(chars: list, i: int, gadol_verb: bool = False,
         if DAGESH in current_marks and has_preceding_vowel_point(chars, i):
             return True
         return False
-    if any(v in LONG_VOWELS for v in prev_vowels):
+    if shureq or any(v in LONG_VOWELS for v in prev_vowels):
         # A long vowel leaves its syllable open and the sheva vocal
         # (הָיְתָה hā·yᵉ·tāh) -- unless it is the stressed vowel, which
         # closes its syllable: לָ֑יְלָה láy·lah. A sheva on a doubled

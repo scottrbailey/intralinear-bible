@@ -768,3 +768,22 @@ class TestUnstressedFinalAh:
     ])
     def test_detect(self, hebrew, parsing, expected):
         assert translit.has_unstressed_final_ah(parsing, list(hebrew)) is expected
+
+
+class TestShevaAfterShureq:
+    """A shureq (vav + dagesh, no vowel point) is a long vowel: the sheva
+    after it is vocal. Regression: the dagesh was skipped when collecting
+    the previous letter's vowels, so the conjunction וּ closed its syllable
+    (uv·dé·rekh)."""
+
+    @pytest.mark.parametrize("hebrew,expected", [
+        ("וּבְדֶ֣רֶךְ",  "u·vᵉ·dé·rekh"),
+        ("וּבְמוֹשַׁ֥ב", "u·vᵉ·mo·sháv"),
+        ("וּלְכָל־",     "u·lᵉ·khol"),
+        ("וּשְׁמוּאֵל",  "u·shᵉ·mu·él"),
+        ("יוּכְל֖וּ",    "yu·khᵉ·lú"),     # mid-word shureq
+        ("בָּר֥וּךְ",    "ba·rúkh"),       # word-final sheva stays silent
+        ("צִוָּה",       "tziv·váh"),      # vav with its own vowel: not a shureq
+    ])
+    def test_vocal(self, hebrew, expected):
+        assert translit.hebrew_translit(hebrew, "brill_simple") == expected

@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- **Sheva after a shureq read as silent** (`translit.py`): the conjunction
+  וּ closed its syllable, so וּבְדֶרֶךְ came out `uv·dé·rekh` instead of
+  `u·vᵉ·dé·rekh` (and `ush·mu·él`, `ul·khol`). A shureq (vav + dagesh, no
+  vowel point) is a long vowel, so the sheva after it is vocal; the check
+  skipped the dagesh and saw no vowel. 3,253 distinct words, 4,733
+  occurrences, almost all the conjunction; the rest are mid-word shureqs
+  (`yu·khᵉ·lú`, `gᵉ·vu·lᵉ·khá`).
+
 ## [1.1.6] - 2026-12-22
 
 ### Added
