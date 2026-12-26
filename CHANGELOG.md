@@ -2,6 +2,24 @@
 
 ## [Unreleased]
 
+### Added
+- **Corpus audits that check output, not just changes.** Before/after
+  diffs only show what a change moves, so a bug present all along (the
+  shureq sheva below) never shows up. Two audits read every distinct whole
+  word, prefixes and suffixes attached, and write a summary grouping
+  disagreements by pattern, so a class of error is one line:
+  - `utils/check_bgdkpt.py`: our vocal/silent sheva readings against the
+    text's own dagesh lene (a silent sheva before a soft BGDKPT letter
+    contradicts the pointing).
+  - `utils/compare_translit.py --joined`: brill_simple against bt_phonetic
+    on whole words, keyed by what differs, the word's accents, the prefix
+    and suffix.
+
+  Patterns already looked at go in `data/translit_reviewed.yaml` with a
+  verdict; they fold to one line, and come back as GREW if their count
+  jumps. Both audits flag the shureq bug near the top when run on the code
+  from before its fix.
+
 ### Fixed
 - **Sheva after a shureq read as silent** (`translit.py`): the conjunction
   וּ closed its syllable, so וּבְדֶרֶךְ came out `uv·dé·rekh` instead of
