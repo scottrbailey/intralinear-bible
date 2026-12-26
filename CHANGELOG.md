@@ -28,6 +28,12 @@
   from before its fix.
 
 ### Fixed
+- **A prefix on the divine name is set off and never stressed.** לַיהוָה
+  read *laYᵉ·hó·vah*; it is now *la·Yᵉ·hó·vah* in every scheme with a
+  syllable separator. A meteg or prepositive accent on the prefix no longer
+  stresses it (*vᵉ·láYᵉ·hó·vah* → *vᵉ·la·Yᵉ·hó·vah*), and a maqaf before
+  the name is kept (*et-Yᵉ·hó·vah*, not *etYᵉ·hó·vah*). About 840
+  occurrences.
 - **No stress retraction in a wayyiqtol ending in tsere.** With only a
   positional accent to go on, Niphal and Piel wayyiqtols were stressed on
   the next-to-last syllable (*vay·yiq·qá·ver*). Retraction shortens a final

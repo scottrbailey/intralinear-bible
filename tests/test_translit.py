@@ -724,14 +724,24 @@ class TestPatachYodSegolate:
 
 class TestDivineNamePrefixUnstressed:
     """A prefix on the Tetragrammaton is cut off from its accent by the
-    divine-name substitution; it must not get the no-accent default stress."""
+    divine-name substitution; it must not get the no-accent default stress,
+    nor read its meteg as silluq. It is kept apart from the substitute by
+    the scheme's syllable separator (regression: laYᵉ·hó·vah)."""
 
     @pytest.mark.parametrize("hebrew,expected", [
-        ("וּבַיהוָ֥ה",  "u·vaYᵉ·hó·vah"),
-        ("וְלֵיהוִ֥ה",  "vᵉ·leYᵉ·hó·vah"),
+        ("וּבַיהוָ֥ה",  "u·va·Yᵉ·hó·vah"),
+        ("וְלֵיהוִ֥ה",  "vᵉ·le·Yᵉ·hó·vah"),
+        ("לַֽיהוָ֖ה",   "la·Yᵉ·hó·vah"),
+        ("וּבַֽיהוָ֑ה",  "u·va·Yᵉ·hó·vah"),    # meteg on the prefix: not silluq
+        ("וְ֝לַֽיהוָ֗ה",  "vᵉ·la·Yᵉ·hó·vah"),   # prepositive geresh muqdam on the prefix
+        ("יְהוָ֥ה",     "Yᵉ·hó·vah"),        # no prefix, no separator
+        ("אֶת־יְהוָ֖ה",  "et-Yᵉ·hó·vah"),     # maqaf kept before the substitute
     ])
-    def test_prefix(self, hebrew, expected):
+    def test_prefix(self, hebrew: str, expected: str) -> None:
         assert translit.hebrew_translit(hebrew, "brill_simple") == expected
+
+    def test_scheme_without_separator(self) -> None:
+        assert translit.hebrew_translit("לַֽיהוָ֖ה", "sbl_simple") == "laYehovah"
 
 
 class TestNesigahSheva:
