@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.7] - 2026-12-25
 
 ### Added
 - **An "about this module" page in each module.** e-Sword's module
