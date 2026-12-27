@@ -9,6 +9,7 @@ layout or styling. MyBible lays the columns out itself and takes no CSS.
 """
 
 import re
+from collections.abc import Sequence
 
 from .base import (VerseFormatter, _ESwordXrefMixin, _MyBibleXrefMixin, _MySwordXrefMixin,
                    parse_headers, _INLINE_HEADER_CLASSES, _ITALIC_PAR_CLASSES)
@@ -275,11 +276,11 @@ class MySwordReverseInterlinearFormatter(_MySwordXrefMixin, VerseFormatter):
 _MYBIBLE_SEPARATOR = '\u200e\u00a0/\u00a0\u200e'
 
 
-def mybible_morph_key(code: str) -> str:
-    """A morphology code as MyBible needs it: V-HW-3MS -> VHW3MS. MyBible
-    splits <m> on hyphens and looks each part up on its own, so without
-    them the whole code gets its one full definition."""
-    return re.sub(r'[^0-9A-Za-z]', '', code)
+def mybible_morph_key(codes: Sequence[str]) -> str:
+    """A source word's morphology codes as the one key MyBible looks up:
+    CW, V-HW-3MS -> CW+V-HW-3MS, with non-breaking hyphens. MyBible splits
+    <m> on ordinary hyphens and explains only the first part it finds."""
+    return '+'.join(codes).replace('-', '\u2011')
 
 
 class MyBibleReverseInterlinearFormatter(_MyBibleXrefMixin, VerseFormatter):
@@ -320,7 +321,7 @@ class MyBibleReverseInterlinearFormatter(_MyBibleXrefMixin, VerseFormatter):
         if number:
             out += f'<S>{int(number.group())}</S>'
             if sw.morph_codes:   # describes the number before it, so never without one
-                out += f"<m>{'-'.join(map(mybible_morph_key, sw.morph_codes))}</m>"
+                out += f"<m>{mybible_morph_key(sw.morph_codes)}</m>"
         return out
 
     def render_verse(self, tokens, header=None, note_id_map=None,

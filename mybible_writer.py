@@ -26,16 +26,15 @@ _ORIGIN = ('https://github.com/scottrbailey/intralinear-bible. Berean Standard B
            'Translation Tables, Bible Hub, https://berean.bible. CC BY-SA 4.0.')
 
 
-def _morph_meanings() -> dict[str, str]:
-    """MyBible key -> meaning, for every code in the morphology dictionary."""
+def _morph_meanings(parsings: set[tuple[str, ...]]) -> dict[str, str]:
+    """MyBible key -> meaning, for the morphology codes of each source word.
+    A word with several codes (a prefix, a suffix) has all their meanings."""
     entries = build_dictionary(json.loads(_RMAC_JSON.read_text(encoding='utf-8')))
     meanings: dict[str, str] = {}
-    for code, entry in entries.items():
-        key, meaning = mybible_morph_key(code), short_meaning(entry)
-        # rmac.json has a few article codes twice (ART-NMS, and ART-N-MS
-        # without its case): keep the one that says more.
-        if len(meaning) > len(meanings.get(key, '')):
-            meanings[key] = meaning
+    for codes in sorted(parsings):
+        known = [short_meaning(entries[code]) for code in codes if code in entries]
+        if known:
+            meanings[mybible_morph_key(codes)] = ' + '.join(known)
     return meanings
 
 
@@ -52,7 +51,7 @@ class MyBibleWriter(SQLiteBibleWriter):
         self._note_counter    = 0
         self._footnotes: list[tuple] = []           # commentaries rows
         self._verses_seen: dict[tuple, set] = {}     # (book, chapter) -> verses seen
-        self._morph_keys: set[str] = set()
+        self._parsings: set[tuple[str, ...]] = set()   # each word's morphology codes
 
     # ------------------------------------------------------------------ public
 
@@ -97,7 +96,7 @@ class MyBibleWriter(SQLiteBibleWriter):
 
         for token in tokens:
             for sw in token.source_words:
-                self._morph_keys.update(map(mybible_morph_key, sw.morph_codes))
+                self._parsings.add(tuple(sw.morph_codes))
 
         self._add_verse_impl(osis_ref, tokens, note_id_map=note_id_map)
 
@@ -112,10 +111,9 @@ class MyBibleWriter(SQLiteBibleWriter):
         morphology meanings, and the info table."""
         self._fill_skipped_verses()
         self._insert_books()
-        meanings = _morph_meanings()
         self.conn.executemany(
             "INSERT INTO morphology_indications VALUES (?, '', 'en', ?)",
-            [(key, meanings[key]) for key in sorted(self._morph_keys) if key in meanings])
+            _morph_meanings(self._parsings).items())
         self._insert_info(self.conn, self.profile.module_name,
                           chapter_string='Chapter', strong_numbers='true',
                           right_to_left='false')

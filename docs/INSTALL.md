@@ -131,6 +131,8 @@ Only the reverse interlinear, `BRB+`, is available for MyBible. It shows the tra
 
 Turn on **Interlinear format**, **Strong's numbers** and **Explanations** for the interlinear. With **Interlinear format** off, the transliteration follows the English in the line instead. **Footnotes**, **Subheadings** and **Jesus' words** switch the rest on and off.
 
+Links to parallel passages, in the headings, need a double tap.
+
 ---
 
 ## Lexicon/Dictionary Suggestions

@@ -230,9 +230,12 @@ it. All of this was found by testing on a device:
   row, so script *and* transliteration can't both be shown.
 - Ordinary spaces between `<n>` texts disappear; the separator in
   `reverse_interlinear.py` survives, and keeps the words left to right.
-- `<m>` is split on hyphens and each part looked up in the module's own
-  `morphology_indications`. Keys lose their hyphens (`V-HW-3MS` → `VHW3MS`) so
-  that each is one part, and a prefix is joined on with one (`CW-VQW3MS`).
+- `<m>` is split on hyphens, and only the first part found in the module's own
+  `morphology_indications` is explained. So each source word is one key with
+  its whole meaning, prefixes and suffixes joined on with `+` and every hyphen
+  a non-breaking one (U+2011): `CW+V‑QW‑3MS`.
+- A Psalm title keeps its columns in `<i>` or `<e>` (bold) with a `<br/>` after
+  it. `<pb/>` there runs it into the verse, and `<h>` flattens the columns.
 - `<t>` (poetry) does nothing, and `<br/>` inside `<n>` breaks the layout.
 
 Verse numbers may not have gaps, so verses BSB skips get an empty row. That also

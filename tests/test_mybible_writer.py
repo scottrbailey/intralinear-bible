@@ -22,6 +22,7 @@ from verse_formatter import (MYBIBLE_BOOKS, MyBibleReverseInterlinearFormatter, 
                              mybible_morph_key)
 
 SEP = '\u200e\u00a0/\u00a0\u200e'
+NBH = '\u2011'   # MyBible splits a morphology key on ordinary hyphens
 
 
 def word(translit: str, strongs: str = 'H1254', morph: str = '', lang: str = 'H') -> SourceWord:
@@ -47,11 +48,11 @@ class TestVerse:
 
     def test_column(self) -> None:
         assert render(token('created', word('bā·rā', 'H1254', 'V-QP-3MS'))) == \
-            'created <n>bā·rā</n><S>1254</S><m>VQP3MS</m>'
+            f'created <n>bā·rā</n><S>1254</S><m>V{NBH}QP{NBH}3MS</m>'
 
     def test_words_sharing_a_column_are_kept_apart_in_order(self) -> None:
         assert render(token('saw', word('’eṯ-', 'H0853', 'OM'), word('way·yar', 'H7200', 'CW|V-QW-3MS'))) == \
-            f'saw <n>’eṯ</n><S>853</S><m>OM</m><n>{SEP}way·yar</n><S>7200</S><m>CW-VQW3MS</m>'
+            f'saw <n>’eṯ</n><S>853</S><m>OM</m><n>{SEP}way·yar</n><S>7200</S><m>CW+V{NBH}QW{NBH}3MS</m>'
 
     def test_no_morphology_or_no_number(self) -> None:
         assert render(token('a', word('x', 'H0001'))) == 'a <n>x</n><S>1</S>'
@@ -105,14 +106,18 @@ class TestMorphology:
         rmac = json.loads((ROOT / 'data' / 'rmac.json').read_text(encoding='utf-8'))
         assert short_meaning(build_dictionary(rmac)[code]) == meaning
 
-    def test_keys_stay_unique_without_hyphens(self) -> None:
+    def test_a_word_is_one_key_with_the_meaning_of_every_part(self) -> None:
+        # MyBible explained only "CW" of CW-VHW3MS
+        assert _morph_meanings({('CW', 'V-HW-3MS')}) == {
+            f'CW+V{NBH}HW{NBH}3MS':
+                'Conjunctive waw + Verb: Hifil wayyiqtol, 3rd person masculine singular'}
+
+    def test_unknown_codes_are_left_out(self) -> None:
+        assert _morph_meanings({('CW', 'ZZZ'), ('ZZZ',), ()}) == {'CW+ZZZ': 'Conjunctive waw'}
+
+    def test_no_code_holds_the_joiner(self) -> None:
         rmac = json.loads((ROOT / 'data' / 'rmac.json').read_text(encoding='utf-8'))
-        codes: dict[str, list[str]] = {}
-        for code in build_dictionary(rmac):
-            codes.setdefault(mybible_morph_key(code).upper(), []).append(code)
-        # The same article codes, spelled both ways in rmac.json
-        assert {tuple(c) for c in codes.values() if len(c) > 1} == {
-            (f'ART-N-{t}', f'ART-N{t}') for t in ('FP', 'FS', 'MP', 'MS')}
+        assert not [code for code in build_dictionary(rmac) if '+' in code]
 
 
 def build(tmp_path: Path, verses: list[tuple], **output) -> MyBibleWriter:
@@ -180,10 +185,15 @@ class TestModule:
     def test_only_codes_in_the_text_are_defined(self, tmp_path: Path) -> None:
         path = build(tmp_path, VERSES).output_path
         defined = rows(path, 'SELECT indication, applicable_to, language FROM morphology_indications')
-        assert defined == [('NASF', '', 'en'), ('NMP', '', 'en'), ('NNSM', '', 'en')]
+        assert defined == [(f'N{NBH}{t}', '', 'en') for t in ('ASF', 'MP', 'NSM')]
 
-    def test_fuller_of_two_article_entries_wins(self) -> None:
-        assert _morph_meanings()['ARTNMS'] == 'Article - Nominative Masculine Singular'
+    def test_every_tag_in_the_text_has_its_meaning(self, tmp_path: Path) -> None:
+        verse = ('Gen.1.4', [token('separated', word('x', 'H0914', 'CW|V-HW-3MS'))], None, {})
+        path = build(tmp_path, [*VERSES, verse]).output_path
+        used = {key for (text,) in rows(path, 'SELECT text FROM verses')
+                for key in re.findall('<m>(.*?)</m>', text)}
+        assert used == {key for (key,) in rows(path, 'SELECT indication FROM morphology_indications')}
+        assert not [key for key in used if '-' in key]
 
     def test_info(self, tmp_path: Path) -> None:
         info = dict(rows(build(tmp_path, VERSES).output_path, 'SELECT * FROM info'))
