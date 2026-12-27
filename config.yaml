@@ -66,11 +66,11 @@ output:
 # Only what a mode does differently from the transliteration/output blocks
 # above (anything in them but output.dir). Modes:
 #   intralinear  BTB-L1/L2/L3 and OSIS -- the levels can't be set one by one
-#   reverse      BRB+
-#   interlinear  BSFI, the forward interlinear draft
+#   reverse      BRI+
+#   interlinear  BFI+ and BFI-OT+, the forward interlinears
 # A name that doesn't exist stops the build.
 modes:
-  reverse:
+  interlinear:
     transliteration:
       hebrew: null         # BSB's own academic transliteration
       greek:  null

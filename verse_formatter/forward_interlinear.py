@@ -69,7 +69,7 @@ eng {text-align:center; padding-top:0.2em;}
 
 
 class ESwordForwardInterlinearFormatter(_ESwordXrefMixin, VerseFormatter):
-    abbreviation   = "BSFI"
+    abbreviation   = "BFI+"
     module_name    = "Berean Forward Interlinear Bible"
     file_extension = ".bbli"
     css            = _ESWORD_FORWARD_INTERLINEAR_CSS
@@ -131,7 +131,7 @@ _MYSWORD_FORWARD_INTERLINEAR_RULES = ""  # GBF tags handled natively by MySword
 
 
 class MySwordForwardInterlinearFormatter(_MySwordXrefMixin, VerseFormatter):
-    abbreviation   = "BSFI"
+    abbreviation   = "BFI+"
     module_name    = "Berean Forward Interlinear Bible"
     file_extension = ".bbl.mybible"
     css            = _MYSWORD_FORWARD_INTERLINEAR_CSS

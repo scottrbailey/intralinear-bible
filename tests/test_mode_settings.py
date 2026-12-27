@@ -1,5 +1,5 @@
 """Per-mode settings: config.yaml's shared blocks plus its "modes" block.
-Regression: --format all built BRB+ with the BTB levels' transliteration."""
+Regression: --format all built every module with one shared transliteration."""
 
 import sqlite3
 import sys
@@ -60,9 +60,17 @@ class TestResolve:
         with pytest.raises(ValueError, match=message):
             resolve_modes(config)
 
-    def test_config_yaml_gives_brb_the_source_transliteration(self) -> None:
+    def test_config_yaml_gives_bri_the_btb_transliteration(self) -> None:
         config = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
-        settings = resolve_modes(config)["reverse"].transliterator()
+        modes = resolve_modes(config)
+        assert modes["reverse"].transliteration == modes["intralinear"].transliteration
+        settings = modes["reverse"].transliterator()
+        assert settings("אֱלֹהִים", "H", provided="’ĕ·lō·hîm") == "e·lo·hím"
+        assert settings("ἐγέννησεν", "G", provided="egennēsen") == "e·ge\u0301n·ne·sen"
+
+    def test_config_yaml_gives_bfi_the_source_transliteration(self) -> None:
+        config = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
+        settings = resolve_modes(config)["interlinear"].transliterator()
         assert settings("אֱלֹהִים", "H", provided="’ĕ·lō·hîm") == "’ĕ·lō·hîm"
         assert settings("ἐγέννησεν", "G", provided="egennēsen") == "e·gen·nē·sen"
 
@@ -74,10 +82,10 @@ class TestWriters:
         for writer in writers:
             if not hasattr(writer, "profile"):
                 continue
-            is_brb = writer_abbreviation(writer) == "BRB+"
+            is_bri = writer_abbreviation(writer) == "BRI+"
             word = writer.profile.transliterate("אֱלֹהִים", "H", provided="PROVIDED")
-            assert (word == "PROVIDED") is is_brb
-            assert writer.xref == (0 if is_brb else 1)
+            assert (word == "PROVIDED") is is_bri
+            assert writer.xref == (0 if is_bri else 1)
 
     @pytest.mark.parametrize("fmt", ["esword", "mysword", "mybible", "osis", "all"])
     @pytest.mark.parametrize("mode", ["intralinear", "L1", "L2", "L3", "reverse", "interlinear"])
@@ -97,19 +105,19 @@ class TestWriters:
 class TestNames:
 
     @pytest.mark.parametrize("cls,filename", [
-        (ESwordReverseInterlinearFormatter, "BRB.bbli"),
-        (MySwordReverseInterlinearFormatter, "BRB.bbl.mybible"),
+        (ESwordReverseInterlinearFormatter, "BRI.bbli"),
+        (MySwordReverseInterlinearFormatter, "BRI.bbl.mybible"),
     ])
     def test_plus_only_in_the_abbreviation(self, cls: type, filename: str) -> None:
-        assert cls.abbreviation == "BRB+"
+        assert cls.abbreviation == "BRI+"
         assert cls.file_stem() + cls.file_extension == filename
 
     def test_dictionaries(self, tmp_path: Path) -> None:
         esword, mysword = build_rmac_module.build_modules(tmp_path / "new")
-        assert (esword.name, mysword.name) == ("rmac.dcti", "BRB.dct.mybible")
+        assert (esword.name, mysword.name) == ("rmac.dcti", "BRI.dct.mybible")
         with sqlite3.connect(esword) as db:
             assert db.execute("SELECT Abbreviation FROM Details").fetchall() == [("RMAC",)]
             count = db.execute("SELECT COUNT(*) FROM Dictionary").fetchone()
         with sqlite3.connect(mysword) as db:
-            assert db.execute("SELECT abbreviation, morphology FROM Details").fetchall() == [("BRB+", 1)]
+            assert db.execute("SELECT abbreviation, morphology FROM Details").fetchall() == [("BRI+", 1)]
             assert db.execute("SELECT COUNT(*) FROM dictionary").fetchone() == count

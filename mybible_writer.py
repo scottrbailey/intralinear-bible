@@ -62,7 +62,7 @@ class MyBibleWriter(SQLiteBibleWriter):
 
     @property
     def zip_name(self) -> str:
-        """BRB.mybible.zip: both files, and no "+" in the download link."""
+        """BRI.mybible.zip: both files, and no "+" in the download link."""
         return f"{self.profile.abbreviation.replace('+', '')}.mybible.zip"
 
     def add_verse(self, osis_ref: str, tokens: list,

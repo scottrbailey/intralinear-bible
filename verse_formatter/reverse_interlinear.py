@@ -1,10 +1,10 @@
 """
 verse_formatter/reverse_interlinear.py
 
-BRB+ (reverse interlinear) formatters for e-Sword, MySword and MyBible, the
+BRI+ (reverse interlinear) formatters for e-Sword, MySword and MyBible, the
 first two kept side by side deliberately: this mode is a config-driven layout (English on
 top, source words stacked below in <ilb>/<lg>/<lm> rows) edited in lockstep
-across both platforms, so this is the one file to open when tuning BRB+
+across both platforms, so this is the one file to open when tuning BRI+
 layout or styling. MyBible lays the columns out itself and takes no CSS.
 """
 
@@ -94,9 +94,9 @@ sb > nn::before {content:none;}
 """
 
 class ESwordReverseInterlinearFormatter(_ESwordXrefMixin, VerseFormatter):
-    abbreviation   = "BRB+"
+    abbreviation   = "BRI+"
     module_name    = "Berean Reverse Interlinear Bible"
-    info_file      = "BRB.html"
+    info_file      = "BRI.html"
     file_extension = ".bbli"
     css            = _ESWORD_INTERLINEAR_CSS
     bracket_replacement = ('<i>', '</i>')
@@ -209,9 +209,9 @@ lm .morph {vertical-align:top; line-height:1.2; margin-top:3px; padding-bottom:6
 _MYSWORD_INTERLINEAR_RULES = ""  # GBF tags handled natively by MySword
 
 class MySwordReverseInterlinearFormatter(_MySwordXrefMixin, VerseFormatter):
-    abbreviation   = "BRB+"
+    abbreviation   = "BRI+"
     module_name    = "Berean Reverse Interlinear Bible"
-    info_file      = "BRB.html"
+    info_file      = "BRI.html"
     file_extension = ".bbl.mybible"
     css            = _MYSWORD_INTERLINEAR_CSS
     verse_rules    = _MYSWORD_INTERLINEAR_RULES
@@ -319,9 +319,9 @@ class MyBibleReverseInterlinearFormatter(_MyBibleXrefMixin, VerseFormatter):
     everything up to the next English. Its middle row is whatever is in <n>,
     and there is only one such row, so it holds the transliteration."""
 
-    abbreviation   = "BRB+"
+    abbreviation   = "BRI+"
     module_name    = "Berean Reverse Interlinear Bible"
-    info_file      = "BRB_MyBible.html"
+    info_file      = "BRI_MyBible.html"
     file_extension = ".SQLite3"
     bracket_replacement = ('<i>', '</i>')
 

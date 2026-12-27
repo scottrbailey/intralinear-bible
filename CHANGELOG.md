@@ -3,11 +3,11 @@
 ## [Unreleased]
 
 ### Added
-- **MyBible (MP) modules**: `--format mybible` builds `BRB+` with
+- **MyBible (MP) modules**: `--format mybible` builds `BRI+` with
   transliteration under the English, Strong's numbers, grammar explanations,
   red letters, headings that link to parallel passages, and the translators'
   notes in a companion file. `--format all` includes it, and `--zip` puts both
-  files in `BRB.mybible.zip`. The file names keep the `+`, because MyBible
+  files in `BRI.mybible.zip`. The file names keep the `+`, because MyBible
   names a module after its file.
 - **`BFI-OT+`, a forward interlinear of the Old Testament for MyBible**
   (`--format mybible --mode interlinear`): the Hebrew in its own order, right
@@ -20,22 +20,25 @@
   MySword and MyBible.
 - **Per-mode settings** (`modes` in `config.yaml`, `mode_settings.py`). The
   `transliteration` and `output` blocks are shared; a mode lists only what it
-  does differently, so `--format all` now gives BRB+ BSB's own academic
-  transliteration and the BTB levels ours, in one run. Misspelled settings
+  does differently, so the forward interlinears can use BSB's own academic
+  transliteration and everything else ours. Misspelled settings
   stop the build, and the settings in effect are printed.
-- **Previous/next arrows in the popup of MySword's `BRB+`**, to step through a
+- **Previous/next arrows in the popup of MySword's `BRI+`**, to step through a
   verse by word or by morphology tag. MySword only shows them if the word is
   plain text right before its tags, so the transliteration lost its `<rt>`.
-- **Bigger Strong's links in `BRB+`** for MySword and e-Sword: tapping the
+- **Bigger Strong's links in `BRI+`** for MySword and e-Sword: tapping the
   Hebrew, Greek or transliteration opens the word's Strong's entry, not just
   the small number.
 
 ### Changed
-- **BSRB is now `BRB+`, the Berean Reverse Interlinear Bible.** It installs
+- **The reverse interlinear uses the BTB's transliteration** instead of BSB's
+  academic one: simpler to read aloud, with the stressed syllable marked.
+- **The forward interlinear draft BSFI is now `BFI+`**, to pair with `BRI+`.
+- **BSRB is now `BRI+`, the Berean Reverse Interlinear Bible.** It installs
   beside the old module, which readers should delete. File names leave out
-  the `+` (`BRB.bbli`, `BRB.bbl.mybible`).
-- **MySword gets its own morphology dictionary**, `BRB.dct.mybible`
-  (abbreviation `BRB+`), so it no longer replaces an RMAC the reader already
+  the `+` (`BRI.bbli`, `BRI.bbl.mybible`).
+- **MySword gets its own morphology dictionary**, `BRI.dct.mybible`
+  (abbreviation `BRI+`), so it no longer replaces an RMAC the reader already
   has. e-Sword only looks in RMAC, so `rmac.dcti` keeps its name.
 - **Hebrew morphology tags are now short dictionary keys** (`hebrew_morph.py`).
   A Hebrew verb used to be tagged with its nearest Greek code, which lost the
@@ -46,7 +49,7 @@
   `INTERJECTION` → `INJ`, `ADV-NEGPRT` → `NEG`, `N-PROPER-MS` → `NP-MS`,
   `NUMBER-MS` → `NU-MS`.
 - **RMAC dictionary 1.4**: 919 new entries (864 of them verbs). The old codes
-  stay, so existing modules keep working with it, but a BRB+ built from this
+  stay, so existing modules keep working with it, but a BRI+ built from this
   version needs it. Re-run `utils/import_bsb_table.py`, then rebuild both.
 
 - **Forward interlinears mark words without English** the way BSB does: `-` if
@@ -68,7 +71,7 @@
 - **Wrong or incomplete RMAC entries.** `ART` was defined as the conjunctive
   waw, codes with a pronoun suffix (`PREP-3MS`) never mentioned it, and most
   duals only repeated their code ("Noun - fd", now "Noun - feminine dual").
-- **Morphology tags split across lines in MySword's `BRB+`.** `V-QP-3MS` broke
+- **Morphology tags split across lines in MySword's `BRI+`.** `V-QP-3MS` broke
   at its hyphen when two words shared a column; tags now stay whole.
 
 ## [1.1.7] - 2026-12-25

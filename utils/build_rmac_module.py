@@ -3,7 +3,7 @@ Build the morphology dictionaries that go with the reverse interlinear, from
 data/rmac.json plus the Hebrew codes in hebrew_morph.py:
 
     output/rmac.dcti        e-Sword: it only looks in a dictionary called RMAC
-    output/BRB.dct.mybible  MySword: named after its Bible module, so it
+    output/BRI.dct.mybible  MySword: named after its Bible module, so it
                             installs beside any RMAC the reader already has
 
 Release them with the Bible modules built from the same code.

@@ -37,12 +37,12 @@ Each level below uses one of these three as its _primary line_ — shown in blue
 
 <img src="assets/BTB_L3_OT.jpg" width="480" alt="BTB_L3 on MySword"/>
 
-**Berean Reverse Interlinear Bible  (`BRB+`)** - full reverse (English -> Hebrew and Greek) interlinear with original Hebrew, Aramaic and Greek, academic transliteration, Strong's numbers and morphology codes. Tapping the Strong's number will open the word
-in the lexicon. Tapping the morphology code will open the definition in the morphology dictionary that comes with the module: `RMAC` (Robinson's Morphological Analysis Codes) on e-Sword, `BRB+` on MySword. Install the one from the same release: older copies don't have the newer Hebrew codes.
+**Berean Reverse Interlinear Bible  (`BRI+`)** - full reverse (English -> Hebrew and Greek) interlinear with original Hebrew, Aramaic and Greek, the same simple transliteration as the BTB, Strong's numbers and morphology codes. Tapping the Strong's number will open the word
+in the lexicon. Tapping the morphology code will open the definition in the morphology dictionary that comes with the module: `RMAC` (Robinson's Morphological Analysis Codes) on e-Sword, `BRI+` on MySword. Install the one from the same release: older copies don't have the newer Hebrew codes.
 
-This module used to be called `BSRB`. The new one installs beside it, so delete the old `BSRB` module once `BRB+` is working.
+This module used to be called `BSRB`. The new one installs beside it, so delete the old `BSRB` module once `BRI+` is working.
 
-<img src="assets/bsrb_ot_esword.jpg" width="360"  alt="BRB+ on e-Sword"/>
+<img src="assets/bsrb_ot_esword.jpg" width="360"  alt="BRI+ on e-Sword"/>
 
 
 ## MySword (Android)
@@ -64,8 +64,8 @@ The application is free, but requires a $25 "donation" to unlock some configurat
    - **[BTB-L1.bbl.zip](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/BTB-L1.bbl.zip)** Berean Transliterated Bible - Level 1 
    - **[BTB-L2.bbl.zip](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/BTB-L2.bbl.zip)** Berean Transliterated Bible - Level 2 
    - **[BTB-L3.bbl.zip](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/BTB-L3.bbl.zip)** Berean Transliterated Bible - Level 3
-   - **[BRB.bbl.zip](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/BRB.bbl.zip)** Berean Reverse Interlinear Bible (`BRB+`)
-   - **[BRB.dct.zip](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/BRB.dct.zip)** Morphology dictionary for `BRB+`
+   - **[BRI.bbl.zip](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/BRI.bbl.zip)** Berean Reverse Interlinear Bible (`BRI+`)
+   - **[BRI.dct.zip](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/BRI.dct.zip)** Morphology dictionary for `BRI+`
 2. When prompted, save the file to your device's **Downloads** folder.
 
 ### Step 3 — Install the Module
@@ -100,30 +100,30 @@ If you want to use the transliterated Bible on iOS, this is your only choice.
    - **[BTB-L1.zip](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/BTB-L1.zip)** Berean Transliterated Bible - Level 1
    - **[BTB-L2.zip](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/BTB-L2.zip)** Berean Transliterated Bible - Level 2
    - **[BTB-L3.zip](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/BTB-L3.zip)** Berean Transliterated Bible - Level 3
-   - **[BRB.zip](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/BRB.zip)** - Berean Reverse Interlinear Bible + RMAC (morphology) dictionary
+   - **[BRI.zip](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/BRI.zip)** - Berean Reverse Interlinear Bible + RMAC (morphology) dictionary
 
 2. Save the file to your device's **Downloads** folder.
 
 ### Step 3 — Install the Module 
 
 1. Open a file manager app on your device.
-2. Navigate to your **Downloads** folder and extract the `BTB-L1.zip`, `BTB-L2.zip`, `BTB-L3.zip`, `BRB.zip` file.
-3. You should see a file named `BTB-L1.bbli`, `BTB-L2.bbli`, `BTB-L3.bbli`, or `BRB.bbli` (and `rmac.dcti` RMAC dictionary)
+2. Navigate to your **Downloads** folder and extract the `BTB-L1.zip`, `BTB-L2.zip`, `BTB-L3.zip`, `BRI.zip` file.
+3. You should see a file named `BTB-L1.bbli`, `BTB-L2.bbli`, `BTB-L3.bbli`, or `BRI.bbli` (and `rmac.dcti` RMAC dictionary)
 4. Open e-Sword and tap General > Import. Navigate to your Downloads folder, select the unzipped file and click `Open` to import the module. When selecting files to import, you can long press to select and install multiple modules at a time.
 
 ---
 
 ## MyBible (MP)
 
-The reverse interlinear, `BRB+`, is the only Bible we have for MyBible (there is also a [reading plan](#weekly-torah-portions---bible-in-a-hebrew-year)). It shows the transliteration under the English, but not the original script.
+The reverse interlinear, `BRI+`, is the only Bible we have for MyBible (there is also a [reading plan](#weekly-torah-portions---bible-in-a-hebrew-year)). It shows the transliteration under the English, but not the original script.
 
 ### Step 1 — Download the Module
 
-- **[BRB.mybible.zip](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/BRB.mybible.zip)** Berean Reverse Interlinear Bible (`BRB+`)
+- **[BRI.mybible.zip](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/BRI.mybible.zip)** Berean Reverse Interlinear Bible (`BRI+`)
 
 ### Step 2 — Install the Module
 
-1. Extract the zip. It holds two files: `BRB+.SQLite3` (the Bible) and `BRB+.commentaries.SQLite3` (its footnotes).
+1. Extract the zip. It holds two files: `BRI+.SQLite3` (the Bible) and `BRI+.commentaries.SQLite3` (its footnotes).
 2. Import both into MyBible. Don't rename them: MyBible takes the module's name from the file name, and matches the footnotes to the Bible by it.
 3. Install a Strong's lexicon if you don't have one. The grammar explanations come with the module.
 

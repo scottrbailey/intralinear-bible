@@ -11,7 +11,7 @@ Organized by what you're actually editing at once, not by platform:
   intralinear.py          -- BTB-L1/L2/L3: e-Sword and MySword formatters +
                              CSS, side by side (edited together to keep them
                              matched).
-  reverse_interlinear.py  -- BRB+: e-Sword and MySword formatters + CSS,
+  reverse_interlinear.py  -- BRI+: e-Sword and MySword formatters + CSS,
                              same reasoning; plus MyBible's (no CSS).
   forward_interlinear.py  -- ROUGH DRAFT, layout/CSS not settled yet (see
                              its module docstring) -- e-Sword, MySword

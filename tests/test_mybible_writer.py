@@ -153,11 +153,11 @@ class TestModule:
 
     def test_files_keep_the_plus_mybible_names_modules_by(self, tmp_path: Path) -> None:
         writer = build(tmp_path, VERSES)
-        assert [p.name for p in writer.output_files] == ['BRB+.SQLite3', 'BRB+.commentaries.SQLite3']
+        assert [p.name for p in writer.output_files] == ['BRI+.SQLite3', 'BRI+.commentaries.SQLite3']
         [archive] = zip_outputs([writer])
-        assert archive.name == 'BRB.mybible.zip'
+        assert archive.name == 'BRI.mybible.zip'
         with zipfile.ZipFile(archive) as zf:
-            assert zf.namelist() == ['BRB+.SQLite3', 'BRB+.commentaries.SQLite3']
+            assert zf.namelist() == ['BRI+.SQLite3', 'BRI+.commentaries.SQLite3']
 
     def test_books_and_verses(self, tmp_path: Path) -> None:
         path = build(tmp_path, VERSES).output_path

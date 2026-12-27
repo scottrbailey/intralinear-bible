@@ -58,7 +58,7 @@ class TestLemmaWarning:
 
     def test_non_lemma_tier_never_warns(self, tmp_path: Path) -> None:
         config = {"composer": "table", "table_db": _db(tmp_path / "a.db", None)}
-        assert lemma_warning(config, [_writer("BRB+")]) is None
+        assert lemma_warning(config, [_writer("BRI+")]) is None
 
     @pytest.mark.parametrize("tier", ["BTB-L1", "BTB-L2"])
     def test_warns_without_table(self, tmp_path: Path, tier: str) -> None:

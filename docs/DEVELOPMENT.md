@@ -15,12 +15,12 @@ transliteration linked to Strong's concordance.
 | e-Sword  | Intralinear, level 1     | `BTB-L1`     | `BTB-L1.bbli`           |
 | e-Sword  | Intralinear, level 2     | `BTB-L2`     | `BTB-L2.bbli`           |
 | e-Sword  | Intralinear, level 3     | `BTB-L3`     | `BTB-L3.bbli`           |
-| e-Sword  | Reverse interlinear      | `BRB+`       | `BRB.bbli`              |
+| e-Sword  | Reverse interlinear      | `BRI+`       | `BRI.bbli`              |
 | MySword  | Intralinear, level 1     | `BTB-L1`     | `BTB-L1.bbl.mybible`    |
 | MySword  | Intralinear, level 2     | `BTB-L2`     | `BTB-L2.bbl.mybible`    |
 | MySword  | Intralinear, level 3     | `BTB-L3`     | `BTB-L3.bbl.mybible`    |
-| MySword  | Reverse interlinear      | `BRB+`       | `BRB.bbl.mybible`       |
-| MyBible  | Reverse interlinear      | `BRB+`       | `BRB+.SQLite3`, `BRB+.commentaries.SQLite3` |
+| MySword  | Reverse interlinear      | `BRI+`       | `BRI.bbl.mybible`       |
+| MyBible  | Reverse interlinear      | `BRI+`       | `BRI+.SQLite3`, `BRI+.commentaries.SQLite3` |
 | MyBible  | Forward interlinear, OT  | `BFI-OT+`    | `BFI-OT+.SQLite3`, `BFI-OT+.commentaries.SQLite3` |
 | OSIS XML | Intralinear              | `BSBi`       | `BSBi.osis.xml`         |
 
@@ -133,7 +133,7 @@ python main.py --format mysword             # MySword BTB-L1/L2/L3
 python main.py --format mysword --mode L2   # MySword BTB-L2 only
 python main.py --format all                 # every output target in one pass
 python main.py --format esword --mode rev   # e-Sword reverse interlinear
-python main.py --format mybible             # MyBible BRB+
+python main.py --format mybible             # MyBible BRI+
 python main.py --format mybible --mode interlinear   # MyBible BFI-OT+ (not in --format all)
 python main.py my_config.yaml --format osis
 python main.py --composer alignment         # force the live join even if table_db exists
@@ -190,7 +190,7 @@ output:
 
 # Per-mode differences from the transliteration/output blocks above
 modes:
-  reverse:
+  interlinear:
     transliteration:
       hebrew: null         # BSB's own academic transliteration
       greek:  null
@@ -212,7 +212,7 @@ chapters: null
 `transliteration` and `output` are shared by every module. Under `modes`, list
 only what a mode does differently; any setting from those two blocks works,
 except `output.dir`. The modes are `intralinear` (BTB-L1/L2/L3 and OSIS),
-`reverse` (BRB+) and `interlinear` (BSFI, BFI-OT+). Each applies to every app, and the
+`reverse` (BRI+) and `interlinear` (BFI+, BFI-OT+). Each applies to every app, and the
 BTB levels can't be set separately, so they can't get out of sync.
 
 `--format all` builds each module with its own mode's settings. The settings
@@ -263,7 +263,7 @@ intralinear-bible/
 │   ├── intralinear.py          # BTB-L1/L2/L3: ESwordLemmaFormatter, ESwordLemmaDetailFormatter,
 │   │                            #   ESwordScriptFormatter, MySwordLemmaFormatter,
 │   │                            #   MySwordLemmaDetailFormatter, MySwordScriptFormatter
-│   ├── reverse_interlinear.py  # BRB+: ESwordReverseInterlinearFormatter,
+│   ├── reverse_interlinear.py  # BRI+: ESwordReverseInterlinearFormatter,
 │   │                            #   MySwordReverseInterlinearFormatter,
 │   │                            #   MyBibleReverseInterlinearFormatter
 │   └── __init__.py             # re-exports the package's public API
@@ -279,8 +279,8 @@ intralinear-bible/
 ├── utils/
 │   ├── import_bsb_table.py   # one-time: bsb_tables.tsv -> data/bsb_tables.db
 │   ├── build_rmac_module.py  # data/rmac.json + hebrew_morph.py -> rmac.dcti (e-Sword)
-│   │                          #   and BRB.dct.mybible (MySword);
-│   │                          #   release it together with the BRB+ built from the same code
+│   │                          #   and BRI.dct.mybible (MySword);
+│   │                          #   release it together with the BRI+ built from the same code
 │   ├── import_lemma_table.py # one-time: HebrewStrong.xml/strongsgreek.xml (+ bsb_tables.db
 │   │                          #   fallback for coverage holes) -> strongs_lemma table, for
 │   │                          #   BTB-L1/L2's lemma transliteration
@@ -310,7 +310,7 @@ intralinear-bible/
     ├── parshat.json            # MJAA Hebrew-calendar reading plan, 5786 (heb_devotional/ input)
     ├── parshat-<year>.json     # one per later Hebrew year (utils/import_mjaa_plan.py)
     ├── parashah_translations.json  # English translation of each parashah name
-    ├── module_info/            # each module's "about" page (BTB.html, BRB.html, BRB_MyBible.html): plain HTML,
+    ├── module_info/            # each module's "about" page (BTB.html, BRI.html, BRI_MyBible.html): plain HTML,
     │                           #   {{placeholders}} filled by VerseFormatter.module_info()
     └── translit_reviewed.yaml  # audit patterns already reviewed (see Checking transliteration)
 ```

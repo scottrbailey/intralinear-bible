@@ -6,7 +6,7 @@ Usage:
 
     --format    esword     e-Sword LT (.bbli)          [default]
                 mysword    MySword (.bbl.mybible)
-                mybible    MyBible MP (.SQLite3): BRB+, or the forward
+                mybible    MyBible MP (.SQLite3): BRI+, or the forward
                            interlinear BFI-OT+ with --mode interlinear;
                            other modes are ignored
                 osis       OSIS XML
@@ -38,7 +38,7 @@ Usage:
                 archive: the file name minus its last extension, plus .zip
                 (output/BTB-L1.zip for e-Sword's BTB-L1.bbli,
                 output/BTB-L1.bbl.zip for MySword's BTB-L1.bbl.mybible;
-                MyBible's two files go together in BRB.mybible.zip),
+                MyBible's two files go together in BRI.mybible.zip),
                 alongside the originals.
 
     --test      Quick-render mode: restrict to Genesis chapter 1 (known
@@ -306,7 +306,7 @@ def lemma_warning(config: dict, writers: list) -> str | None:
 # ----------------------------------------------------------------- zip
 
 def writer_abbreviation(writer) -> str:
-    """A writer's module abbreviation (BTB-L1, BRB+, ...) -- MySword/e-Sword
+    """A writer's module abbreviation (BTB-L1, BRI+, ...) -- MySword/e-Sword
     writers carry it on their profile (formatter instance); OSISWriter has
     no profile and carries it directly on itself."""
     return getattr(writer, 'profile', writer).abbreviation
