@@ -683,10 +683,10 @@ class TestGreekSyllabification:
         ('διαφέρετε',    'diꞏaꞏphéꞏreꞏte',  'diapherete — φ between vowels, not split'),
         ('καταφρονήσει', 'kaꞏtaꞏphroꞏnéꞏsei','kataphronEsei — φρ onset cluster intact'),
         ('ἀμφίβληστρον', 'amꞏphíꞏbleꞏstron', 'amphiblestron — μφ: φ onset, μ coda'),
-        # Iota subscript: bt renders as explicit i, must not create phantom syllable
-        ('ᾠκοδόμησεν',   'oiꞏkoꞏdóꞏmeꞏsen', 'oikodomesen — ᾠ subscript iota counted'),
-        ('χρῄζετε',      'chreíꞏzeꞏte',     'chreizete — ῄ subscript iota counted'),
-        ('ὥρᾳ',          'hóꞏrai',          'horai — ᾳ subscript iota counted'),
+        # Iota subscript: silent, so not written. Regression: bt spells it as an 'i'
+        ('ᾠκοδόμησεν',   'oꞏkoꞏdóꞏmeꞏsen', 'okodomesen — ᾠ'),
+        ('χρῄζετε',      'chréꞏzeꞏte',      'chrezete — ῄ'),
+        ('ὥρᾳ',          'hóꞏra',           'hora — ᾳ'),
     ]
 
     @pytest.mark.parametrize("greek,expected,label", CASES)
@@ -695,6 +695,14 @@ class TestGreekSyllabification:
         assert result == expected, (
             f"{label}: got {result!r}, expected {expected!r}"
         )
+
+    @pytest.mark.parametrize("greek,provided,expected", [
+        ("Τρῳάδα", "Trōada", "Trō·á·da"),   # regression: Trōa·dá
+        ("ἐρήμῳ", "erēmō", "e·rḗ·mō"),
+    ])
+    def test_iota_subscript_with_provided(self, greek: str, provided: str, expected: str) -> None:
+        fn = translit.make_transliterator("brill_simple", None)
+        assert unicodedata.normalize("NFC", fn(greek, "G", provided=provided)) == expected
 
     def test_no_sep_monosyllable(self, gk):
         """Monosyllabic words should have no syllable separator."""
@@ -705,6 +713,28 @@ class TestGreekSyllabification:
         """Common nouns (is_proper=False) should start lowercase."""
         result = gk('λόγος', proper=False)
         assert result[0].islower(), f"Common noun not lowercased: {result!r}"
+
+
+class TestGreekNames:
+    """Greek names keep their capital. Regression: the table's Greek parsing
+    doesn't mark names, so every word was lowercased."""
+
+    @pytest.mark.parametrize("text,lemma,expected", [
+        ("Ἰησοῦς", "I·e·soús", "I·e·soús"),
+        ("Παῦλος", "Paú·los", "Paú·los"),
+        ("Ἀρχὴ", "ar·ché", "ar·ché"),      # starts a sentence
+        ("Θεὸς", "the·ós", "the·ós"),      # capital in the text only
+        ("κυρίᾳ", "Ky·rí·a", "ky·rí·a"),   # capital in the dictionary only
+        ("Παῦλος", "", "paú·los"),         # no dictionary form
+    ])
+    def test_capital(self, text: str, lemma: str, expected: str) -> None:
+        from table_composer import _to_source_word
+        row = {"bsb_sort": 1, "source_text": text, "strongs": "1", "language": "G",
+               "english": "", "parsing_short": "N-NMS", "parsing_full": "Noun - Nominative",
+               "morph": "N-NMS", "translit": ""}
+        word = _to_source_word(row, {"G1": lemma})
+        fn = translit.make_transliterator("brill_simple", "SIMPLE")
+        assert unicodedata.normalize("NFC", fn(word.text, "G", word.is_proper)) == expected
 
 
 class TestUnaccentedDefaultStress:

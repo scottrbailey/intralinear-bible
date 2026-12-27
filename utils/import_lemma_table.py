@@ -207,7 +207,8 @@ def build_lemma_table(hebrew_lexicon: Path, greek_lexicon: Path, db_path: Path,
             with sqlite3.connect(db_path) as text_conn:
                 from_text = text_stress_translits(text_conn, lemmas, transliterate)
         for strongs, headword in lemmas.items():
-            xlit = from_text.get(strongs) or transliterate(headword, lang)
+            xlit = from_text.get(strongs) or transliterate(
+                headword, lang, is_proper=lang == 'G' and headword[:1].isupper())
             rows.append((strongs, lang, headword, xlit))
         print(f"  {label}: {len(lemmas):,} entries from {lexicon_path.name}")
         if lang == 'H':

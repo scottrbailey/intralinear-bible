@@ -37,6 +37,11 @@
 - **MyBible modules describe themselves properly**: a short description in the
   list of modules, a history of changes, and the full page as the Bible's
   Introduction.
+- **Greek names keep their capital** (*I·e·soús*, *Paú·los*) in the BTB levels
+  and `BRI+`. Hebrew has no capital letters, so its names stay lowercase.
+- **The silent iota under a Greek vowel (ᾳ ῃ ῳ) is no longer spelled out**:
+  τῷ is *tó*, not *toí*; Ἡρῴδης *He·ró·des*, not *he·roí·des*. About 7,500
+  words. Both this and the capitals need `utils/import_lemma_table.py` re-run.
 - **The reverse interlinear uses the BTB's transliteration** instead of BSB's
   academic one: simpler to read aloud, with the stressed syllable marked.
 - **The forward interlinear draft BSFI is now `BFI+`**, to pair with `BRI+`.

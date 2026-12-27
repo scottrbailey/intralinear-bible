@@ -196,11 +196,20 @@ def _find_compound_strongs(conn: sqlite3.Connection, lemma_lookup: dict) -> set:
     return suppressed
 
 
+def _is_greek_name(source_text: str, language: str, lemma_translit: str) -> bool:
+    """True for a Greek word capitalized both in the text and in the
+    dictionary. The table's Greek parsing doesn't mark names, and the text
+    alone also capitalizes the first word of a sentence, and Θεός."""
+    first = next((ch for ch in source_text if ch.isalpha()), '')
+    return language == 'G' and first.isupper() and lemma_translit[:1].isupper()
+
+
 def _to_source_word(row: sqlite3.Row, lemma_lookup: dict) -> SourceWord:
     parsing_full = row['parsing_full'] or ''
-    is_proper    = 'proper' in parsing_full.lower()
     source_text  = row['source_text'].replace(_PASEQ, '')
     strongs      = _prefixed_strongs(row['strongs'], row['language'])
+    is_proper    = ('proper' in parsing_full.lower()
+                    or _is_greek_name(source_text, row['language'], lemma_lookup.get(strongs, '')))
     token = SourceToken(
         id=str(row['bsb_sort']),
         text=source_text,

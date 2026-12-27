@@ -2,6 +2,7 @@
 
 import sqlite3
 import sys
+import unicodedata
 from pathlib import Path
 
 import pytest
@@ -87,3 +88,17 @@ class TestBuildUsesTextStress:
         got = dict(sqlite3.connect(db).execute(
             "SELECT strongs, transliteration FROM strongs_lemma"))
         assert got == {'428': 'él·leh', '1697': 'da·vár'}
+
+    def test_greek_names_keep_their_capital(self, tmp_path: Path, tl) -> None:
+        """Regression: every Greek headword was lowercased."""
+        greek = tmp_path / 'greek.xml'
+        greek.write_text(
+            '<strongsdictionary><entries>'
+            '<entry strongs="03972"><greek unicode="Παῦλος"/></entry>'
+            '<entry strongs="00086"><greek unicode="ᾅδης"/></entry>'
+            '</entries></strongsdictionary>', encoding='utf-8')
+        db = tmp_path / 'bsb.db'
+        ilt.build_lemma_table(tmp_path / 'missing.xml', greek, db, transliterate=tl)
+        got = {strongs: unicodedata.normalize('NFC', xlit) for strongs, xlit in
+               sqlite3.connect(db).execute("SELECT strongs, transliteration FROM strongs_lemma")}
+        assert got == {'3972': 'Paú·los', '86': 'há·des'}

@@ -1462,8 +1462,8 @@ _GK_VOWELS = set('αεηιουω')
 _GK_DIPHTHONGS = {('α', 'ι'), ('α', 'υ'), ('ε', 'ι'), ('ε', 'υ'),
                   ('ο', 'ι'), ('ο', 'υ'), ('υ', 'ι')}
 
-# Combining iota subscript (ypogegrammeni) — bt renders it as an explicit 'i'
-_YPOGEGRAMMENI = 'ͅ'
+# Combining iota subscript (ypogegrammeni)
+_YPOGEGRAMMENI = '\u0345'
 
 # Unicode accent combining characters (after NFD decomposition)
 _GK_ACCENT_COMBINING = {
@@ -1485,6 +1485,13 @@ _GK_INITIAL_CLUSTERS = frozenset({
     'σβ','σδ','σκ','σμ','σπ','στ','σφ','σχ',
     'σκλ','σκρ','σπλ','σπρ','στρ','σφρ','σχρ',
 })
+
+
+def drop_iota_subscript(greek: str) -> str:
+    """The text without its iota subscripts (ᾳ -> α). They are silent, but bt
+    spells them out as an 'i': τῷ came out as toí, Ἡρῴδης as he·roí·des."""
+    return unicodedata.normalize(
+        'NFC', unicodedata.normalize('NFD', greek).replace(_YPOGEGRAMMENI, ''))
 
 
 def _gk_onset_length(cons_bases: list[str]) -> int:
@@ -1512,12 +1519,10 @@ def _greek_nuclei(greek: str) -> list[tuple[int, bool, bool, int]]:
     """Return (char_index, has_accent, consumes_2_xlit_vowels, gk_char_count)
     for each syllable nucleus.
 
-    consumes_2_xlit_vowels is True for:
-      - Explicit diphthongs (αι, ει, ου, etc.) — 2 Greek chars, 2 xlit vowels
-      - Iota subscript vowels (ᾳ, ῃ, ῳ) — 1 Greek char, bt renders 2 xlit vowels
+    consumes_2_xlit_vowels is True for diphthongs (αι, ει, ου, etc.).
 
     gk_char_count is how many Greek source characters the nucleus occupies
-    (2 for explicit diphthongs, 1 for everything else).
+    (2 for diphthongs, 1 for everything else).
     """
     chars = list(greek)
     nuclei: list[tuple[int, bool, bool, int]] = []
@@ -1525,12 +1530,6 @@ def _greek_nuclei(greek: str) -> list[tuple[int, bool, bool, int]]:
     while i < len(chars):
         base, accented = _greek_base(chars[i])
         if base in _GK_VOWELS:
-            # Iota subscript: one Greek char, bt produces 2 xlit vowels
-            nfd = unicodedata.normalize('NFD', chars[i])
-            if _YPOGEGRAMMENI in nfd:
-                nuclei.append((i, accented, True, 1))
-                i += 1
-                continue
             # Explicit diphthong: two Greek chars, two xlit vowels
             if i + 1 < len(chars):
                 next_base, next_acc = _greek_base(chars[i + 1])
@@ -1743,7 +1742,8 @@ def make_transliterator(hebrew_scheme: str | None = "brill_simple",
                       parsing: str = '') -> str:
         if lang == 'G':
             if _greek_t is None:
-                return _add_greek_markers(text, provided or text)
+                return _add_greek_markers(drop_iota_subscript(text), provided or text)
+            text = drop_iota_subscript(text)
             result = _greek_t.transliterate(text)
             if not is_proper:
                 result = lowercase_translit(result)
