@@ -93,8 +93,7 @@ _CUSTOM_CSS = (
     ".minor-holiday {background-color:#FFE5B4; padding:4px;} "
     ".fast-day {background-color:#C8A27A; padding:4px;} "
     ".key {border-collapse:collapse;} "
-    ".key td {border:1px solid #ccc; padding:4px 8px;} "
-    ".key td:first-child {width:2em;}"
+    ".key th, .key td {border:1px solid #ccc; padding:4px 8px; text-align:left;}"
 )
 
 
@@ -341,7 +340,8 @@ def render_index_page(month_ids):
     for mid in month_ids:
         parts.append(f'<li><a class="dict" href="#j {mid}">{mid}</a></li>')
     parts.append('</ol>')
-    parts.append('<h3>Calendar colors</h3><table class="key">')
+    # MySword styles a table's first row as a header, so it has to be one.
+    parts.append('<h3>Calendar colors</h3><table class="key"><tr><th>Color</th><th>Meaning</th></tr>')
     parts += [f'<tr><td class="{cls}">&nbsp;</td><td>{text}</td></tr>' for cls, text in _COLOR_KEY]
     parts.append('</table>')
     return "".join(parts)
