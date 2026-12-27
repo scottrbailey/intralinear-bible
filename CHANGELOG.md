@@ -15,6 +15,12 @@
   transliteration and the BTB levels ours, in one run. Misspelled settings
   stop the build, and the settings in effect are printed.
 
+- **Previous/next arrows in the popup of MySword's `BRB+`**, to step through a
+  verse by word or by morphology tag. MySword only shows them if the word is
+  plain text right before its tags, so the transliteration lost its `<rt>`.
+- **Bigger Strong's links in MySword's `BRB+`**: tapping the Hebrew, Greek or
+  transliteration opens the word's Strong's entry, not just the small number.
+
 ### Changed
 - **BSRB is now `BRB+`, the Berean Reverse Interlinear Bible.** It installs
   beside the old module, which readers should delete. File names leave out
