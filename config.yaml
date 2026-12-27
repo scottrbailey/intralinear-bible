@@ -30,6 +30,7 @@ sources:
     target:    "Alignments/data/eng/targets/BSB/nt_BSB.tsv"
 
 # ── Transliteration ──────────────────────────────────────────
+# Shared by every mode; see "modes" below for the exceptions.
 # Set either to null to skip our own scheme-based transliteration and use
 # the source's own provided transliteration instead (bsb_tables.tsv's
 # Translit column -- table composer only; falls back to the raw source
@@ -60,6 +61,20 @@ output:
   notes:      1          # translator notes
   xref:       1          # cross ref 0: none, 1: beginning of verse, 2: end of verse
   red_letter: 1          # words of Christ in red
+
+# ── Per-mode differences ─────────────────────────────────────
+# Only what a mode does differently from the transliteration/output blocks
+# above (anything in them but output.dir). Modes:
+#   intralinear  BTB-L1/L2/L3 and OSIS -- the levels can't be set one by one
+#   reverse      BRB+
+#   interlinear  BSFI, the forward interlinear draft
+# A name that doesn't exist stops the build.
+modes:
+  reverse:
+    transliteration:
+      hebrew: null         # BSB's own academic transliteration
+      greek:  null
+      syllable_sep: "·"    # for the Greek: BSB's Hebrew has its own dots
 
 # ── Book filter ──────────────────────────────────────────────
 # null for full Bible, or a list of OSIS book IDs e.g. [Gen, Exod, Matt]

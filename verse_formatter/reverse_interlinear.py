@@ -1,10 +1,10 @@
 """
 verse_formatter/reverse_interlinear.py
 
-BSRB (reverse interlinear) formatters for both e-Sword and MySword, kept
+BRB+ (reverse interlinear) formatters for both e-Sword and MySword, kept
 side by side deliberately: this mode is a config-driven layout (English on
 top, source words stacked below in <ilb>/<lg>/<lm> rows) edited in lockstep
-across both platforms, so this is the one file to open when tuning BSRB
+across both platforms, so this is the one file to open when tuning BRB+
 layout or styling.
 """
 
@@ -82,9 +82,9 @@ sb > *, mb > * {vertical-align:normal; font-size:.7em; padding:0; line-height:.8
 """
 
 class ESwordReverseInterlinearFormatter(_ESwordXrefMixin, VerseFormatter):
-    abbreviation   = "BSRB"
+    abbreviation   = "BRB+"
     module_name    = "Berean Reverse Interlinear Bible"
-    info_file      = "BSRB.html"
+    info_file      = "BRB.html"
     file_extension = ".bbli"
     css            = _ESWORD_INTERLINEAR_CSS
     bracket_replacement = ('<i>', '</i>')
@@ -186,9 +186,9 @@ ilb mg, ilbc mg {display:inline-flex; flex-direction:row; flex-wrap:wrap; gap:3p
 _MYSWORD_INTERLINEAR_RULES = ""  # GBF tags handled natively by MySword
 
 class MySwordReverseInterlinearFormatter(_MySwordXrefMixin, VerseFormatter):
-    abbreviation   = "BSRB"
+    abbreviation   = "BRB+"
     module_name    = "Berean Reverse Interlinear Bible"
-    info_file      = "BSRB.html"
+    info_file      = "BRB.html"
     file_extension = ".bbl.mybible"
     css            = _MYSWORD_INTERLINEAR_CSS
     verse_rules    = _MYSWORD_INTERLINEAR_RULES

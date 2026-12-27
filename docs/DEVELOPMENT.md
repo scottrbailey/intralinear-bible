@@ -15,11 +15,11 @@ transliteration linked to Strong's concordance.
 | e-Sword  | Intralinear, level 1     | `BTB-L1`     | `BTB-L1.bbli`           |
 | e-Sword  | Intralinear, level 2     | `BTB-L2`     | `BTB-L2.bbli`           |
 | e-Sword  | Intralinear, level 3     | `BTB-L3`     | `BTB-L3.bbli`           |
-| e-Sword  | Reverse interlinear      | `BSRB`       | `BSRB.bbli`             |
+| e-Sword  | Reverse interlinear      | `BRB+`       | `BRB.bbli`              |
 | MySword  | Intralinear, level 1     | `BTB-L1`     | `BTB-L1.bbl.mybible`    |
 | MySword  | Intralinear, level 2     | `BTB-L2`     | `BTB-L2.bbl.mybible`    |
 | MySword  | Intralinear, level 3     | `BTB-L3`     | `BTB-L3.bbl.mybible`    |
-| MySword  | Reverse interlinear      | `BSRB`       | `BSRB.bbl.mybible`      |
+| MySword  | Reverse interlinear      | `BRB+`       | `BRB.bbl.mybible`       |
 | OSIS XML | Intralinear              | `BSBi`       | `BSBi.osis.xml`         |
 
 ### The BTB-L1/L2/L3 tiers
@@ -184,6 +184,14 @@ output:
   xref:       0    # cross-references: 0 = none, 1 = start of verse, 2 = end of verse
   red_letter: 0    # words of Christ in red (table composer only); off by default
 
+# Per-mode differences from the transliteration/output blocks above
+modes:
+  reverse:
+    transliteration:
+      hebrew: null         # BSB's own academic transliteration
+      greek:  null
+      syllable_sep: "·"
+
 # Book filter: null = full Bible, or a list of OSIS book IDs
 books: null     # e.g. [Gen, Exod, Matt, John]
 # Optional: cap each book to chapters 1 through N, e.g. {Gen: 1, Matt: 5}
@@ -195,6 +203,19 @@ books: null     # e.g. [Gen, Exod, Matt, John]
 chapters: null
 ```
 
+### Per-mode settings
+
+`transliteration` and `output` are shared by every module. Under `modes`, list
+only what a mode does differently; any setting from those two blocks works,
+except `output.dir`. The modes are `intralinear` (BTB-L1/L2/L3 and OSIS),
+`reverse` (BRB+) and `interlinear` (BSFI). Each applies to every app, and the
+BTB levels can't be set separately, so they can't get out of sync.
+
+`--format all` builds each module with its own mode's settings. The settings
+in effect are printed when a build starts, and a mode or setting name that
+doesn't exist stops it. `utils/import_lemma_table.py` uses the `intralinear`
+settings, so re-run it after changing that transliteration.
+
 ---
 
 ## Project Structure
@@ -204,6 +225,7 @@ intralinear-bible/
 ├── main.py              # entry point: CLI, config, composer auto-detect, writer factory
 ├── composer.py          # Composer ABC + AlignmentComposer — live source/alignment/target join
 ├── table_composer.py    # TableComposer — reads data/bsb_tables.db instead of joining live
+├── mode_settings.py     # per-mode settings: config.yaml's shared blocks + its "modes" block
 ├── models.py            # data classes: SourceToken, SourceWord, AlignedToken, …
 ├── verse_formatter/     # VerseFormatter ABC + one concrete class per output target × style,
 │                        # organized by mode rather than platform — see Architecture below
@@ -213,7 +235,7 @@ intralinear-bible/
 │   ├── intralinear.py          # BTB-L1/L2/L3: ESwordLemmaFormatter, ESwordLemmaDetailFormatter,
 │   │                            #   ESwordScriptFormatter, MySwordLemmaFormatter,
 │   │                            #   MySwordLemmaDetailFormatter, MySwordScriptFormatter
-│   ├── reverse_interlinear.py  # BSRB: ESwordReverseInterlinearFormatter,
+│   ├── reverse_interlinear.py  # BRB+: ESwordReverseInterlinearFormatter,
 │   │                            #   MySwordReverseInterlinearFormatter
 │   └── __init__.py             # re-exports the package's public API
 ├── bible_writer.py      # BibleWriter ABC (open / add_verse / write)
@@ -226,8 +248,9 @@ intralinear-bible/
 ├── config.yaml          # default pipeline configuration
 ├── utils/
 │   ├── import_bsb_table.py   # one-time: bsb_tables.tsv -> data/bsb_tables.db
-│   ├── build_rmac_module.py  # data/rmac.json + hebrew_morph.py -> RMAC dictionary modules;
-│   │                          #   release it together with the BSRB built from the same code
+│   ├── build_rmac_module.py  # data/rmac.json + hebrew_morph.py -> rmac.dcti (e-Sword)
+│   │                          #   and BRB.dct.mybible (MySword);
+│   │                          #   release it together with the BRB+ built from the same code
 │   ├── import_lemma_table.py # one-time: HebrewStrong.xml/strongsgreek.xml (+ bsb_tables.db
 │   │                          #   fallback for coverage holes) -> strongs_lemma table, for
 │   │                          #   BTB-L1/L2's lemma transliteration
@@ -256,7 +279,7 @@ intralinear-bible/
     ├── parshat.json            # MJAA Hebrew-calendar reading plan, 5786 (heb_devotional/ input)
     ├── parshat-<year>.json     # one per later Hebrew year (utils/import_mjaa_plan.py)
     ├── parashah_translations.json  # English translation of each parashah name
-    ├── module_info/            # each module's "about" page (BTB.html, BSRB.html): plain HTML,
+    ├── module_info/            # each module's "about" page (BTB.html, BRB.html): plain HTML,
     │                           #   {{placeholders}} filled by VerseFormatter.module_info()
     └── translit_reviewed.yaml  # audit patterns already reviewed (see Checking transliteration)
 ```

@@ -54,8 +54,8 @@ class SQLiteBibleWriter(BibleWriter):
     # ------------------------------------------------------------------ public
 
     def open(self, output_dir: Path) -> None:
-        """Create the SQLite database at output_dir / (abbreviation + extension)."""
-        self.output_path = output_dir / (self.profile.abbreviation + self.profile.file_extension)
+        """Create the SQLite database at output_dir / (file stem + extension)."""
+        self.output_path = output_dir / (self.profile.file_stem() + self.profile.file_extension)
         self.output_path.parent.mkdir(parents=True, exist_ok=True)
         if self.output_path.exists():
             self.output_path.unlink()
@@ -170,7 +170,7 @@ class SQLiteBibleWriter(BibleWriter):
         if not self._preview_verses:
             return None
         sample_path = (self.output_path.parent /
-                        f"sample_{self._format_name}_{self.profile.abbreviation}.html")
+                        f"sample_{self._format_name}_{self.profile.file_stem()}.html")
         parts = [
             "<!doctype html>", "<html>", "<head>",
             f"<style>{self.profile.css}</style>", "</head>", "<body>",

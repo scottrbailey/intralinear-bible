@@ -57,7 +57,8 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from translit import CANTILLATION, POSITIONAL_ACCENTS, make_transliterator   # noqa: E402
+from mode_settings import INTRALINEAR, resolve_modes   # noqa: E402
+from translit import CANTILLATION, POSITIONAL_ACCENTS   # noqa: E402
 
 DEFAULT_HEBREW_LEXICON = ROOT / "data" / "HebrewStrong.xml"
 DEFAULT_GREEK_LEXICON  = ROOT / "data" / "strongsgreek.xml"
@@ -66,18 +67,11 @@ CONFIG_PATH            = ROOT / "config.yaml"
 
 
 def _load_transliterate_config():
-    """Mirror main.py's own transliterator setup so the lemma line matches
-    whatever scheme the live pipeline is actually using -- see config.yaml's
-    transliteration block."""
+    """The intralinear mode's transliterator (config.yaml), so the lemma line
+    in BTB-L1/L2 matches the scheme those modules are built with."""
     with open(CONFIG_PATH, encoding='utf-8') as f:
         cfg = yaml.safe_load(f)
-    xlit_cfg = cfg.get('transliteration', {})
-    return make_transliterator(
-        hebrew_scheme=xlit_cfg.get('hebrew', 'brill_simple'),
-        greek_scheme=xlit_cfg.get('greek', 'SIMPLE'),
-        syllable_sep=xlit_cfg.get('syllable_sep'),
-        stress_marker=xlit_cfg.get('stress_marker'),
-    )
+    return resolve_modes(cfg)[INTRALINEAR].transliterator()
 
 
 _HEBREW_ID_RE = re.compile(r'^[HA](\d+)$')

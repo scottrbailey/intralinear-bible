@@ -2,7 +2,20 @@
 
 ## [Unreleased]
 
+### Added
+- **Per-mode settings** (`modes` in `config.yaml`, `mode_settings.py`). The
+  `transliteration` and `output` blocks are shared; a mode lists only what it
+  does differently, so `--format all` now gives BRB+ BSB's own academic
+  transliteration and the BTB levels ours, in one run. Misspelled settings
+  stop the build, and the settings in effect are printed.
+
 ### Changed
+- **BSRB is now `BRB+`, the Berean Reverse Interlinear Bible.** It installs
+  beside the old module, which readers should delete. File names leave out
+  the `+` (`BRB.bbli`, `BRB.bbl.mybible`).
+- **MySword gets its own morphology dictionary**, `BRB.dct.mybible`
+  (abbreviation `BRB+`), so it no longer replaces an RMAC the reader already
+  has. e-Sword only looks in RMAC, so `rmac.dcti` keeps its name.
 - **Hebrew morphology tags are now short dictionary keys** (`hebrew_morph.py`).
   A Hebrew verb used to be tagged with its nearest Greek code, which lost the
   stem, conjugation and gender; it is now `V-` + stem + conjugation +
@@ -12,7 +25,7 @@
   `INTERJECTION` → `INJ`, `ADV-NEGPRT` → `NEG`, `N-PROPER-MS` → `NP-MS`,
   `NUMBER-MS` → `NU-MS`.
 - **RMAC dictionary 1.4**: 919 new entries (864 of them verbs). The old codes
-  stay, so existing modules keep working with it, but a BSRB built from this
+  stay, so existing modules keep working with it, but a BRB+ built from this
   version needs it. Re-run `utils/import_bsb_table.py`, then rebuild both.
 
 ### Fixed

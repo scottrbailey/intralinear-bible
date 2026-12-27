@@ -261,7 +261,8 @@ class VerseFormatter(ABC):
     """Defines everything about one build target: metadata, CSS, and verse rendering.
 
     Class-level constants (override in each subclass):
-      abbreviation   — module abbreviation used as file stem and work_id (e.g. "BSBi")
+      abbreviation   — module abbreviation and work_id (e.g. "BTB-L1"); see
+                     file_stem() for the file name
       module_name    — human-readable title
       file_extension — output file extension (e.g. ".bbli", ".bbl.mybible")
       description    — freeform text for the Details table, used when the
@@ -315,6 +316,12 @@ class VerseFormatter(ABC):
 
     def __init__(self, transliterate: Callable = None):
         self.transliterate = transliterate or make_transliterator()
+
+    @classmethod
+    def file_stem(cls) -> str:
+        """The module's file name without its extension: the abbreviation
+        minus any "+", which doesn't survive every download link."""
+        return cls.abbreviation.replace('+', '')
 
     def module_info(self, version: str) -> str:
         """The module's "about" page for the Details table: info_file from

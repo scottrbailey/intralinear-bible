@@ -20,6 +20,7 @@ Usage:
                 reverse       reverse interlinear: English-primary columns,
                               source words below
                 Ignored when --format=all (fixed target-to-source set).
+                Each mode can have its own settings in config.yaml's "modes".
 
     --composer  alignment  live join across macula-hebrew/macula-greek/
                            Alignments
@@ -61,7 +62,7 @@ from pathlib import Path
 
 import yaml
 
-from translit import make_transliterator
+from mode_settings import INTERLINEAR, INTRALINEAR, REVERSE, ModeSettings, resolve_modes
 from models import MappingDirection
 from composer import AlignmentComposer
 from table_composer import TableComposer, has_lemma_table
@@ -88,6 +89,7 @@ def load_config(path: str = "config.yaml", composer_override: str = None) -> dic
     with open(path, encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
 
+    cfg["mode_settings"] = resolve_modes(cfg)
     translation = cfg["translation"]
     cfg["table_db"] = Path(cfg.get("table_db", "data/bsb_tables.db"))
 
@@ -180,27 +182,42 @@ def parse_args():
 
 # ----------------------------------------------------------------- writer factory
 
+def writer_modes(output_format: str, render_mode: str) -> list[str]:
+    """The modes (mode_settings.MODES) a run builds modules for."""
+    if output_format == 'all':
+        return [INTRALINEAR, REVERSE]
+    if output_format == 'osis' or render_mode in ('L1', 'L2', 'L3'):
+        return [INTRALINEAR]
+    return [render_mode]
+
+
 def build_writers(output_format: str, render_mode: str,
-                  transliterate, output_dir: Path, common_kw: dict) -> list:
-    """Return a list of configured writers for the requested format/mode."""
+                  settings: dict[str, ModeSettings], version: str) -> list:
+    """Return a list of configured writers for the requested format/mode,
+    each using its own mode's settings."""
 
-    def esword(profile_cls):
-        return ESwordWriter(profile_cls(transliterate), **common_kw)
+    def esword(profile_cls, mode: str = INTRALINEAR):
+        return ESwordWriter(profile_cls(settings[mode].transliterator()),
+                            version=version, **settings[mode].output)
 
-    def mysword(profile_cls, **extra):
-        return MySwordWriter(profile_cls(transliterate), **common_kw, **extra)
+    def mysword(profile_cls, mode: str = INTRALINEAR, **extra):
+        return MySwordWriter(profile_cls(settings[mode].transliterator()),
+                             version=version, **settings[mode].output, **extra)
+
+    def osis():
+        return OSISWriter(transliterate=settings[INTRALINEAR].transliterator())
 
     if output_format == 'all':
         return [
             esword(ESwordLemmaFormatter),
             esword(ESwordLemmaDetailFormatter),
             esword(ESwordScriptFormatter),
-            esword(ESwordReverseInterlinearFormatter),
+            esword(ESwordReverseInterlinearFormatter, REVERSE),
             mysword(MySwordLemmaFormatter),
             mysword(MySwordLemmaDetailFormatter),
             mysword(MySwordScriptFormatter),
-            mysword(MySwordReverseInterlinearFormatter),
-            OSISWriter(transliterate=transliterate),
+            mysword(MySwordReverseInterlinearFormatter, REVERSE),
+            osis(),
         ]
 
     if output_format == 'esword':
@@ -214,10 +231,9 @@ def build_writers(output_format: str, render_mode: str,
         elif render_mode == 'L3':
             return [esword(ESwordScriptFormatter)]
         elif render_mode == 'interlinear':
-            profile_cls = ESwordForwardInterlinearFormatter
+            return [esword(ESwordForwardInterlinearFormatter, INTERLINEAR)]
         else:  # reverse
-            profile_cls = ESwordReverseInterlinearFormatter
-        return [esword(profile_cls)]
+            return [esword(ESwordReverseInterlinearFormatter, REVERSE)]
 
     if output_format == 'mysword':
         if render_mode == 'intralinear':
@@ -234,12 +250,12 @@ def build_writers(output_format: str, render_mode: str,
             # (right-to-left) word order, unlike intralinear/reverse
             # interlinear where English stays the primary, left-to-right
             # reading order regardless of source language.
-            return [mysword(MySwordForwardInterlinearFormatter, rtl_ot=True)]
+            return [mysword(MySwordForwardInterlinearFormatter, INTERLINEAR, rtl_ot=True)]
         else:  # reverse
-            return [mysword(MySwordReverseInterlinearFormatter)]
+            return [mysword(MySwordReverseInterlinearFormatter, REVERSE)]
 
     # osis
-    return [OSISWriter(transliterate=transliterate)]
+    return [osis()]
 
 
 # ----------------------------------------------------------------- lemma check
@@ -271,7 +287,7 @@ def lemma_warning(config: dict, writers: list) -> str | None:
 # ----------------------------------------------------------------- zip
 
 def writer_abbreviation(writer) -> str:
-    """A writer's module abbreviation (BTB-L1, BSRB, ...) -- MySword/e-Sword
+    """A writer's module abbreviation (BTB-L1, BRB+, ...) -- MySword/e-Sword
     writers carry it on their profile (formatter instance); OSISWriter has
     no profile and carries it directly on itself."""
     return getattr(writer, 'profile', writer).abbreviation
@@ -309,28 +325,21 @@ def main():
     print(f"Translation: {config['translation']} v{config['version']}")
     print(f"Format: {args.output_format}  Mode: {args.render_mode}  Composer: {config['composer']}")
 
-    xlit_cfg     = config.get('transliteration', {})
-    transliterate = make_transliterator(
-        hebrew_scheme=xlit_cfg.get('hebrew', 'brill_simple'),
-        greek_scheme=xlit_cfg.get('greek', 'SIMPLE'),
-        syllable_sep=xlit_cfg.get('syllable_sep'),
-        stress_marker=xlit_cfg.get('stress_marker'),
-    )
+    settings = config['mode_settings']
+    modes    = writer_modes(args.output_format, args.render_mode)
+    for mode in modes:
+        print(f"Settings, {mode}: {settings[mode]}")
 
-    output_cfg = config['output']
-    output_dir = output_cfg['dir']
-    common_kw  = dict(
-        headers    = output_cfg.get('headers', 1),
-        notes      = output_cfg.get('notes', 1),
-        xref       = output_cfg.get('xref', 0),
-        red_letter = output_cfg.get('red_letter', 0),
-        version    = config['version'],
-    )
+    output_dir = config['output']['dir']
+    writers    = build_writers(args.output_format, args.render_mode,
+                               settings, config['version'])
 
-    writers = build_writers(
-        args.output_format, args.render_mode,
-        transliterate, output_dir, common_kw,
-    )
+    # The composer loads headers/notes/cross-references once for the whole
+    # run, so it needs whatever any mode wants; each writer then drops what
+    # its own mode has turned off.
+    config['output'] = {**config['output'],
+                        **{key: max(settings[m].output[key] or 0 for m in modes)
+                           for key in ('headers', 'notes', 'xref')}}
 
     warning = lemma_warning(config, writers)
     if warning:
