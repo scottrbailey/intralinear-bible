@@ -1,0 +1,199 @@
+"""
+mybible_writer.py
+
+MyBibleWriter: writes MyBible (MP) Bible modules (.SQLite3), with the
+footnotes in the companion commentaries module MyBible expects.
+
+MyBible names a module after its file, so NAME.SQLite3 and
+NAME.commentaries.SQLite3 belong together and must not be renamed.
+"""
+
+import json
+import re
+import sqlite3
+from pathlib import Path
+
+from biblelib.book import Books
+
+from hebrew_morph import build_dictionary, short_meaning
+from sqlite_writer import SQLiteBibleWriter
+from verse_formatter import MYBIBLE_BOOKS, mybible_morph_key
+
+_RMAC_JSON = Path(__file__).resolve().parent / 'data' / 'rmac.json'
+_BOOKS_DB  = Path(__file__).resolve().parent / 'data' / 'books.db'
+
+_ORIGIN = ('https://github.com/scottrbailey/intralinear-bible. Berean Standard Bible and BSB '
+           'Translation Tables, Bible Hub, https://berean.bible. CC BY-SA 4.0.')
+
+
+def _morph_meanings() -> dict[str, str]:
+    """MyBible key -> meaning, for every code in the morphology dictionary."""
+    entries = build_dictionary(json.loads(_RMAC_JSON.read_text(encoding='utf-8')))
+    meanings: dict[str, str] = {}
+    for code, entry in entries.items():
+        key, meaning = mybible_morph_key(code), short_meaning(entry)
+        # rmac.json has a few article codes twice (ART-NMS, and ART-N-MS
+        # without its case): keep the one that says more.
+        if len(meaning) > len(meanings.get(key, '')):
+            meanings[key] = meaning
+    return meanings
+
+
+class MyBibleWriter(SQLiteBibleWriter):
+    """Writes a MyBible Bible module and its footnotes module."""
+
+    _table_name  = 'verses'
+    _format_name = 'mybible'
+
+    def __init__(self, profile, **kwargs):
+        super().__init__(profile, **kwargs)
+        self.footnotes_path   = None    # set by write() if there are any
+        self._current_chapter = None
+        self._note_counter    = 0
+        self._footnotes: list[tuple] = []           # commentaries rows
+        self._verses_seen: dict[tuple, set] = {}     # (book, chapter) -> verses seen
+        self._morph_keys: set[str] = set()
+
+    # ------------------------------------------------------------------ public
+
+    @property
+    def output_files(self) -> list[Path]:
+        """The module, plus its footnotes module if it has one."""
+        return [p for p in (self.output_path, self.footnotes_path) if p]
+
+    @property
+    def zip_name(self) -> str:
+        """BRB.mybible.zip: both files, and no "+" in the download link."""
+        return f"{self.profile.abbreviation.replace('+', '')}.mybible.zip"
+
+    def add_verse(self, osis_ref: str, tokens: list,
+                  header: str = None, xrefs: dict = None) -> None:
+        """Insert one verse, with its headings and footnotes in their own tables."""
+        osis_book, chapter, verse = osis_ref.split('.')
+        book  = MYBIBLE_BOOKS[self._book_num(osis_book)][0]
+        place = (book, int(chapter), int(verse))
+
+        if place[:2] != self._current_chapter:
+            self._note_counter    = 0
+            self._current_chapter = place[:2]
+
+        note_id_map = {}
+        if self.notes:
+            for note in (note for token in tokens for note in token.notes):
+                self._note_counter += 1
+                note_id_map[note['noteId']] = self._note_counter
+                text = re.sub(r'</?span[^>]*>', '', note['text'])
+                self._footnotes.append((*place, f'[{self._note_counter}]', text))
+
+        # A verse has one place for headings, so output.xref's "beginning"
+        # and "end of verse" both mean: on the line under the heading.
+        titles = self.profile.headings(header) if self.headers and header else []
+        if self.xref and xrefs:
+            titles.append(self.profile.render_crossref(
+                [{'key': k, 'text': v} for k, v in xrefs.items()]))
+        self.conn.executemany(
+            'INSERT INTO stories VALUES (?,?,?,?,?)',
+            [(*place, order, title) for order, title in enumerate(filter(None, titles))])
+
+        for token in tokens:
+            for sw in token.source_words:
+                self._morph_keys.update(map(mybible_morph_key, sw.morph_codes))
+
+        self._add_verse_impl(osis_ref, tokens, note_id_map=note_id_map)
+
+    def write(self) -> None:
+        """Finalize the module, then write its footnotes beside it."""
+        super().write()
+        if self._footnotes:
+            self._write_footnotes()
+
+    def insert_details(self) -> None:
+        """Fill everything that needs the whole text: skipped verses, books,
+        morphology meanings, and the info table."""
+        self._fill_skipped_verses()
+        self._insert_books()
+        meanings = _morph_meanings()
+        self.conn.executemany(
+            "INSERT INTO morphology_indications VALUES (?, '', 'en', ?)",
+            [(key, meanings[key]) for key in sorted(self._morph_keys) if key in meanings])
+        self._insert_info(self.conn, self.profile.module_name,
+                          chapter_string='Chapter', strong_numbers='true',
+                          right_to_left='false')
+
+    # --------------------------------------------------------------- internals
+
+    def _create_bible_table(self) -> None:
+        # A companion left over from an earlier build would still be picked
+        # up by MyBible, even if this one has no footnotes.
+        self._companion_path().unlink(missing_ok=True)
+        self.conn.executescript('''
+            CREATE TABLE info (name TEXT, value TEXT);
+            CREATE TABLE books (book_number NUMERIC, book_color TEXT, short_name TEXT,
+                                long_name TEXT, sorting_order NUMERIC);
+            CREATE TABLE verses (book_number NUMERIC, chapter NUMERIC, verse NUMERIC, text TEXT);
+            CREATE UNIQUE INDEX verses_index ON verses (book_number, chapter, verse);
+            CREATE TABLE stories (book_number NUMERIC, chapter NUMERIC, verse NUMERIC,
+                                  order_if_several NUMERIC, title TEXT);
+            CREATE UNIQUE INDEX stories_index
+                ON stories (book_number, chapter, verse, order_if_several);
+            CREATE TABLE morphology_indications (indication TEXT, applicable_to TEXT,
+                                                 language TEXT, meaning TEXT);
+            CREATE UNIQUE INDEX morphology_indications_index
+                ON morphology_indications (indication ASC, applicable_to, language ASC);
+        ''')
+
+    def _insert_verse(self, book_num: int, chapter: int, verse: int, scripture: str) -> None:
+        book = MYBIBLE_BOOKS[book_num][0]
+        self._verses_seen.setdefault((book, chapter), set()).add(verse)
+        self.conn.execute('INSERT INTO verses VALUES (?,?,?,?)', (book, chapter, verse, scripture))
+
+    def _fill_skipped_verses(self) -> None:
+        """An empty row for every number BSB skips (Matthew 17:21): MyBible
+        doesn't allow gaps, and this keeps the KJV's verse numbers."""
+        self.conn.executemany(
+            "INSERT INTO verses VALUES (?,?,?,'')",
+            [(book, chapter, verse) for (book, chapter), seen in self._verses_seen.items()
+             for verse in range(1, max(seen)) if verse not in seen])
+
+    def _insert_books(self) -> None:
+        with sqlite3.connect(_BOOKS_DB) as db:
+            names = db.execute('SELECT usfm_number, display_abbrev, usx_code FROM books').fetchall()
+        long_names = {code: book.name for code, book in Books().items()}
+        present = {book for book, _ in self._verses_seen}
+        self.conn.executemany(
+            'INSERT INTO books VALUES (?,?,?,?,?)',
+            [(number, color, short, long_names[code], number)
+             for usfm, short, code in names
+             for number, color in [MYBIBLE_BOOKS[usfm]] if number in present])
+
+    def _insert_info(self, conn: sqlite3.Connection, description: str, **extra: str) -> None:
+        values = {
+            'language':          'en',
+            'description':       description,
+            'detailed_info':     self.profile.module_info(self.version),
+            'origin':            _ORIGIN,
+            'russian_numbering': 'false',
+            **extra,
+        }
+        conn.executemany('INSERT INTO info VALUES (?,?)', values.items())
+
+    def _companion_path(self) -> Path:
+        return self.output_path.with_name(f'{self.output_path.stem}.commentaries.SQLite3')
+
+    def _write_footnotes(self) -> None:
+        self.footnotes_path = self._companion_path()
+        conn = sqlite3.connect(self.footnotes_path)
+        conn.executescript('''
+            CREATE TABLE info (name TEXT, value TEXT);
+            CREATE TABLE commentaries (
+                book_number NUMERIC, chapter_number_from NUMERIC, verse_number_from NUMERIC,
+                chapter_number_to NUMERIC, verse_number_to NUMERIC, is_preceding NUMERIC,
+                marker TEXT, text TEXT);
+            CREATE INDEX commentaries_index
+                ON commentaries (book_number, chapter_number_from, verse_number_from);
+        ''')
+        self._insert_info(conn, f'{self.profile.module_name} - Footnotes', is_footnotes='true')
+        conn.executemany('INSERT INTO commentaries VALUES (?,?,?,NULL,NULL,0,?,?)', self._footnotes)
+        conn.commit()
+        conn.close()
+        print(f"Written to {self.footnotes_path} ({len(self._footnotes):,} footnotes)")

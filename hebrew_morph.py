@@ -287,3 +287,39 @@ def build_dictionary(rmac: dict[str, str]) -> dict[str, str]:
                 entries[_join_verb_key(stem, conjugation, tail)] = (
                     _verb_definition(stem, conjugation, tail, rmac))
     return entries
+
+
+_LABELLED_RE = re.compile(r'<b>([^<]+):</b>\s*(.*)')
+
+
+def short_meaning(entry: str) -> str:
+    """One dictionary entry as a single line of plain text, for apps that
+    show a meaning beside the code: "Verb: Hifil wayyiqtol, 3rd person
+    masculine singular", or "Verb, Present, Active, Indicative, 3rd person,
+    Singular" for the Robinson entries."""
+    lines = [line.strip() for line in re.split(r'<br\s*/?>', re.sub(r'</?p>', '', entry))]
+    labelled = [m.groups() for m in map(_LABELLED_RE.match, lines) if m]
+    parts = []
+    if not _LABELLED_RE.match(lines[0]):
+        # Our own entries open with a heading that sums them up, except for
+        # what "Form" and "Pronoun suffix" add; the rest is explanation.
+        parts.append(re.sub(r'<[^>]+>', '', lines[0]))
+        if parts[0] == 'Pronoun suffix':
+            parts.append(lines[1])
+        labelled = [(label, value) for label, value in labelled
+                    if label in ('Form', 'Pronoun suffix') and value not in parts[0]]
+    elif any(label == 'Details' for label, _ in labelled):
+        labelled = [(label, value) for label, value in labelled if label != 'Part of speech']
+
+    for label, value in labelled:
+        value = re.sub(r'<[^>]+>|\s*\([^()]*\)\s*$', '', value).strip()
+        if not value:
+            continue
+        # Robinson marks the letters a code comes from: "definite arTicle"
+        value = re.sub(r'\w*[a-zA-Z][A-Z]\w*', lambda m: m.group().lower(), value)
+        if label == 'Person':
+            value += ' person'
+        elif label == 'Pronoun suffix':
+            value = f'with {value} suffix'
+        parts.append(value if parts else value[:1].upper() + value[1:])
+    return ', '.join(parts)

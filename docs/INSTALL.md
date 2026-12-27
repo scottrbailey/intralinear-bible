@@ -113,6 +113,26 @@ If you want to use the transliterated Bible on iOS, this is your only choice.
 
 ---
 
+## MyBible (MP)
+
+Only the reverse interlinear, `BRB+`, is available for MyBible. It shows the transliteration under the English, but not the original script.
+
+### Step 1 — Download the Module
+
+- **[BRB.mybible.zip](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/BRB.mybible.zip)** Berean Reverse Interlinear Bible (`BRB+`)
+
+### Step 2 — Install the Module
+
+1. Extract the zip. It holds two files: `BRB+.SQLite3` (the Bible) and `BRB+.commentaries.SQLite3` (its footnotes).
+2. Import both into MyBible. Don't rename them: MyBible takes the module's name from the file name, and matches the footnotes to the Bible by it.
+3. Install a Strong's lexicon if you don't have one. The grammar explanations come with the module.
+
+### Step 3 — Choose the Display
+
+Turn on **Interlinear format**, **Strong's numbers** and **Explanations** for the interlinear. With **Interlinear format** off, the transliteration follows the English in the line instead. **Footnotes**, **Subheadings** and **Jesus' words** switch the rest on and off.
+
+---
+
 ## Lexicon/Dictionary Suggestions
 
 Tapping on any of the transliterated words will take you to the lexicon entry for that word.  Which lexicon it takes you to is configurable by you. But first you need to download one or more lexicons. 

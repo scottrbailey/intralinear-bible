@@ -1,16 +1,17 @@
 """
 verse_formatter/reverse_interlinear.py
 
-BRB+ (reverse interlinear) formatters for both e-Sword and MySword, kept
-side by side deliberately: this mode is a config-driven layout (English on
+BRB+ (reverse interlinear) formatters for e-Sword, MySword and MyBible, the
+first two kept side by side deliberately: this mode is a config-driven layout (English on
 top, source words stacked below in <ilb>/<lg>/<lm> rows) edited in lockstep
 across both platforms, so this is the one file to open when tuning BRB+
-layout or styling.
+layout or styling. MyBible lays the columns out itself and takes no CSS.
 """
 
 import re
 
-from .base import VerseFormatter, _ESwordXrefMixin, _MySwordXrefMixin, parse_headers, _INLINE_HEADER_CLASSES
+from .base import (VerseFormatter, _ESwordXrefMixin, _MyBibleXrefMixin, _MySwordXrefMixin,
+                   parse_headers, _INLINE_HEADER_CLASSES, _ITALIC_PAR_CLASSES)
 
 # ==================================================== overlong lemma rows
 
@@ -266,3 +267,95 @@ class MySwordReverseInterlinearFormatter(_MySwordXrefMixin, VerseFormatter):
             parts.append(self.render_crossref(xrefs))
 
         return ''.join(parts)
+
+# ============================================================ MyBible
+
+# Between source words that share a column. MyBible drops ordinary spaces
+# there; the marks keep the words in left-to-right order.
+_MYBIBLE_SEPARATOR = '\u200e\u00a0/\u00a0\u200e'
+
+
+def mybible_morph_key(code: str) -> str:
+    """A morphology code as MyBible needs it: V-HW-3MS -> VHW3MS. MyBible
+    splits <m> on hyphens and looks each part up on its own, so without
+    them the whole code gets its one full definition."""
+    return re.sub(r'[^0-9A-Za-z]', '', code)
+
+
+class MyBibleReverseInterlinearFormatter(_MyBibleXrefMixin, VerseFormatter):
+    """MyBible (MP) builds the columns itself: a column is some English plus
+    everything up to the next English. Its middle row is whatever is in <n>,
+    and there is only one such row, so it holds the transliteration."""
+
+    abbreviation   = "BRB+"
+    module_name    = "Berean Reverse Interlinear Bible"
+    info_file      = "BRB_MyBible.html"
+    file_extension = ".SQLite3"
+    bracket_replacement = ('<i>', '</i>')
+
+    @classmethod
+    def file_stem(cls) -> str:
+        """The abbreviation, "+" included: MyBible has no other name for a
+        module than its file name."""
+        return cls.abbreviation
+
+    def transform_english(self, text: str, par_class: str = None, is_red: bool = False) -> str:
+        """As the base class, with <i> for its <span>s: no CSS here."""
+        text = super().transform_english(text)
+        if text and par_class in _ITALIC_PAR_CLASSES:
+            text = f"<i>{re.sub('</?i>', '', text)}</i>"
+        if text and is_red:
+            text = f'<J>{text}</J>'
+        return text
+
+    def headings(self, raw: str) -> list[str]:
+        """Every heading before a verse, as plain text."""
+        return [_TAG_RE.sub('', text) for _, text in parse_headers(raw)]
+
+    def _source_word(self, sw, first: bool) -> str:
+        xlit = self.transliterate(sw.text, sw.lang, sw.is_proper, provided=sw.stem.translit,
+                                  parsing=sw.parsing).rstrip('-')
+        out = f"<n>{'' if first else _MYBIBLE_SEPARATOR}{xlit}</n>"
+        number = re.search(r'\d+', sw.stem.strongs or '')
+        if number:
+            out += f'<S>{int(number.group())}</S>'
+            if sw.morph_codes:   # describes the number before it, so never without one
+                out += f"<m>{'-'.join(map(mybible_morph_key, sw.morph_codes))}</m>"
+        return out
+
+    def render_verse(self, tokens, header=None, note_id_map=None,
+                     xrefs=None, xref_placement=0) -> str:
+        """Verse text only: headings and cross-references are rows of their
+        own in MyBible (see MyBibleWriter), so they are ignored here."""
+        note_id_map = note_id_map or {}
+        out = ''
+        i = 0
+        while i < len(tokens):
+            token   = tokens[i]
+            english = self.transform_english(token.english, token.par_class, token.is_red)
+            notes   = list(token.notes)
+            last    = token
+            i += 1
+            if token.source_words and not token.is_plain_text:
+                # Glued-on punctuation belongs to this column's English, not
+                # to a new column after it.
+                while (last.skip_space_after and i < len(tokens)
+                       and (tokens[i].is_plain_text or not tokens[i].source_words)):
+                    last = tokens[i]
+                    english += self.transform_english(last.english, last.par_class, last.is_red)
+                    notes += last.notes
+                    i += 1
+                words = ''.join(self._source_word(sw, n == 0)
+                                for n, sw in enumerate(token.source_words))
+                out += f'{english} {words}'
+                space = ' '
+            else:
+                out += english
+                space = '' if last.skip_space_after else ' '
+            out += ''.join(f"<f>[{note_id_map.get(note['noteId'], note['noteId'])}]</f>"
+                           for note in notes)
+            # A Psalm superscription gets its own line, as in the other apps.
+            if last.par_class == 'pshdg' and i < len(tokens) and tokens[i].par_class != 'pshdg':
+                space = '<br/>'
+            out += space
+        return out.strip()

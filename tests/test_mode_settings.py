@@ -79,7 +79,7 @@ class TestWriters:
             assert (word == "PROVIDED") is is_brb
             assert writer.xref == (0 if is_brb else 1)
 
-    @pytest.mark.parametrize("fmt", ["esword", "mysword", "osis", "all"])
+    @pytest.mark.parametrize("fmt", ["esword", "mysword", "mybible", "osis", "all"])
     @pytest.mark.parametrize("mode", ["intralinear", "L1", "L2", "L3", "reverse", "interlinear"])
     def test_writer_modes_are_all_real_modes(self, fmt: str, mode: str) -> None:
         assert set(writer_modes(fmt, mode)) <= set(MODES)

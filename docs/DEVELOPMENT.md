@@ -2,7 +2,7 @@
 
 A pipeline for generating intralinear and reverse-interlinear Bible modules for
 [MySword](https://www.mysword.info/) (Android), [e-Sword](https://www.e-sword.net/)
-(Android / iOS / Windows), and OSIS XML — combining the
+(Android / iOS / Windows), MyBible, and OSIS XML — combining the
 [Berean Standard Bible](https://bereanbible.com/) with inline Hebrew and Greek
 transliteration linked to Strong's concordance.
 
@@ -20,6 +20,7 @@ transliteration linked to Strong's concordance.
 | MySword  | Intralinear, level 2     | `BTB-L2`     | `BTB-L2.bbl.mybible`    |
 | MySword  | Intralinear, level 3     | `BTB-L3`     | `BTB-L3.bbl.mybible`    |
 | MySword  | Reverse interlinear      | `BRB+`       | `BRB.bbl.mybible`       |
+| MyBible  | Reverse interlinear      | `BRB+`       | `BRB+.SQLite3`, `BRB+.commentaries.SQLite3` |
 | OSIS XML | Intralinear              | `BSBi`       | `BSBi.osis.xml`         |
 
 ### The BTB-L1/L2/L3 tiers
@@ -131,6 +132,7 @@ python main.py --format mysword             # MySword BTB-L1/L2/L3
 python main.py --format mysword --mode L2   # MySword BTB-L2 only
 python main.py --format all                 # every output target in one pass
 python main.py --format esword --mode rev   # e-Sword reverse interlinear
+python main.py --format mybible             # MyBible BRB+ (its only module)
 python main.py my_config.yaml --format osis
 python main.py --composer alignment         # force the live join even if table_db exists
 python main.py --format mysword --mode L2 --test   # Genesis 1 + Matthew 1-5, fast iteration
@@ -218,6 +220,24 @@ settings, so re-run it after changing that transliteration.
 
 ---
 
+### MyBible (MP) notes
+
+MyBible draws the interlinear itself and takes no CSS, so the markup has to suit
+it. All of this was found by testing on a device:
+
+- A column is some English plus everything up to the next English. The text in
+  `<n>` fills its middle row, `<S>` its bottom row. There is only one middle
+  row, so script *and* transliteration can't both be shown.
+- Ordinary spaces between `<n>` texts disappear; the separator in
+  `reverse_interlinear.py` survives, and keeps the words left to right.
+- `<m>` is split on hyphens and each part looked up in the module's own
+  `morphology_indications`. Keys lose their hyphens (`V-HW-3MS` → `VHW3MS`) so
+  that each is one part, and a prefix is joined on with one (`CW-VQW3MS`).
+- `<t>` (poetry) does nothing, and `<br/>` inside `<n>` breaks the layout.
+
+Verse numbers may not have gaps, so verses BSB skips get an empty row. That also
+keeps the numbering the same as the KJV's.
+
 ## Project Structure
 
 ```
@@ -236,12 +256,14 @@ intralinear-bible/
 │   │                            #   ESwordScriptFormatter, MySwordLemmaFormatter,
 │   │                            #   MySwordLemmaDetailFormatter, MySwordScriptFormatter
 │   ├── reverse_interlinear.py  # BRB+: ESwordReverseInterlinearFormatter,
-│   │                            #   MySwordReverseInterlinearFormatter
+│   │                            #   MySwordReverseInterlinearFormatter,
+│   │                            #   MyBibleReverseInterlinearFormatter
 │   └── __init__.py             # re-exports the package's public API
 ├── bible_writer.py      # BibleWriter ABC (open / add_verse / write)
 ├── sqlite_writer.py     # SQLiteBibleWriter — shared SQLite base for e-Sword + MySword
 ├── esword_writer.py     # ESwordWriter — Mods table, Bible view, Notes table
 ├── mysword_writer.py    # MySwordWriter — Details table with CSS + VerseRules
+├── mybible_writer.py    # MyBibleWriter — MyBible tables, plus the footnotes module
 ├── osis_writer.py       # OSISWriter — incremental OSIS XML tree
 ├── hebrew_morph.py      # short Hebrew morphology keys (V-HW-3MS) and their dictionary entries
 ├── translit.py          # make_transliterator() — Hebrew + Greek → Latin script
@@ -279,7 +301,7 @@ intralinear-bible/
     ├── parshat.json            # MJAA Hebrew-calendar reading plan, 5786 (heb_devotional/ input)
     ├── parshat-<year>.json     # one per later Hebrew year (utils/import_mjaa_plan.py)
     ├── parashah_translations.json  # English translation of each parashah name
-    ├── module_info/            # each module's "about" page (BTB.html, BRB.html): plain HTML,
+    ├── module_info/            # each module's "about" page (BTB.html, BRB.html, BRB_MyBible.html): plain HTML,
     │                           #   {{placeholders}} filled by VerseFormatter.module_info()
     └── translit_reviewed.yaml  # audit patterns already reviewed (see Checking transliteration)
 ```

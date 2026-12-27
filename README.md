@@ -34,7 +34,7 @@ The Berean Transliterated Bible comes in three levels:
 
 ## Getting Started
 
-See [INSTALL.md](docs/INSTALL.md) for step-by-step instructions for **MySword** (Android) and **e-Sword** (Android and iOS).
+See [INSTALL.md](docs/INSTALL.md) for step-by-step instructions for **MySword** (Android), **e-Sword** (Android and iOS) and **MyBible** (reverse interlinear only).
 
 ## About the Text
 

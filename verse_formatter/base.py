@@ -38,6 +38,20 @@ with sqlite3.connect(_BOOKS_DB) as _conn:
                            _conn.execute("SELECT display_abbrev, usfm_number FROM books")}
 
 
+# usfm_number -> (MyBible's own predefined book number, its book-list color).
+MYBIBLE_BOOKS = {
+    usfm: (number, color) for usfm, (number, color) in enumerate(
+        [(n, '#ccccff') for n in range(10, 60, 10)]                                     # Gen-Deut
+        + [(n, '#ffcc99') for n in (*range(60, 170, 10), 190)]                          # Josh-Esth
+        + [(n, '#66ff99') for n in range(220, 270, 10)]                                 # Job-Song
+        + [(n, '#ff9fb4') for n in (290, 300, 310, 330, 340)]                           # Isa-Dan
+        + [(n, '#ffff99') for n in range(350, 470, 10)]                                 # Hos-Mal
+        + [(n, '#ff6600') for n in range(470, 510, 10)] + [(510, '#00ffff')]            # Matt-Acts
+        + [(n, '#ffff00') for n in range(520, 660, 10)]                                 # Rom-Heb
+        + [(n, '#00ff00') for n in range(660, 730, 10)] + [(730, '#ff7c80')], start=1)  # Jas-Rev
+}
+
+
 MODULE_DESCRIPTION = dedent("""\
     Berean Standard Bible with inline Hebrew and Greek transliteration.
     Source language data from BSB Translation Tables - https://berean.bible/downloads.htm""")
@@ -516,3 +530,30 @@ class _MySwordXrefMixin:
             if rx_tags:
                 parts.append(f"<RF q=R{vx['key']}>{rx_tags}<Rf> ")
         return ''.join(parts)
+
+
+class _MyBibleXrefMixin:
+    """MyBible links a reference with '<x>book chapter:verse</x>', which it
+    displays as the module's own short book name plus the numbers. It has no
+    label, so a range without a single verse target ("Gen 4-9") stays plain
+    text rather than being shown as something it isn't.
+
+    Links work in headings (the stories table), not in verse text, so
+    render_crossref() returns a heading line; MyBibleWriter stores it there.
+
+    Also carries red_letter_tags: '<J>...</J>', tied to MyBible's own
+    words-of-Jesus switch.
+    """
+    red_letter_tags = ('<J>', '</J>')
+
+    def transform_reference(self, ref: Reference) -> str:
+        book = MYBIBLE_BOOKS.get(ABBREV_TO_BOOK_NUM.get(ref.book))
+        if book is None or ref.verse is None:
+            return ref.label or _default_ref_label(ref)
+        numbers = _default_ref_label(ref).removeprefix(ref.book)
+        return f"<x>{book[0]}{numbers}</x>"
+
+    def render_crossref(self, xrefs: list) -> str:
+        links = [self.transform_reference(parse_reference(piece))
+                 for vx in xrefs for piece in vx['text'].split(';') if piece.strip()]
+        return f"({'; '.join(links)})" if links else ''

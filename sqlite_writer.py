@@ -138,13 +138,16 @@ class SQLiteBibleWriter(BibleWriter):
             else:
                 self._previewed_nt = True
 
+        self._insert_verse(book_num, chapter, verse, scripture)
+        self._verse_count += 1
+        if self._verse_count % 1000 == 0:
+            self.conn.commit()
+
+    def _insert_verse(self, book_num: int, chapter: int, verse: int, scripture: str) -> None:
         self.conn.execute(
             f"INSERT INTO {self._table_name} (Book, Chapter, Verse, Scripture) VALUES (?,?,?,?)",
             (book_num, chapter, verse, scripture),
         )
-        self._verse_count += 1
-        if self._verse_count % 1000 == 0:
-            self.conn.commit()
 
     @staticmethod
     def _book_num(osis_book: str) -> int:

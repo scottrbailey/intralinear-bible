@@ -3,6 +3,12 @@
 ## [Unreleased]
 
 ### Added
+- **MyBible (MP) modules**: `--format mybible` builds `BRB+` with
+  transliteration under the English, Strong's numbers, grammar explanations,
+  red letters, headings that link to parallel passages, and the translators'
+  notes in a companion file. `--format all` includes it, and `--zip` puts both
+  files in `BRB.mybible.zip`. The file names keep the `+`, because MyBible
+  names a module after its file.
 - **Per-mode settings** (`modes` in `config.yaml`, `mode_settings.py`). The
   `transliteration` and `output` blocks are shared; a mode lists only what it
   does differently, so `--format all` now gives BRB+ BSB's own academic

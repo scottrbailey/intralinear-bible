@@ -17,6 +17,19 @@ class BibleWriter(ABC):
     produce, so callers (main.py's --zip) can find it after write().
     """
 
+    output_path: Path | None = None
+
+    @property
+    def output_files(self) -> list[Path]:
+        """Every file that makes up the finished module."""
+        return [self.output_path]
+
+    @property
+    def zip_name(self) -> str:
+        """Release archive name: the file name minus its last extension
+        (BTB-L1.bbli -> BTB-L1.zip, BTB-L1.bbl.mybible -> BTB-L1.bbl.zip)."""
+        return f'{self.output_path.stem}.zip'
+
     @abstractmethod
     def open(self, output_dir: Path) -> None:
         """Open (or create) the output file inside output_dir."""

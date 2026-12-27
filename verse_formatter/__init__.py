@@ -6,13 +6,13 @@ with verse rendering logic. One concrete formatter per output target x verse mod
 
 Organized by what you're actually editing at once, not by platform:
   base.py                -- VerseFormatter ABC, shared cross-ref/header/text
-                             helpers, e-Sword/MySword xref+red-letter mixins.
+                             helpers, per-app xref+red-letter mixins.
                              Rarely touched.
   intralinear.py          -- BTB-L1/L2/L3: e-Sword and MySword formatters +
                              CSS, side by side (edited together to keep them
                              matched).
   reverse_interlinear.py  -- BRB+: e-Sword and MySword formatters + CSS,
-                             same reasoning.
+                             same reasoning; plus MyBible's (no CSS).
   forward_interlinear.py  -- ROUGH DRAFT, layout/CSS not settled yet (see
                              its module docstring) -- e-Sword and MySword
                              formatters for TableComposer's
@@ -29,6 +29,7 @@ from .base import (
     parse_headers,
     MODULE_DESCRIPTION,
     ABBREV_TO_BOOK_NUM,
+    MYBIBLE_BOOKS,
 )
 from .intralinear import (
     ESwordLemmaFormatter,
@@ -41,6 +42,8 @@ from .intralinear import (
 from .reverse_interlinear import (
     ESwordReverseInterlinearFormatter,
     MySwordReverseInterlinearFormatter,
+    MyBibleReverseInterlinearFormatter,
+    mybible_morph_key,
 )
 from .forward_interlinear import (
     ESwordForwardInterlinearFormatter,
@@ -54,6 +57,7 @@ __all__ = [
     'parse_headers',
     'MODULE_DESCRIPTION',
     'ABBREV_TO_BOOK_NUM',
+    'MYBIBLE_BOOKS',
     'ESwordLemmaFormatter',
     'ESwordLemmaDetailFormatter',
     'ESwordScriptFormatter',
@@ -62,6 +66,8 @@ __all__ = [
     'MySwordScriptFormatter',
     'ESwordReverseInterlinearFormatter',
     'MySwordReverseInterlinearFormatter',
+    'MyBibleReverseInterlinearFormatter',
+    'mybible_morph_key',
     'ESwordForwardInterlinearFormatter',
     'MySwordForwardInterlinearFormatter',
 ]

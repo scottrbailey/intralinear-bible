@@ -6,6 +6,8 @@ Usage:
 
     --format    esword     e-Sword LT (.bbli)          [default]
                 mysword    MySword (.bbl.mybible)
+                mybible    MyBible MP (.SQLite3): BRB+ only, --mode is
+                           ignored
                 osis       OSIS XML
                 all        build every output target in one pass
 
@@ -34,7 +36,8 @@ Usage:
     --zip       Also zip each of this run's output files into its own
                 archive: the file name minus its last extension, plus .zip
                 (output/BTB-L1.zip for e-Sword's BTB-L1.bbli,
-                output/BTB-L1.bbl.zip for MySword's BTB-L1.bbl.mybible),
+                output/BTB-L1.bbl.zip for MySword's BTB-L1.bbl.mybible;
+                MyBible's two files go together in BRB.mybible.zip),
                 alongside the originals.
 
     --test      Quick-render mode: restrict to Genesis chapter 1 (known
@@ -76,8 +79,10 @@ from verse_formatter import (
     MySwordScriptFormatter,
     MySwordReverseInterlinearFormatter, ESwordScriptFormatter,
     MySwordForwardInterlinearFormatter,
+    MyBibleReverseInterlinearFormatter,
 )
 from esword_writer import ESwordWriter
+from mybible_writer import MyBibleWriter
 from mysword_writer import MySwordWriter
 from osis_writer import OSISWriter
 
@@ -136,7 +141,7 @@ def parse_args():
     )
     parser.add_argument(
         "--format", dest="output_format",
-        choices=["esword", "mysword", "osis", "all"], default="esword",
+        choices=["esword", "mysword", "mybible", "osis", "all"], default="esword",
         help="Output format (default: esword); 'all' builds every target",
     )
     parser.add_argument(
@@ -186,6 +191,8 @@ def writer_modes(output_format: str, render_mode: str) -> list[str]:
     """The modes (mode_settings.MODES) a run builds modules for."""
     if output_format == 'all':
         return [INTRALINEAR, REVERSE]
+    if output_format == 'mybible':
+        return [REVERSE]
     if output_format == 'osis' or render_mode in ('L1', 'L2', 'L3'):
         return [INTRALINEAR]
     return [render_mode]
@@ -204,6 +211,10 @@ def build_writers(output_format: str, render_mode: str,
         return MySwordWriter(profile_cls(settings[mode].transliterator()),
                              version=version, **settings[mode].output, **extra)
 
+    def mybible():
+        return MyBibleWriter(MyBibleReverseInterlinearFormatter(settings[REVERSE].transliterator()),
+                             version=version, **settings[REVERSE].output)
+
     def osis():
         return OSISWriter(transliterate=settings[INTRALINEAR].transliterator())
 
@@ -217,8 +228,12 @@ def build_writers(output_format: str, render_mode: str,
             mysword(MySwordLemmaDetailFormatter),
             mysword(MySwordScriptFormatter),
             mysword(MySwordReverseInterlinearFormatter, REVERSE),
+            mybible(),
             osis(),
         ]
+
+    if output_format == 'mybible':
+        return [mybible()]
 
     if output_format == 'esword':
         if render_mode == 'intralinear':
@@ -293,19 +308,17 @@ def writer_abbreviation(writer) -> str:
     return getattr(writer, 'profile', writer).abbreviation
 
 
-def zip_outputs(paths: list[Path]) -> list[Path]:
-    """Zip each output file into its own archive beside it, named after the
-    file minus its last extension (the release naming): BTB-L1.bbli ->
-    BTB-L1.zip, BTB-L1.bbl.mybible -> BTB-L1.bbl.zip, BTB-L1.osis.xml ->
-    BTB-L1.osis.zip. One module's formats share an abbreviation, and the
-    extensions that are left keep their archives apart. Returns the
-    archives' paths."""
+def zip_outputs(writers: list) -> list[Path]:
+    """Zip each writer's finished module into its own archive beside it (see
+    BibleWriter.zip_name). One module's formats share an abbreviation, so the
+    names keep their archives apart. Returns the archives' paths."""
     zips = []
-    for path in paths:
-        zip_path = path.with_name(path.stem + '.zip')
+    for writer in writers:
+        zip_path = writer.output_path.with_name(writer.zip_name)
         with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zf:
-            zf.write(path, arcname=path.name)
-        print(f"Zipped {path.name} to {zip_path}")
+            for path in writer.output_files:
+                zf.write(path, arcname=path.name)
+        print(f"Zipped {', '.join(p.name for p in writer.output_files)} to {zip_path}")
         zips.append(zip_path)
     return zips
 
@@ -367,7 +380,7 @@ def main():
         writer.write()
 
     if args.zip:
-        zip_outputs([writer.output_path for writer in writers])
+        zip_outputs(writers)
 
 
 if __name__ == '__main__':
