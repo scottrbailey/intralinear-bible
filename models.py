@@ -35,6 +35,8 @@ class SourceToken:
     lemma_translit: str = ""  # strongs_lemma's transliteration of this token's Strong's-number
                               # headword (utils/import_lemma_table.py) -- the beginner-tier
                               # lemma line, distinct from `translit`'s inflected-word form
+    parsing: str = ""   # the source's own grammar tag, exactly as it gives it: BSB's
+                        # `N-ms | 3fs` or macula's `Ncmsa`. `morph` may be a key we derived
 
 
 @dataclass
@@ -50,10 +52,9 @@ class SourceWord:
 
     @property
     def parsing(self) -> str:
-        """The stem's grammar tags for transliteration: the table composer
-        keeps BSB's parsing in token_class (V-Qal-Perf-3fs), the alignment
-        composer keeps macula's in morph (Vqp3fs). See translit.is_gadol_verb."""
-        return f"{self.stem.token_class} {self.stem.morph}".strip()
+        """The stem's grammar tag as a transliteration hint. Nothing may be
+        added to it: some of translit's rules match the end of the tag."""
+        return self.stem.parsing
 
     @property
     def morph_codes(self) -> list[str]:

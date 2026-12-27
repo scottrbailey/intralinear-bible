@@ -484,7 +484,9 @@ _SUFFIX_RE = re.compile(r'(?:^|\s)Sp|\|\s*[123][cmf][sp]')      # Sp3mp; | 3mp
 # words with a sheva after the stressed syllable are affected, which are
 # the לַיְלָה family and הָלְאָה; עַתָּה (ʿat·tā́) has no sheva to change.
 _DIRECTIONAL_MACULA_RE = re.compile(r'(?:^|\s)Sd\b')
-_DIRECTIONAL_BSB_RE = re.compile(r'\|\s*3fs\s*$')
+# Not on a verb: there it's a real object suffix, or the paragogic he of an
+# imperative (הִשָּׁ֤בְעָה לִּי), whose stress is only pulled back by nesigah.
+_DIRECTIONAL_BSB_RE = re.compile(r'(?:^|\|)(?!\s*V-)[^|]*\|\s*3fs\s*$')
 _MASC_OR_ADVERB_RE = re.compile(r'(?:^|[\s|])(?:N-ms|Adv|Ncms\w*|D)\s*$')
 
 

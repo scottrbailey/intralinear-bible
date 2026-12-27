@@ -23,6 +23,11 @@
   importer lists every untagged word.
 - **Empty tags on compound names.** BSB leaves the parsing of the first word
   of names like Tubal-cain blank; it is now `NP`, part of a proper name.
+- **Unstressed final *-ah* in builds from bsb_tables.** The rule for words
+  like קֵ֣דְמָה (*qéd·mah*, was *qé·dᵉ·mah*) matches the end of the parsing tag,
+  and the build appended our own morphology code to it, so it only ever
+  worked in the audits. The hint is now the source's tag alone. The rule
+  also skips verbs, so הִשָּׁ֤בְעָה לִּי stays *hish·shá·vᵉ·ah*. 11 words change.
 - **Wrong or incomplete RMAC entries.** `ART` was defined as the conjunctive
   waw, and codes with a pronoun suffix (`PREP-3MS`) never mentioned it.
 

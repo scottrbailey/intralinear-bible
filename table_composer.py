@@ -214,6 +214,7 @@ def _to_source_word(row: sqlite3.Row, lemma_lookup: dict) -> SourceWord:
         after=' ',
         translit=row['translit'] or '',
         lemma_translit=lemma_lookup.get(strongs, ''),
+        parsing=(row['parsing_short'] or '').strip(),
     )
     return SourceWord(
         tokens=[token], stem=token, text=source_text,

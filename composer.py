@@ -218,6 +218,7 @@ def _load_source_index(path: Path, testament: str) -> dict:
                 lang=lang,
                 lemma=row.get('lemma', ''),
                 after=row.get('after', ' '),
+                parsing=row.get('morph', ''),
             )
     print(f"  Loaded {len(index):,} source tokens from {path.name}")
     return index

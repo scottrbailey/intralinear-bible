@@ -333,13 +333,31 @@ class TestIsGadolVerb:
 
 
 class TestSourceWordParsing:
-    """SourceWord.parsing combines both composers' grammar tags."""
+    """SourceWord.parsing is the source's own tag, with nothing appended.
+    Regression: our dictionary key was joined on the end, so the rules that
+    match the end of a BSB tag never fired in a build (qé·dᵉ·mah)."""
 
-    def test_joins_class_and_morph(self) -> None:
+    @pytest.mark.parametrize("text,parsing,morph,expected", [
+        ("קֵ֣דְמָה",    "Adv | 3fs", "ADV-3FS",  "qéd·mah"),
+        ("לָ֥יְלָה",    "N-ms",      "N-MS",     "láy·lah"),
+        ("הִשָּׁ֤בְעָה", "V-Nifal-Imp-ms | 3fs", "V-NM-MS|PPRO-AF3S", "hish·shá·vᵉ·ah"),
+    ])
+    def test_table_composer(self, text: str, parsing: str, morph: str, expected: str) -> None:
+        from table_composer import _to_source_word
+        row = {"bsb_sort": 1, "source_text": text, "strongs": "1", "language": "H",
+               "english": "", "parsing_short": parsing, "parsing_full": "",
+               "morph": morph, "translit": ""}
+        word = _to_source_word(row, {})
+        assert word.parsing == parsing
+        fn = translit.make_transliterator("brill_simple", "SIMPLE",
+                                          syllable_sep="·", stress_marker="\u0301")
+        assert fn(word.text, "H", parsing=word.parsing) == expected
+
+    def test_no_parsing(self) -> None:
         from models import SourceToken, SourceWord
-        stem = SourceToken(id="1", text="x", strongs="H1961", gloss="", token_class="V-Qal-Perf-3fs",
-                           pos="", noun_type="", morph="V-AAI-3S", lang="H")
-        assert SourceWord(tokens=[stem], stem=stem, text="x", lang="H").parsing == "V-Qal-Perf-3fs V-AAI-3S"
+        stem = SourceToken(id="1", text="x", strongs="", gloss="", token_class="", pos="",
+                           noun_type="", morph="NP", lang="H")
+        assert SourceWord(tokens=[stem], stem=stem, text="x", lang="H").parsing == ""
 
 
 class TestPenultPerfect:
@@ -775,7 +793,10 @@ class TestUnstressedFinalAh:
         ("קֵדְמָה",  "N-ms | 3fs", True),
         ("סוּסָהּ",  "N-ms | 3fs", False),   # mappiq: "her horse"
         ("סוּסֶיהָ", "N-mp | 3fs", False),   # vowel after the he
+        ("קֵדְמָה",  "Conj-w | Adv | 3fs", True),
         ("קֵדְמָה",  "Ncmsa Sd", True),
+        ("הִשָּׁבְעָה", "V-Nifal-Imp-ms | 3fs", False),
+        ("הִשָּׁבְעָה", "Conj-w | V-Nifal-Imp-ms | 3fs", False),
         ("לַיְלָה",  "N-ms", True),
         ("הָיְתָה",  "V-Qal-Perf-3fs", False),
         ("תּוֹרָה",  "N-fs", False),
