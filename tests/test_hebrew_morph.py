@@ -207,6 +207,16 @@ def test_mysword_keeps_each_tag_on_one_line() -> None:
     assert "white-space:nowrap" in rule
 
 
+def test_esword_word_without_a_number_has_no_link() -> None:
+    # e-Sword's link is stretched over the word, so an empty one would be tappable
+    word = SourceWord(tokens=[], stem=SourceToken(
+        id="1", text="לָךְ", strongs="", gloss="", token_class="", pos="", noun_type="",
+        morph="PREP-2MS", lang="H", translit="lāḵ"), text="לָךְ", lang="H")
+    out = ESwordReverseInterlinearFormatter().render_verse(
+        [AlignedToken(english="to you", source_words=[word], skip_space_after=False)])
+    assert "<num>" not in out and "<sb><nn>&nbsp;</nn></sb><mb><tvm>PREP-2MS" in out
+
+
 def test_import_lists_untagged_words(tmp_path: Path, capsys: pytest.CaptureFixture) -> None:
     rows = SAMPLE.read_text(encoding="utf-8").splitlines(keepends=True)
     i = next(i for i, r in enumerate(rows) if "\tV-Qal-Perf-3ms\t" in r)

@@ -69,6 +69,9 @@ def _group_source_words(source_words: list, xlits: list, target_len: int) -> lis
 
 # ============================================================ e-Sword
 
+# e-Sword replaces <num> with a link of its own. The last <sb> rules stretch
+# that link up over the word, whichever element inside <sb> turns out to be
+# the link; without a number there is nothing to stretch.
 _ESWORD_INTERLINEAR_CSS = """
 ilb, ilbc {display:inline-block; vertical-align:top; margin: 0 0.1em 0.75em;}
 ilbc {margin-left:0;}
@@ -78,6 +81,9 @@ lm {display:inline-block; text-align:center; padding: 0.2em; gap: 3px; font-size
 ltn {color: green; padding-bottom: 0.2em;} .red i {color: #d6807f;}
 lm mb {max-width:100%;} lm > * {display:block} hb, gk {color:#065e69;} 
 sb > *, mb > * {vertical-align:normal; font-size:.7em; padding:0; line-height:.8em;}
+sb {position:relative;} sb * {position:static;} lm mb {margin-top:3px;}
+sb > *::before, sb a::before {content:""; position:absolute; left:0; right:0; bottom:0; height:320%;}
+sb > nn::before {content:none;}
 .acrostic, .ihdg, .subhdg {color:#777; font-style:italic; font-weight:bold;}
 .acrostic {text-align:center;} .ihdg {font-weight:normal;} .subhdg {font-style:normal;}
 .pshdg, .inscrip, .selah {font-style:italic;}
@@ -151,9 +157,11 @@ class ESwordReverseInterlinearFormatter(_ESwordXrefMixin, VerseFormatter):
                     for sw, xlit in group:
                         morph_tags = ''.join(f'<tvm>{code}</tvm>' for code in sw.morph_codes) or '&nbsp;'
                         lang_class = 'gk' if sw.lang == 'G' else 'hb'
+                        strongs = sw.stem.strongs
+                        num_tag = f'<num>{strongs}</num>' if strongs else '<nn>&nbsp;</nn>'
                         segments.append(
                             f'<lm><{lang_class}>{sw.text}</{lang_class}><ltn>{xlit}</ltn>'
-                            f'<sb><num>{sw.stem.strongs}</num></sb><mb>{morph_tags}</mb></lm>'
+                            f'<sb>{num_tag}</sb><mb>{morph_tags}</mb></lm>'
                         )
                     label = english if gi == 0 else '&nbsp;'
                     tag   = 'ilb' if gi == 0 else 'ilbc'
