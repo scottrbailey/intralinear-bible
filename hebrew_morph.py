@@ -242,6 +242,19 @@ _SHORT_DEFINITIONS = {
 }
 
 
+_RAW_ENDING_RE = re.compile(r'(?<= - )[a-z]{2,3}(?=</p>)')
+
+
+def _spell_out_ending(definition: str) -> str:
+    """rmac.json left some endings, mostly duals, as BSB's own letters:
+    "Noun - fd" -> "Noun - feminine dual"."""
+    def words(m: re.Match) -> str:
+        if m.group() == 'mb':
+            return 'masculine'      # see _renamed_definition
+        return describe_tail(m.group().upper()) or m.group()
+    return _RAW_ENDING_RE.sub(words, definition)
+
+
 def _renamed_definition(old: str, new: str, rmac: dict[str, str]) -> str:
     base, _, tail = new.partition('-')
     if not tail:
@@ -249,8 +262,8 @@ def _renamed_definition(old: str, new: str, rmac: dict[str, str]) -> str:
     if _PERSON_RE.match(tail) and base != 'NU':
         return _with_suffix(_SHORT_DEFINITIONS[base], tail)
     ending = describe_tail(tail)
-    if ending is None:      # `N-proper-mb`: BSB's own unexplained tail
-        return rmac[old]
+    if tail == 'MB':        # `N-proper-mb`, twice in BSB: surely a typo for "ms"
+        ending = 'masculine'
     kind = {'NP': 'Proper name', 'NU': 'Number'}[base]
     return f'<p><b>{kind}</b><br/> <b>Form:</b> {ending}</p>'
 
@@ -259,12 +272,14 @@ def build_dictionary(rmac: dict[str, str]) -> dict[str, str]:
     """data/rmac.json plus every Hebrew key defined here.
 
     Nothing is removed: the old long codes stay, so modules built before the
-    short keys still find their entries. Two faults in the old Hebrew
-    entries are corrected: ART was described as the conjunctive waw, and
-    codes with a fused pronoun suffix never mentioned it.
+    short keys still find their entries. Three faults in the old Hebrew
+    entries are corrected: ART was described as the conjunctive waw, codes
+    with a fused pronoun suffix never mentioned it, and some endings were
+    never spelled out.
     """
     entries = {}
     for code, definition in rmac.items():
+        definition = _spell_out_ending(definition)
         m = _FUSED_SUFFIX_RE.search(code)
         # PRO-3MS is a pronoun in its own right; its entry already says so.
         if m and not code.startswith('PRO-') and 'person' not in definition:

@@ -48,7 +48,10 @@
   worked in the audits. The hint is now the source's tag alone. The rule
   also skips verbs, so הִשָּׁ֤בְעָה לִּי stays *hish·shá·vᵉ·ah*. 11 words change.
 - **Wrong or incomplete RMAC entries.** `ART` was defined as the conjunctive
-  waw, and codes with a pronoun suffix (`PREP-3MS`) never mentioned it.
+  waw, codes with a pronoun suffix (`PREP-3MS`) never mentioned it, and most
+  duals only repeated their code ("Noun - fd", now "Noun - feminine dual").
+- **Morphology tags split across lines in MySword's `BRB+`.** `V-QP-3MS` broke
+  at its hyphen when two words shared a column; tags now stay whole.
 
 ## [1.1.7] - 2026-12-25
 

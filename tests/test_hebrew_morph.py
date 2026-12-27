@@ -106,6 +106,22 @@ class TestDictionary:
     def test_fused_suffix_is_mentioned(self, code: str) -> None:
         assert "3rd person masculine singular" in DICTIONARY[code]
 
+    @pytest.mark.parametrize("code,meaning", [
+        ("N-FD", "Noun - feminine dual"),
+        ("N-MD", "Noun - masculine dual"),
+        ("N-CD", "Noun - common dual"),
+        ("N-MDD", "Noun - masculine dual determinate"),
+        ("N-CDC-3MS", "Noun - common dual construct, with 3rd person masculine singular suffix"),
+        ("NUMBER-FD", "Number - feminine dual"),
+        ("NP-MB", "Proper name, masculine"),
+    ])
+    def test_dual_endings_are_spelled_out(self, code: str, meaning: str) -> None:
+        assert hm.short_meaning(DICTIONARY[code]) == meaning
+
+    def test_no_definition_ends_in_raw_letters(self) -> None:
+        raw = {k for k, d in DICTIONARY.items() if re.search(r"- [a-z]{2,3}</p>", d)}
+        assert not raw
+
     def test_definitions_use_balanced_basic_html(self) -> None:
         for key, d in DICTIONARY.items():
             for tag in ("p", "b", "i"):
@@ -177,6 +193,12 @@ class TestCompoundNames:
 
     def test_name_in_the_next_verse_does_not_count(self) -> None:
         assert self._tag([(1, None), (2, "N-proper-ms")])[0] == 0
+
+
+def test_mysword_keeps_each_tag_on_one_line() -> None:
+    # V-QP-3MS used to break at its hyphen when two words shared a column
+    [rule] = re.findall(r"ilb mg, ilbc mg \{(.*?)\}", MySwordReverseInterlinearFormatter.css)
+    assert "white-space:nowrap" in rule and "flex-wrap:wrap" in rule
 
 
 def test_import_lists_untagged_words(tmp_path: Path, capsys: pytest.CaptureFixture) -> None:

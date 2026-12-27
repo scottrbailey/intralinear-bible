@@ -182,7 +182,7 @@ ilb ro, ilbc ro {color:#065e69;} ilb rt, ilbc rt {color:#7a10ad;} ilb i, ilbc i 
 .acrostic, .ihdg, .subhdg {color:#777; font-style:italic; font-weight:bold;}
 .acrostic {text-align:center;} .ihdg {font-weight:normal;} .subhdg {font-style:normal;}
 .pshdg, .inscrip, .selah {font-style:italic;}
-ilb mg, ilbc mg {display:inline-flex; flex-direction:row; flex-wrap:wrap; gap:3px; justify-content:center}
+ilb mg, ilbc mg {display:inline-flex; flex-direction:row; flex-wrap:wrap; gap:3px; justify-content:center; white-space:nowrap}
 """
 
 _MYSWORD_INTERLINEAR_RULES = ""  # GBF tags handled natively by MySword
