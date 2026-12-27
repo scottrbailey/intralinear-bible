@@ -21,7 +21,7 @@ from mybible_writer import MyBibleWriter, _morph_meanings  # noqa: E402
 from verse_formatter import (MYBIBLE_BOOKS, MyBibleReverseInterlinearFormatter,  # noqa: E402
                              mybible_morph_key)
 
-SEP = '\u200e\u00a0/\u00a0\u200e'
+SEP = '\u200e\u00a0\u00a0\u200e'
 NBH = '\u2011'   # MyBible splits a morphology key on ordinary hyphens
 
 

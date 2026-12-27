@@ -271,9 +271,9 @@ class MySwordReverseInterlinearFormatter(_MySwordXrefMixin, VerseFormatter):
 
 # ============================================================ MyBible
 
-# Between source words that share a column. MyBible drops ordinary spaces
-# there; the marks keep the words in left-to-right order.
-_MYBIBLE_SEPARATOR = '\u200e\u00a0/\u00a0\u200e'
+# Between source words that share a column: two no-break spaces, because
+# MyBible drops ordinary ones there. The marks keep the words left to right.
+_MYBIBLE_SEPARATOR = '\u200e\u00a0\u00a0\u200e'
 
 
 def mybible_morph_key(codes: Sequence[str]) -> str:

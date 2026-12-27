@@ -229,7 +229,8 @@ it. All of this was found by testing on a device:
   `<n>` fills its middle row, `<S>` its bottom row. There is only one middle
   row, so script *and* transliteration can't both be shown.
 - Ordinary spaces between `<n>` texts disappear; the separator in
-  `reverse_interlinear.py` survives, and keeps the words left to right.
+  `reverse_interlinear.py` (two no-break spaces) survives, and keeps the words
+  left to right.
 - `<m>` is split on hyphens, and only the first part found in the module's own
   `morphology_indications` is explained. So each source word is one key with
   its whole meaning, prefixes and suffixes joined on with `+` and every hyphen
