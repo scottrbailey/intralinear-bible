@@ -222,6 +222,8 @@ def test_mybible_dictionary(weeks: dict, tmp_path: Path, monkeypatch: pytest.Mon
         pages = dict(conn.execute("SELECT topic, definition FROM dictionary"))
     assert info["default_topic"] in pages and info["is_strong"] == "false"
     assert pages["Index"].startswith("<h3>Plan 5787</h3>")
+    for cls in mysword._CLASS_PRIORITY:   # the color key covers every color
+        assert f'<td class="{cls}">' in pages["Index"]
     assert pages["12 Dec 2026"].startswith("<h3>12 December 2026</h3>")
 
     links = set(re.findall(r'href="([^"]+)"', "".join(pages.values())))

@@ -16,6 +16,8 @@
 - **The Hebrew-calendar reading plan for MyBible** (`heb_devotional/mybible.py`):
   the MySword version's linked calendar and day pages, as a MyBible dictionary
   module, `mjaa-<year>.dictionary.SQLite3`.
+- **A key to the calendar's colors** on the reading plan's Index page, in
+  MySword and MyBible.
 - **Per-mode settings** (`modes` in `config.yaml`, `mode_settings.py`). The
   `transliteration` and `output` blocks are shared; a mode lists only what it
   does differently, so `--format all` now gives BRB+ BSB's own academic

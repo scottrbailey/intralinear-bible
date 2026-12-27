@@ -91,7 +91,10 @@ _CUSTOM_CSS = (
     ".yom-tov {background-color:#FFEB3B; padding:4px;} "
     ".major-holiday {background-color:#FFF9B0; padding:4px;} "
     ".minor-holiday {background-color:#FFE5B4; padding:4px;} "
-    ".fast-day {background-color:#C8A27A; padding:4px;}"
+    ".fast-day {background-color:#C8A27A; padding:4px;} "
+    ".key {border-collapse:collapse;} "
+    ".key td {border:1px solid #ccc; padding:4px 8px;} "
+    ".key td:first-child {width:2em;}"
 )
 
 
@@ -134,6 +137,15 @@ def _annotation_class(ann: dict) -> str:
     if ann.get("subcat") == "major":
         return "major-holiday"
     return "minor-holiday"
+
+
+# The Index page's color key: each class with what _annotation_class() puts in it.
+_COLOR_KEY = (
+    ("yom-tov",       "Yom Tov (no work)"),
+    ("major-holiday", "Other major holidays, such as Chanukah and Purim"),
+    ("minor-holiday", "New moons and special Sabbaths"),
+    ("fast-day",      "Fast days"),
+)
 
 
 _CLASS_PRIORITY = {"yom-tov": 0, "fast-day": 1, "major-holiday": 2, "minor-holiday": 3}
@@ -323,11 +335,15 @@ def render_index_page(month_ids):
     """Build the Index page: an ordered list of month links in
     chronological cycle order -- not necessarily Jan-Dec, since the
     cycle starts near Simchat Torah, whichever Gregorian month that
-    falls in for the given hebrew_year."""
+    falls in for the given hebrew_year -- then a key to the calendar's
+    colors."""
     parts = ['<ol>']
     for mid in month_ids:
         parts.append(f'<li><a class="dict" href="#j {mid}">{mid}</a></li>')
     parts.append('</ol>')
+    parts.append('<h3>Calendar colors</h3><table class="key">')
+    parts += [f'<tr><td class="{cls}">&nbsp;</td><td>{text}</td></tr>' for cls, text in _COLOR_KEY]
+    parts.append('</table>')
     return "".join(parts)
 
 
