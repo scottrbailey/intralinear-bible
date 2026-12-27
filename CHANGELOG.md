@@ -13,6 +13,9 @@
   (`--format mybible --mode interlinear`): the Hebrew in its own order, right
   to left, with BSB's English under each word. MyBible sets the direction for a
   whole module, so a New Testament would be a separate one.
+- **The Hebrew-calendar reading plan for MyBible** (`heb_devotional/mybible.py`):
+  the MySword version's linked calendar and day pages, as a MyBible dictionary
+  module, `mjaa-<year>.dictionary.SQLite3`.
 - **Per-mode settings** (`modes` in `config.yaml`, `mode_settings.py`). The
   `transliteration` and `output` blocks are shared; a mode lists only what it
   does differently, so `--format all` now gives BRB+ BSB's own academic

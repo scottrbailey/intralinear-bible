@@ -115,7 +115,7 @@ If you want to use the transliterated Bible on iOS, this is your only choice.
 
 ## MyBible (MP)
 
-Only the reverse interlinear, `BRB+`, is available for MyBible. It shows the transliteration under the English, but not the original script.
+The reverse interlinear, `BRB+`, is the only Bible we have for MyBible (there is also a [reading plan](#weekly-torah-portions---bible-in-a-hebrew-year)). It shows the transliteration under the English, but not the original script.
 
 ### Step 1 — Download the Module
 
@@ -155,9 +155,10 @@ A daily devotional based on the [Messianic Jewish Association of America's](http
 - Friday/Saturday weekly Torah/Haftarah readings
 - Sunday/Thursday Bible in a (Hebrew) year readings
 - Includes information on major and minor holidays, new moons and fast days
-- MySword version includes an interactive calendar with both Gregorian and Hebrew dates
+- MySword and MyBible versions include an interactive calendar with both Gregorian and Hebrew dates
 - 5787 Reading Plan downloads:
   - **[mjaa-5787.bok.mybible](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/mjaa-5787.bok.mybible)** MySword Reading Plan + Calendar (available under Books)
+  - **[mjaa-5787.dictionary.SQLite3](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/mjaa-5787.dictionary.SQLite3)** MyBible Reading Plan + Calendar. Keep the full file name when you import it. Then open the menu, tap **Open dictionary window** and choose `mjaa-5787`.
   - **[mjaa-5787.refi](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/mjaa-5787.refi)**  e-Sword Reading Plan + Calendar (available under "Reference").  _Phones and tablets only._
   - **[mjaa-5787.devi](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/mjaa-5787.devi)**  e-Sword Devotional, **No calendar** (available under "Devotional" or "Today"). _Also works with desktop version of e-Sword._
 <img src="assets/mjaa_cal_mysword.jpg" width="360"  alt="Hebrew calendar on MySword"/>

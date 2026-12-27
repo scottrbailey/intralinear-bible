@@ -65,6 +65,7 @@ import calendar
 import json
 import os
 import sqlite3
+from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -361,18 +362,28 @@ def _add_lead_in_days(day_entries, rosh_hashanah):
         d += timedelta(days=1)
 
 
-def generate_journal(reading_plan_path, hebrew_year, output_path,
-                      title, abbreviation, description, author="",
-                      first_week_name="Bereshit", parashah_translations_path=None):
+@dataclass(frozen=True)
+class Page:
+    """One page of the reading plan: `id` is what links to it name, `day`
+    is None for the Index and month pages."""
+    id: str
+    html: str
+    day: date | None = None
+
+
+def build_pages(reading_plan_path: Path, hebrew_year: int,
+                first_week_name: str = "Bereshit",
+                parashah_translations_path: Path | None = None) -> list[Page]:
     """
-    Mirrors esword.generate_devi()'s inputs -- see that docstring for
-    hebrew_year/parashah_translations_path (no table_db here: this
-    format needs no bsb_tables.db lookup at all, see this module's
-    docstring). Builds a MySword Journal-format reference book instead
-    of an e-Sword .devi: one 'Index' row, one row per real-date-qualified
-    month ("October 2026"), and one row per real reading date -- see
-    this module's docstring for why no Month/Day merging is needed here
-    the way it is for e-Sword.
+    Every page of one cycle's reading plan, in reading order: 'Index', one
+    per real-date-qualified month ("October 2026"), and one per real
+    reading date -- see this module's docstring for why no Month/Day
+    merging is needed here the way it is for e-Sword. Links are MySword's;
+    heb_devotional.mybible converts them to MyBible's.
+
+    See esword.generate_devi()'s docstring for
+    hebrew_year/parashah_translations_path (no table_db here: these pages
+    need no bsb_tables.db lookup at all, see this module's docstring).
     """
     weeks = load_reading_plan(reading_plan_path)
     num_weeks = len(weeks)
@@ -412,6 +423,47 @@ def generate_journal(reading_plan_path, hebrew_year, output_path,
         print(f"WARNING: {len(missing_translations)} week name(s) have no entry in "
               f"{parashah_translations_path.name}: {missing_translations}")
 
+    month_keys = sorted({(dt.year, dt.month) for dt in day_entries})
+    month_ids = [_month_id(date(y, m, 1)) for y, m in month_keys]
+
+    pages = [Page("Index", render_index_page(month_ids))]
+
+    for i, (y, m) in enumerate(month_keys):
+        mid = month_ids[i]
+        prev_id = month_ids[i - 1] if i > 0 else None
+        next_id = month_ids[i + 1] if i < len(month_ids) - 1 else None
+        pages.append(Page(mid, render_month_page(y, m, day_entries, annotations, hdates, prev_id, next_id)))
+
+    missing_hdate = []
+    sorted_dates = sorted(day_entries)
+    for i, dt in enumerate(sorted_dates):
+        hd = hdates.get(dt)
+        if hd is None:
+            missing_hdate.append(dt)
+        prev_dt = sorted_dates[i - 1] if i > 0 else None
+        next_dt = sorted_dates[i + 1] if i < len(sorted_dates) - 1 else None
+        html = render_day_page(dt, day_entries[dt], annotations.get(dt, []), book_lookup,
+                                unresolved_refs, parashah_translations, hd, prev_dt, next_dt)
+        pages.append(Page(_day_id(dt), html, dt))
+
+    if missing_hdate:
+        print(f"WARNING: {len(missing_hdate)} day(s) had no hdate from Hebcal "
+              f"(check the derived cycle window covers the full range): {missing_hdate[:5]}...")
+
+    if unresolved_refs:
+        print(f"WARNING: {len(unresolved_refs)} reference(s) could not be resolved to a "
+              f"book abbreviation and were left as plain text (no link): {unresolved_refs}")
+
+    return pages
+
+
+def generate_journal(reading_plan_path, hebrew_year, output_path,
+                      title, abbreviation, description, author="",
+                      first_week_name="Bereshit", parashah_translations_path=None):
+    """Write build_pages()'s pages as a MySword Journal-format reference
+    book, one row each. Returns the number of day pages."""
+    pages = build_pages(reading_plan_path, hebrew_year, first_week_name, parashah_translations_path)
+
     if os.path.exists(output_path):
         os.remove(output_path)
     conn = sqlite3.connect(output_path)
@@ -437,53 +489,17 @@ def generate_journal(reading_plan_path, hebrew_year, output_path,
         (abbreviation, title, abbreviation, author, description, "1.0", "eng", 1, _CUSTOM_CSS, 0),
     )
 
-    order = 0
-
-    def insert_row(row_id, row_title, content, row_date=None):
-        nonlocal order
-        order += 1
-        cur.execute(
-            "INSERT INTO journal (id, title, date, content, relativeorder, hidden) "
-            "VALUES (?,?,?,?,?,0)",
-            (row_id, row_title, row_date, content, order),
-        )
-
-    month_keys = sorted({(dt.year, dt.month) for dt in day_entries})
-    month_ids = [_month_id(date(y, m, 1)) for y, m in month_keys]
-
-    insert_row("Index", "Index", render_index_page(month_ids))
-
-    for i, (y, m) in enumerate(month_keys):
-        mid = month_ids[i]
-        prev_id = month_ids[i - 1] if i > 0 else None
-        next_id = month_ids[i + 1] if i < len(month_ids) - 1 else None
-        insert_row(mid, mid, render_month_page(y, m, day_entries, annotations, hdates, prev_id, next_id))
-
-    missing_hdate = []
-    sorted_dates = sorted(day_entries)
-    for i, dt in enumerate(sorted_dates):
-        hd = hdates.get(dt)
-        if hd is None:
-            missing_hdate.append(dt)
-        prev_dt = sorted_dates[i - 1] if i > 0 else None
-        next_dt = sorted_dates[i + 1] if i < len(sorted_dates) - 1 else None
-        html = render_day_page(dt, day_entries[dt], annotations.get(dt, []), book_lookup,
-                                unresolved_refs, parashah_translations, hd, prev_dt, next_dt)
-        did = _day_id(dt)
-        insert_row(did, did, html, row_date=dt.isoformat())
+    cur.executemany(
+        "INSERT INTO journal (id, title, date, content, relativeorder, hidden) "
+        "VALUES (?,?,?,?,?,0)",
+        [(page.id, page.id, page.day and page.day.isoformat(), page.html, order)
+         for order, page in enumerate(pages, start=1)],
+    )
 
     conn.commit()
     conn.close()
 
-    if missing_hdate:
-        print(f"WARNING: {len(missing_hdate)} day(s) had no hdate from Hebcal "
-              f"(check the derived cycle window covers the full range): {missing_hdate[:5]}...")
-
-    if unresolved_refs:
-        print(f"WARNING: {len(unresolved_refs)} reference(s) could not be resolved to a "
-              f"book abbreviation and were left as plain text (no link): {unresolved_refs}")
-
-    return len(day_entries)
+    return sum(page.day is not None for page in pages)
 
 
 if __name__ == "__main__":

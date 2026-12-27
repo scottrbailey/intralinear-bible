@@ -21,6 +21,7 @@ default 5786):
     python -m heb_devotional.esword [hebrew_year]        # e-Sword Devotional (.devi)
     python -m heb_devotional.esword_book [hebrew_year]   # e-Sword Book (.refi)
     python -m heb_devotional.mysword [hebrew_year]       # MySword Journal (.bok.mybible)
+    python -m heb_devotional.mybible [hebrew_year]       # MyBible dictionary (.dictionary.SQLite3)
 See docs/DEVELOPMENT.md's Devotional Modules section for more detail on
 each format.
 

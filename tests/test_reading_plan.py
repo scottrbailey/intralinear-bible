@@ -8,6 +8,8 @@ No network: Hebcal responses are synthesized from the plan's own week
 names, so these exercise the date logic without a live fetch.
 """
 import json
+import re
+import sqlite3
 import sys
 from datetime import date, timedelta
 from pathlib import Path
@@ -18,6 +20,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "utils"))
 
+from heb_devotional import mysword  # noqa: E402
+from heb_devotional.mybible import convert_links, generate_dictionary  # noqa: E402
 from heb_devotional.reading_plan import (  # noqa: E402
     _book_name_to_abbrev, build_day_entries, check_plan_fits_cycle,
     derive_week_saturdays, load_reading_plan, plan_path_for_year,
@@ -185,6 +189,44 @@ class TestLeapYearDateMapping:
         assert len(days) == (cycle_end - cycle_start).days + 1
         assert days[cycle_end][0][1] == "Shmini Atzeret"
         assert ("Purim", None, ["Exodus 17:8-16", "Esther 1-10"]) in days[date(2027, 3, 23)]
+
+
+# ── MyBible dictionary ───────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("mysword, mybible", [
+    ("#j 12 Dec 2026", "S:12 Dec 2026"),
+    ("#b23.28.1&w=1", "B:290 28"),             # whole chapter
+    ("#b1.1.1", "B:10 1:1"),
+    ("#b11.7.40-50", "B:110 7:40-50"),
+    ("#b1.41.1-44.17", "B:10 41:1-44:17"),
+])
+def test_mybible_links(mysword: str, mybible: str) -> None:
+    assert convert_links(f'<a href="{mysword}">x</a>') == f'<a href="{mybible}">x</a>'
+
+
+def test_mybible_dictionary(weeks: dict, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    cycle_start, cycle_end = CYCLE_5787
+    rosh_hashana = date(2026, 9, 12)
+    hebcal = _fake_hebcal(weeks, cycle_start + timedelta(days=6))
+    hebcal["items"] += [{"date": day, "title": title, "category": "holiday"} for day, title in (
+        ("2026-10-04", "Simchat Torah"), ("2027-03-23", "Purim"), ("2027-10-11", "Yom Kippur"))]
+    monkeypatch.setattr(mysword, "find_cycle_window", lambda *a, **k: (rosh_hashana, cycle_start, cycle_end))
+    monkeypatch.setattr(mysword, "fetch_hebcal", lambda *a: hebcal)
+
+    path = tmp_path / "mjaa-5787.dictionary.SQLite3"
+    count = generate_dictionary(DATA / "parshat-5787.json", 5787, path, "Plan 5787", "About it")
+    assert count == (cycle_end - rosh_hashana).days + 1
+
+    with sqlite3.connect(path) as conn:
+        info = dict(conn.execute("SELECT * FROM info"))
+        pages = dict(conn.execute("SELECT topic, definition FROM dictionary"))
+    assert info["default_topic"] in pages and info["is_strong"] == "false"
+    assert pages["Index"].startswith("<h3>Plan 5787</h3>")
+    assert pages["12 Dec 2026"].startswith("<h3>12 December 2026</h3>")
+
+    links = set(re.findall(r'href="([^"]+)"', "".join(pages.values())))
+    assert all(link.startswith(("S:", "B:")) for link in links)
+    assert {link[2:] for link in links if link.startswith("S:")} <= pages.keys()
 
 
 # ── MJAA page importer ──────────────────────────────────────────────────────

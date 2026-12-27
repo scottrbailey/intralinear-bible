@@ -294,7 +294,8 @@ intralinear-bible/
 ├── heb_devotional/       # separate pipeline — see Devotional Modules below
 │   ├── reading_plan.py   # Hebcal fetch, day/date assignment, reference resolution (shared)
 │   ├── esword.py         # .devi rendering + SQLite writing
-│   └── mysword.py        # MySword Journal-format rendering + SQLite writing
+│   ├── mysword.py        # MySword Journal-format rendering + SQLite writing
+│   └── mybible.py        # MyBible dictionary: mysword.py's pages, links converted
 └── data/
     ├── books.db                # book metadata (osis_id, display_abbrev, usfm_number, testament)
     ├── bsb_annotations.json    # section headers and translator footnotes (AlignmentComposer path)
@@ -473,7 +474,8 @@ current limitations and open questions.
 A separate pipeline, `heb_devotional/`, generates a Hebrew-calendar
 reading-plan devotional module — e-Sword Daily Devotional (`.devi`),
 e-Sword generic Book-format reference module (`.refi`), MySword
-Journal-format reference book (`.bok.mybible`) — from `data/parshat-<year>.json`
+Journal-format reference book (`.bok.mybible`), MyBible dictionary module
+(`.dictionary.SQLite3`) — from `data/parshat-<year>.json`
 (the MJAA "Bible in a Year" reading plan: weekly Torah/Haftarah portions plus
 daily OT/NT readings, keyed to Simchat Torah through Simchat Torah) and a
 live [Hebcal](https://www.hebcal.com/) fetch, which supplies each week's real
@@ -491,13 +493,14 @@ change) — so it isn't wired into `main.py`.
 python -m heb_devotional.esword [hebrew_year]        # e-Sword .devi
 python -m heb_devotional.esword_book [hebrew_year]   # e-Sword Book .refi
 python -m heb_devotional.mysword [hebrew_year]       # MySword Journal .bok.mybible
+python -m heb_devotional.mybible [hebrew_year]       # MyBible .dictionary.SQLite3
 ```
 
 `hebrew_year` is the Hebrew year the cycle's Bereshit falls in — optional,
 defaults to 5786. e-Sword needs `data/bsb_tables.db` (fills in real verse
 ranges: its `<ref>` tag, unlike MySword's own bible link, doesn't resolve a
 bare "book chapter" reference — see `utils/import_bsb_table.py`); MySword
-needs no such lookup.
+and MyBible need no such lookup.
 
 The reading plan comes from `data/parshat-<hebrew_year>.json`, falling back
 to `data/parshat.json` (5786) when there isn't one. Before any dates are
@@ -591,6 +594,11 @@ importer reads the web page instead:
   popup" suffix, used for a bare chapter reference with no verse given).
   CSS lives once in `details.customcss` (e-Sword's `.devi` Details table
   has no such column, hence the per-row inline `<style>` there instead).
+- `heb_devotional/mybible.py` — MyBible dictionary module. Uses the pages
+  from `mysword.py`'s `build_pages()` and converts their links (`S:<topic>`,
+  `B:<book> <chapter>:<verse>`), so the two versions can't drift apart. A
+  dictionary because MyBible's reading plans hold only verse ranges, and a
+  devotions module never appeared in the app (tried on-device).
 
 ### Data
 
