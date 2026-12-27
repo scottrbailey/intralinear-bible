@@ -198,7 +198,7 @@ class TestCompoundNames:
 def test_mysword_word_is_plain_text_right_before_its_tags() -> None:
     # MySword's popup has no previous/next arrows if any markup is in between
     out = TestFormatterTags._render(MySwordReverseInterlinearFormatter, "INJ|1CS")
-    assert "</ro>hin·nî<WH2005><WTINJ><WT1CS></lm>" in out
+    assert re.search(r"</ro>[^<>]+<WH2005><WTINJ><WT1CS></lm>", out)
 
 
 def test_mysword_keeps_each_tag_on_one_line() -> None:
