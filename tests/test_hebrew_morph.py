@@ -207,6 +207,11 @@ def test_mysword_keeps_each_tag_on_one_line() -> None:
     assert "white-space:nowrap" in rule
 
 
+def test_esword_link_box_holds_the_word_but_not_its_tags() -> None:
+    out = TestFormatterTags._render(ESwordReverseInterlinearFormatter, "INJ|1CS")
+    assert re.search(r"<lm><wd><hb>[^<]+</hb><ltn>[^<]+</ltn><sb><num>H2005</num></sb></wd><mb>", out)
+
+
 def test_esword_word_without_a_number_has_no_link() -> None:
     # e-Sword's link is stretched over the word, so an empty one would be tappable
     word = SourceWord(tokens=[], stem=SourceToken(
@@ -214,7 +219,7 @@ def test_esword_word_without_a_number_has_no_link() -> None:
         morph="PREP-2MS", lang="H", translit="lāḵ"), text="לָךְ", lang="H")
     out = ESwordReverseInterlinearFormatter().render_verse(
         [AlignedToken(english="to you", source_words=[word], skip_space_after=False)])
-    assert "<num>" not in out and "<sb><nn>&nbsp;</nn></sb><mb><tvm>PREP-2MS" in out
+    assert "<num>" not in out and "<sb><nn>&nbsp;</nn></sb></wd><mb><tvm>PREP-2MS" in out
 
 
 def test_import_lists_untagged_words(tmp_path: Path, capsys: pytest.CaptureFixture) -> None:

@@ -69,9 +69,11 @@ def _group_source_words(source_words: list, xlits: list, target_len: int) -> lis
 
 # ============================================================ e-Sword
 
-# e-Sword replaces <num> with a link of its own. The last <sb> rules stretch
-# that link up over the word, whichever element inside <sb> turns out to be
-# the link; without a number there is nothing to stretch.
+# e-Sword replaces <num> with a link of its own. The ::before rules stretch that
+# link over all of <wd> (word, transliteration, number), whichever element
+# inside <sb> turns out to be the link. Nothing between <wd> and the link may be
+# positioned, or it would fill that instead. (Sizing it from the number's own
+# row fell short on a device: e-Sword's row is lower than a browser's.)
 _ESWORD_INTERLINEAR_CSS = """
 ilb, ilbc {display:inline-block; vertical-align:top; margin: 0 0.1em 0.75em;}
 ilbc {margin-left:0;}
@@ -81,8 +83,9 @@ lm {display:inline-block; text-align:center; padding: 0.2em; gap: 3px; font-size
 ltn {color: green; padding-bottom: 0.2em;} .red i {color: #d6807f;}
 lm mb {max-width:100%;} lm > * {display:block} hb, gk {color:#065e69;} 
 sb > *, mb > * {vertical-align:normal; font-size:.7em; padding:0; line-height:.8em;}
-sb {position:relative;} sb * {position:static;} lm mb {margin-top:3px;}
-sb > *::before, sb a::before {content:""; position:absolute; left:0; right:0; bottom:0; height:320%;}
+wd {position:relative;} wd > * {display:block;} lm mb {margin-top:3px;}
+sb, sb * {position:static !important;}
+sb > *::before, sb a::before {content:""; position:absolute; top:0; left:0; right:0; bottom:0;}
 sb > nn::before {content:none;}
 .acrostic, .ihdg, .subhdg {color:#777; font-style:italic; font-weight:bold;}
 .acrostic {text-align:center;} .ihdg {font-weight:normal;} .subhdg {font-style:normal;}
@@ -160,8 +163,8 @@ class ESwordReverseInterlinearFormatter(_ESwordXrefMixin, VerseFormatter):
                         strongs = sw.stem.strongs
                         num_tag = f'<num>{strongs}</num>' if strongs else '<nn>&nbsp;</nn>'
                         segments.append(
-                            f'<lm><{lang_class}>{sw.text}</{lang_class}><ltn>{xlit}</ltn>'
-                            f'<sb>{num_tag}</sb><mb>{morph_tags}</mb></lm>'
+                            f'<lm><wd><{lang_class}>{sw.text}</{lang_class}><ltn>{xlit}</ltn>'
+                            f'<sb>{num_tag}</sb></wd><mb>{morph_tags}</mb></lm>'
                         )
                     label = english if gi == 0 else '&nbsp;'
                     tag   = 'ilb' if gi == 0 else 'ilbc'
