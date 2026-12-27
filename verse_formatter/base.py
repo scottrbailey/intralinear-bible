@@ -285,7 +285,8 @@ class VerseFormatter(ABC):
                      page (see module_info()); empty = use description
       level_description — HTML filling {{level_description}} in that page,
                      for modules that share one file (BTB-L1/L2/L3)
-      publish_date   — date translation was published (YYYY-MM-DD)
+      publish_date   — date of the BSB text revision used (YYYY-MM-DD); update it
+                     with the credits when bsb_tables.tsv is replaced
       css            — CSS string inserted into the module (empty if not applicable)
       verse_rules    — VerseRules transform string (MySword only; empty otherwise)
       bracket_replacement — controls [bracket]-marked supplied-word handling
@@ -320,7 +321,7 @@ class VerseFormatter(ABC):
     description:    str = MODULE_DESCRIPTION
     info_file:      str = ""
     level_description: str = ""
-    publish_date:   str = "2020-12-01"
+    publish_date:   str = "2026-07-31"
     css:            str = ""
     verse_rules:    str = ""
     bracket_replacement: tuple = ('', '')

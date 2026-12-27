@@ -33,6 +33,7 @@
 ### Changed
 - **Credits name the BSB's 3rd printing (2026 text)**, now public domain,
   instead of 2022 and CC BY-SA. The translation tables' credit is unchanged.
+  MySword's publish date is now 2026-07-31, the date of that text.
 - **MyBible modules describe themselves properly**: a short description in the
   list of modules, a history of changes, and the full page as the Bible's
   Introduction.
