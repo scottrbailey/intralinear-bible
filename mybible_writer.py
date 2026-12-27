@@ -22,8 +22,9 @@ from verse_formatter import MYBIBLE_BOOKS, mybible_morph_key
 _RMAC_JSON = Path(__file__).resolve().parent / 'data' / 'rmac.json'
 _BOOKS_DB  = Path(__file__).resolve().parent / 'data' / 'books.db'
 
-_ORIGIN = ('https://github.com/scottrbailey/intralinear-bible. Berean Standard Bible and BSB '
-           'Translation Tables, Bible Hub, https://berean.bible. CC BY-SA 4.0.')
+_ORIGIN = ('https://github.com/scottrbailey/intralinear-bible. Berean Standard Bible '
+           '(2026 text, public domain) and BSB Translation Tables (CC BY-SA 4.0), Bible Hub, '
+           'https://berean.bible.')
 
 
 def _morph_meanings(parsings: set[tuple[str, ...]]) -> dict[str, str]:
@@ -119,8 +120,11 @@ class MyBibleWriter(SQLiteBibleWriter):
             "INSERT INTO morphology_indications VALUES (?, '', 'en', ?)",
             _morph_meanings(self._parsings).items())
         self._insert_info(self.conn, self.profile.module_name,
+                          self.profile.summary, introduction_string='Introduction',
                           chapter_string='Chapter', strong_numbers='true',
                           right_to_left=str(self.profile.right_to_left).lower())
+        self.conn.execute('INSERT INTO introductions VALUES (0, ?)',
+                          (self.profile.module_info(self.version),))
 
     # --------------------------------------------------------------- internals
 
@@ -134,6 +138,8 @@ class MyBibleWriter(SQLiteBibleWriter):
                                 long_name TEXT, sorting_order NUMERIC);
             CREATE TABLE verses (book_number NUMERIC, chapter NUMERIC, verse NUMERIC, text TEXT);
             CREATE UNIQUE INDEX verses_index ON verses (book_number, chapter, verse);
+            CREATE TABLE introductions (book_number NUMERIC, introduction TEXT,
+                                        PRIMARY KEY (book_number));
             CREATE TABLE stories (book_number NUMERIC, chapter NUMERIC, verse NUMERIC,
                                   order_if_several NUMERIC, title TEXT);
             CREATE UNIQUE INDEX stories_index
@@ -168,13 +174,17 @@ class MyBibleWriter(SQLiteBibleWriter):
              for usfm, short, code in names
              for number, color in [MYBIBLE_BOOKS[usfm]] if number in present])
 
-    def _insert_info(self, conn: sqlite3.Connection, description: str, **extra: str) -> None:
+    def _insert_info(self, conn: sqlite3.Connection, description: str, summary: str,
+                     **extra: str) -> None:
+        """Fill the info table. `summary` is what the list of modules shows
+        under the name: plain text, because the full page didn't show there."""
         values = {
-            'language':          'en',
-            'description':       description,
-            'detailed_info':     self.profile.module_info(self.version),
-            'origin':            _ORIGIN,
-            'russian_numbering': 'false',
+            'language':           'en',
+            'description':        description,
+            'detailed_info':      f'{summary} Version {self.version}.',
+            'history_of_changes': self.profile.module_history(),
+            'origin':             _ORIGIN,
+            'russian_numbering':  'false',
             **extra,
         }
         conn.executemany('INSERT INTO info VALUES (?,?)', values.items())
@@ -194,7 +204,9 @@ class MyBibleWriter(SQLiteBibleWriter):
             CREATE INDEX commentaries_index
                 ON commentaries (book_number, chapter_number_from, verse_number_from);
         ''')
-        self._insert_info(conn, f'{self.profile.module_name} - Footnotes', is_footnotes='true')
+        self._insert_info(conn, f'{self.profile.module_name} - Footnotes',
+                          f"The translators' notes for {self.profile.abbreviation}.",
+                          is_footnotes='true')
         conn.executemany('INSERT INTO commentaries VALUES (?,?,?,NULL,NULL,0,?,?)', self._footnotes)
         conn.commit()
         conn.close()

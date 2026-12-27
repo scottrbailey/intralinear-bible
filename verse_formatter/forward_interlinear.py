@@ -196,6 +196,9 @@ class MyBibleForwardInterlinearOTFormatter(_MyBibleXrefMixin, VerseFormatter):
     abbreviation   = "BFI-OT+"
     module_name    = "Berean Forward Interlinear Bible - Old Testament"
     info_file      = "BFI_MyBible.html"
+    history_file   = "BFI_MyBible.history.txt"
+    summary        = ("The Hebrew and Aramaic Old Testament in its own word order, with the English of the "
+                      "Berean Standard Bible, Strong's number and grammar of each word.")
     file_extension = ".SQLite3"
     testament      = 'OT'
     right_to_left  = True

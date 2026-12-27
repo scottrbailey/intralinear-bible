@@ -52,7 +52,7 @@ This work is licensed under [CC BY-SA 4.0](http://creativecommons.org/licenses/b
 
 ### Attribution
 
-- **Berean Standard Bible** © 2022 Bible Hub — [bereanbible.com](https://bereanbible.com) — CC BY-SA 4.0
+- **Berean Standard Bible**, 3rd printing (2026 text), Bible Hub — [bereanbible.com](https://bereanbible.com) — Public Domain
 - **BSB Interlinear Tables** © Bible Hub — [berean.bible/downloads.htm](https://berean.bible/downloads.htm) — CC BY-SA 4.0
 - **Macula Hebrew** © Clear Bible / unfoldingWord — [github.com/Clear-Bible/macula-hebrew](https://github.com/Clear-Bible/macula-hebrew) — CC BY 4.0
 - **Macula Greek** © Clear Bible / unfoldingWord — [github.com/Clear-Bible/macula-greek](https://github.com/Clear-Bible/macula-greek) — CC BY 4.0

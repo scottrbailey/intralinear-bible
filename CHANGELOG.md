@@ -31,6 +31,11 @@
   the small number.
 
 ### Changed
+- **Credits name the BSB's 3rd printing (2026 text)**, now public domain,
+  instead of 2022 and CC BY-SA. The translation tables' credit is unchanged.
+- **MyBible modules describe themselves properly**: a short description in the
+  list of modules, a history of changes, and the full page as the Bible's
+  Introduction.
 - **The reverse interlinear uses the BTB's transliteration** instead of BSB's
   academic one: simpler to read aloud, with the stressed syllable marked.
 - **The forward interlinear draft BSFI is now `BFI+`**, to pair with `BRI+`.

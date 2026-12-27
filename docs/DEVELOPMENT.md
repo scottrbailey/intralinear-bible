@@ -243,6 +243,15 @@ it. All of this was found by testing on a device:
   Greek included, so a forward interlinear needs a module per Testament.
 - `<t>` (poetry) does nothing, and `<br/>` inside `<n>` breaks the layout.
 
+- The list of modules shows `detailed_info` under a module's name. Our full
+  "about" page didn't show there, so that field is one line of plain text (the
+  formatter's `summary`) and the page is the module's Introduction instead.
+
+The document icon in that list is meant to show `history_of_changes`: for the
+Bibles, `data/module_info/*.history.txt`; for the reading plan, `_HISTORY` in
+`heb_devotional/mybible.py`. Add a date and a line for readers at each release
+that changes the module, newest first.
+
 Verse numbers may not have gaps, so verses BSB skips get an empty row. That also
 keeps the numbering the same as the KJV's.
 
@@ -311,7 +320,8 @@ intralinear-bible/
     ├── parshat-<year>.json     # one per later Hebrew year (utils/import_mjaa_plan.py)
     ├── parashah_translations.json  # English translation of each parashah name
     ├── module_info/            # each module's "about" page (BTB.html, BRI.html, BRI_MyBible.html): plain HTML,
-    │                           #   {{placeholders}} filled by VerseFormatter.module_info()
+    │                           #   {{placeholders}} filled by VerseFormatter.module_info();
+    │                           #   *.history.txt: MyBible's change history, see MyBible (MP) notes
     └── translit_reviewed.yaml  # audit patterns already reviewed (see Checking transliteration)
 ```
 
@@ -710,7 +720,7 @@ count, so the next jump is measured from there.
 
 ### Attribution
 
-- **Berean Standard Bible** © 2022 Bible Hub — [bereanbible.com](https://bereanbible.com) — CC BY-SA 4.0
+- **Berean Standard Bible**, 3rd printing (2026 text), Bible Hub — [bereanbible.com](https://bereanbible.com) — Public Domain
 - **BSB Interlinear Tables** (`bsb_tables.tsv`, `TableComposer` data source — Option A above) © Bible Hub — [berean.bible/downloads.htm](https://berean.bible/downloads.htm) — CC BY-SA 4.0
 - **Strong's Hebrew Dictionary** (`data/HebrewStrong.xml`, BTB-L1/L2 lemma transliteration) — [openscriptures/HebrewLexicon](https://github.com/openscriptures/HebrewLexicon) — Public Domain
 - **Strong's Greek Dictionary** (`data/strongsgreek.xml`, BTB-L1/L2 lemma transliteration) — [morphgnt/strongs-dictionary-xml](https://github.com/morphgnt/strongs-dictionary-xml) — Public Domain

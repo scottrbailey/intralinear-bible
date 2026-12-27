@@ -121,9 +121,10 @@ class TestMorphology:
         assert not [code for code in build_dictionary(rmac) if '+' in code]
 
 
-def build(tmp_path: Path, verses: list[tuple], **output) -> MyBibleWriter:
+def build(tmp_path: Path, verses: list[tuple],
+          cls: type = MyBibleReverseInterlinearFormatter, **output) -> MyBibleWriter:
     settings = {'headers': 1, 'notes': 1, 'xref': 1, 'red_letter': 1, **output}
-    writer = MyBibleWriter(formatter(), version='9.9', **settings)
+    writer = MyBibleWriter(cls(lambda *a, provided='', **k: provided), version='9.9', **settings)
     writer.open(tmp_path)
     for ref, tokens, header, xrefs in verses:
         writer.add_verse(ref, tokens, header=header, xrefs=xrefs)
@@ -200,7 +201,25 @@ class TestModule:
         info = dict(rows(build(tmp_path, VERSES).output_path, 'SELECT * FROM info'))
         assert info['description'] == 'Berean Reverse Interlinear Bible'
         assert info['strong_numbers'] == 'true' and info['russian_numbering'] == 'false'
-        assert 'Version 9.9' in info['detailed_info']
+        assert info['introduction_string'] == 'Introduction'
+
+    @pytest.mark.parametrize('cls', [MyBibleReverseInterlinearFormatter,
+                                     MyBibleForwardInterlinearOTFormatter])
+    def test_module_list_gets_plain_text(self, tmp_path: Path, cls: type) -> None:
+        """Regression: the list of modules showed no description (it was the
+        whole HTML page) and no history of changes."""
+        writer = build(tmp_path, VERSES, cls)
+        for path in writer.output_files:
+            info = dict(rows(path, 'SELECT * FROM info'))
+            assert info['detailed_info'].endswith(' Version 9.9.')
+            assert not re.search(r'[<>&\n]', info['detailed_info'])
+            assert len(info['detailed_info']) < 250
+            assert re.match(r'\d{4}-\d\d-\d\d\n\S', info['history_of_changes'])
+
+    def test_full_page_is_the_introduction(self, tmp_path: Path) -> None:
+        (book, page), = rows(build(tmp_path, VERSES).output_path, 'SELECT * FROM introductions')
+        assert book == 0
+        assert page.startswith('<h1>') and 'Version 9.9' in page
 
     def test_everything_off_leaves_no_stale_footnotes(self, tmp_path: Path) -> None:
         old = build(tmp_path, VERSES).footnotes_path

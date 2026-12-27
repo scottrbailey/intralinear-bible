@@ -548,10 +548,21 @@ class _MyBibleXrefMixin:
     module: `testament` ('OT' or 'NT'; None for both) and `right_to_left`,
     MyBible's switch for the order of the columns. It applies to the whole
     module, so Hebrew and Greek word order can't share one.
+
+    `summary` (plain text) is the module's description in MyBible's list of
+    modules, and `history_file` the file in data/module_info/ with its
+    history of changes, see module_history().
     """
     red_letter_tags = ('<J>', '</J>')
     testament: str | None = None
     right_to_left: bool   = False
+    summary: str          = ""
+    history_file: str     = ""
+
+    @classmethod
+    def module_history(cls) -> str:
+        """The module's history of changes for readers, newest first."""
+        return (MODULE_INFO_DIR / cls.history_file).read_text(encoding='utf-8').strip()
 
     @classmethod
     def file_stem(cls) -> str:

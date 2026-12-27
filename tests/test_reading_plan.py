@@ -221,6 +221,7 @@ def test_mybible_dictionary(weeks: dict, tmp_path: Path, monkeypatch: pytest.Mon
         info = dict(conn.execute("SELECT * FROM info"))
         pages = dict(conn.execute("SELECT topic, definition FROM dictionary"))
     assert info["default_topic"] in pages and info["is_strong"] == "false"
+    assert info["detailed_info"] == "About it" and info["history_of_changes"].startswith("20")
     assert pages["Index"].startswith("<h3>Plan 5787</h3>")
     for cls in mysword._CLASS_PRIORITY:   # the color key covers every color
         assert f'<td class="{cls}">' in pages["Index"]

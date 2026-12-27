@@ -37,6 +37,9 @@ _CSS = (
     " .yom-tov a, .major-holiday a, .minor-holiday a, .fast-day a {color:#0b3d91;}"
 )
 
+# Shown by the document icon in MyBible's list of modules, newest first.
+_HISTORY = '2026-12-27\nFirst version for MyBible.'
+
 _BIBLE_LINK_RE = re.compile(r'"#b(\d+)\.(\d+)\.([\d.-]+)(&w=1)?"')
 
 
@@ -77,7 +80,8 @@ def generate_dictionary(reading_plan_path: Path, hebrew_year: int, output_path: 
     conn.executemany('INSERT INTO info VALUES (?,?)', {
         'language':          'en',
         'description':       title,
-        'detailed_info':     f'<h3>{title}</h3><p>{description}</p>',
+        'detailed_info':     description,
+        'history_of_changes': _HISTORY,
         'origin':            ('https://github.com/scottrbailey/intralinear-bible. Reading plan: '
                               'https://mjaa.org/bible-in-a-year/. Calendar: https://www.hebcal.com'),
         'russian_numbering': 'false',

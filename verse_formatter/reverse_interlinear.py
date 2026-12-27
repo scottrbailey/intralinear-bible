@@ -322,6 +322,9 @@ class MyBibleReverseInterlinearFormatter(_MyBibleXrefMixin, VerseFormatter):
     abbreviation   = "BRI+"
     module_name    = "Berean Reverse Interlinear Bible"
     info_file      = "BRI_MyBible.html"
+    history_file   = "BRI_MyBible.history.txt"
+    summary        = ("The Berean Standard Bible in English word order, with the transliteration, "
+                      "Strong's number and grammar of the Hebrew, Aramaic or Greek behind each word.")
     file_extension = ".SQLite3"
     bracket_replacement = ('<i>', '</i>')
 
