@@ -67,9 +67,13 @@ class MyBibleWriter(SQLiteBibleWriter):
 
     def add_verse(self, osis_ref: str, tokens: list,
                   header: str = None, xrefs: dict = None) -> None:
-        """Insert one verse, with its headings and footnotes in their own tables."""
+        """Insert one verse, with its headings and footnotes in their own
+        tables; ignored if the module doesn't cover its Testament."""
         osis_book, chapter, verse = osis_ref.split('.')
-        book  = MYBIBLE_BOOKS[self._book_num(osis_book)][0]
+        usfm = self._book_num(osis_book)
+        if self.profile.testament not in (None, 'OT' if usfm <= 39 else 'NT'):
+            return
+        book  = MYBIBLE_BOOKS[usfm][0]
         place = (book, int(chapter), int(verse))
 
         if place[:2] != self._current_chapter:
@@ -116,7 +120,7 @@ class MyBibleWriter(SQLiteBibleWriter):
             _morph_meanings(self._parsings).items())
         self._insert_info(self.conn, self.profile.module_name,
                           chapter_string='Chapter', strong_numbers='true',
-                          right_to_left='false')
+                          right_to_left=str(self.profile.right_to_left).lower())
 
     # --------------------------------------------------------------- internals
 

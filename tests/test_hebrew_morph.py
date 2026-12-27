@@ -21,7 +21,8 @@ sys.path.insert(0, str(ROOT / "utils"))
 
 import hebrew_morph as hm  # noqa: E402
 import import_bsb_table as importer  # noqa: E402
-from models import AlignedToken, SourceToken, SourceWord  # noqa: E402
+from models import AlignedToken, MappingDirection, SourceToken, SourceWord  # noqa: E402
+from table_composer import TableComposer  # noqa: E402
 from verse_formatter.forward_interlinear import (  # noqa: E402
     ESwordForwardInterlinearFormatter, MySwordForwardInterlinearFormatter)
 from verse_formatter.reverse_interlinear import (  # noqa: E402
@@ -230,6 +231,15 @@ def test_import_lists_untagged_words(tmp_path: Path, capsys: pytest.CaptureFixtu
     source.write_text("".join(rows), encoding="utf-8")
     importer.import_bsb_table(source, tmp_path / "t.db")
     assert re.search(r"1  Pd \| N-ms  \(first: \S+ \d+:\d+\)", capsys.readouterr().out)
+
+
+def test_forward_order_marks_words_without_english(tmp_path: Path) -> None:
+    importer.import_bsb_table(SAMPLE, tmp_path / "t.db")
+    composer = TableComposer(tmp_path / "t.db", direction=MappingDirection.SOURCE_TO_TARGET)
+    tokens = next(tokens for ref, tokens, *_ in composer.iter_verses() if ref == "Gen.1.4")
+    assert [(t.source_words[0].stem.strongs, t.english) for t in tokens[:3]] == [
+        ("H7200", "saw"), ("H430", "And God"), ("H853", "-")]
+    assert [t.english for t in tokens if t.source_words[0].stem.strongs == "H996"] == [". . .", "from"]
 
 
 @pytest.mark.parametrize("formatter, opening", [

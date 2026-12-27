@@ -513,8 +513,10 @@ class TableComposer(Composer):
             parts = []
             if row['beg_quote']:
                 parts.append(row['beg_quote'])
-            if row['english']:
-                parts.append(row['english'].strip())
+            # BSB's own marks: "-" for a word with no English, ". . ." for
+            # one whose English is under another word.
+            parts.append((row['english'] or '').strip()
+                         or ('-' if row['gloss_type'] == 'untranslated' else '. . .'))
             if row['punctuation']:
                 parts.append(row['punctuation'])
             if row['end_quote']:

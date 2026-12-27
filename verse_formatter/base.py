@@ -542,9 +542,24 @@ class _MyBibleXrefMixin:
     render_crossref() returns a heading line; MyBibleWriter stores it there.
 
     Also carries red_letter_tags: '<J>...</J>', tied to MyBible's own
-    words-of-Jesus switch.
+    words-of-Jesus switch, and what MyBibleWriter needs to know about a
+    module: `testament` ('OT' or 'NT'; None for both) and `right_to_left`,
+    MyBible's switch for the order of the columns. It applies to the whole
+    module, so Hebrew and Greek word order can't share one.
     """
     red_letter_tags = ('<J>', '</J>')
+    testament: str | None = None
+    right_to_left: bool   = False
+
+    @classmethod
+    def file_stem(cls) -> str:
+        """The abbreviation, "+" included: MyBible has no other name for a
+        module than its file name."""
+        return cls.abbreviation
+
+    def headings(self, raw: str) -> list[str]:
+        """Every heading before a verse, as plain text."""
+        return [re.sub(r'<[^>]+>', '', text) for _, text in parse_headers(raw)]
 
     def transform_reference(self, ref: Reference) -> str:
         book = MYBIBLE_BOOKS.get(ABBREV_TO_BOOK_NUM.get(ref.book))

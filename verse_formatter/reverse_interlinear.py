@@ -11,6 +11,7 @@ layout or styling. MyBible lays the columns out itself and takes no CSS.
 import re
 from collections.abc import Sequence
 
+from models import SourceWord
 from .base import (VerseFormatter, _ESwordXrefMixin, _MyBibleXrefMixin, _MySwordXrefMixin,
                    parse_headers, _INLINE_HEADER_CLASSES, _ITALIC_PAR_CLASSES)
 
@@ -303,6 +304,16 @@ def mybible_morph_key(codes: Sequence[str]) -> str:
     return '+'.join(codes).replace('-', '\u2011')
 
 
+def mybible_links(sw: SourceWord) -> str:
+    """A source word's Strong's number and morphology tags for MyBible; empty
+    without a number, because <m> describes the number before it."""
+    number = re.search(r'\d+', sw.stem.strongs or '')
+    if not number:
+        return ''
+    morph = f"<m>{mybible_morph_key(sw.morph_codes)}</m>" if sw.morph_codes else ''
+    return f'<S>{int(number.group())}</S>{morph}'
+
+
 class MyBibleReverseInterlinearFormatter(_MyBibleXrefMixin, VerseFormatter):
     """MyBible (MP) builds the columns itself: a column is some English plus
     everything up to the next English. Its middle row is whatever is in <n>,
@@ -314,12 +325,6 @@ class MyBibleReverseInterlinearFormatter(_MyBibleXrefMixin, VerseFormatter):
     file_extension = ".SQLite3"
     bracket_replacement = ('<i>', '</i>')
 
-    @classmethod
-    def file_stem(cls) -> str:
-        """The abbreviation, "+" included: MyBible has no other name for a
-        module than its file name."""
-        return cls.abbreviation
-
     def transform_english(self, text: str, par_class: str = None, is_red: bool = False) -> str:
         """As the base class, with <i> for its <span>s: no CSS here."""
         text = super().transform_english(text)
@@ -329,20 +334,10 @@ class MyBibleReverseInterlinearFormatter(_MyBibleXrefMixin, VerseFormatter):
             text = f'<J>{text}</J>'
         return text
 
-    def headings(self, raw: str) -> list[str]:
-        """Every heading before a verse, as plain text."""
-        return [_TAG_RE.sub('', text) for _, text in parse_headers(raw)]
-
     def _source_word(self, sw, first: bool) -> str:
         xlit = self.transliterate(sw.text, sw.lang, sw.is_proper, provided=sw.stem.translit,
                                   parsing=sw.parsing).rstrip('-')
-        out = f"<n>{'' if first else _MYBIBLE_SEPARATOR}{xlit}</n>"
-        number = re.search(r'\d+', sw.stem.strongs or '')
-        if number:
-            out += f'<S>{int(number.group())}</S>'
-            if sw.morph_codes:   # describes the number before it, so never without one
-                out += f"<m>{mybible_morph_key(sw.morph_codes)}</m>"
-        return out
+        return f"<n>{'' if first else _MYBIBLE_SEPARATOR}{xlit}</n>{mybible_links(sw)}"
 
     def render_verse(self, tokens, header=None, note_id_map=None,
                      xrefs=None, xref_placement=0) -> str:

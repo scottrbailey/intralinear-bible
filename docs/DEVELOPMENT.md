@@ -21,6 +21,7 @@ transliteration linked to Strong's concordance.
 | MySword  | Intralinear, level 3     | `BTB-L3`     | `BTB-L3.bbl.mybible`    |
 | MySword  | Reverse interlinear      | `BRB+`       | `BRB.bbl.mybible`       |
 | MyBible  | Reverse interlinear      | `BRB+`       | `BRB+.SQLite3`, `BRB+.commentaries.SQLite3` |
+| MyBible  | Forward interlinear, OT  | `BFI-OT+`    | `BFI-OT+.SQLite3`, `BFI-OT+.commentaries.SQLite3` |
 | OSIS XML | Intralinear              | `BSBi`       | `BSBi.osis.xml`         |
 
 ### The BTB-L1/L2/L3 tiers
@@ -132,7 +133,8 @@ python main.py --format mysword             # MySword BTB-L1/L2/L3
 python main.py --format mysword --mode L2   # MySword BTB-L2 only
 python main.py --format all                 # every output target in one pass
 python main.py --format esword --mode rev   # e-Sword reverse interlinear
-python main.py --format mybible             # MyBible BRB+ (its only module)
+python main.py --format mybible             # MyBible BRB+
+python main.py --format mybible --mode interlinear   # MyBible BFI-OT+ (not in --format all)
 python main.py my_config.yaml --format osis
 python main.py --composer alignment         # force the live join even if table_db exists
 python main.py --format mysword --mode L2 --test   # Genesis 1 + Matthew 1-5, fast iteration
@@ -210,7 +212,7 @@ chapters: null
 `transliteration` and `output` are shared by every module. Under `modes`, list
 only what a mode does differently; any setting from those two blocks works,
 except `output.dir`. The modes are `intralinear` (BTB-L1/L2/L3 and OSIS),
-`reverse` (BRB+) and `interlinear` (BSFI). Each applies to every app, and the
+`reverse` (BRB+) and `interlinear` (BSFI, BFI-OT+). Each applies to every app, and the
 BTB levels can't be set separately, so they can't get out of sync.
 
 `--format all` builds each module with its own mode's settings. The settings
@@ -237,6 +239,8 @@ it. All of this was found by testing on a device:
   a non-breaking one (U+2011): `CW+V‑QW‑3MS`.
 - A Psalm title keeps its columns in `<i>` or `<e>` (bold) with a `<br/>` after
   it. `<pb/>` there runs it into the verse, and `<h>` flattens the columns.
+- `right_to_left` in the info table reverses the columns of the whole module,
+  Greek included, so a forward interlinear needs a module per Testament.
 - `<t>` (poetry) does nothing, and `<br/>` inside `<n>` breaks the layout.
 
 Verse numbers may not have gaps, so verses BSB skips get an empty row. That also

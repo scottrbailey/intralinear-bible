@@ -9,6 +9,10 @@
   notes in a companion file. `--format all` includes it, and `--zip` puts both
   files in `BRB.mybible.zip`. The file names keep the `+`, because MyBible
   names a module after its file.
+- **`BFI-OT+`, a forward interlinear of the Old Testament for MyBible**
+  (`--format mybible --mode interlinear`): the Hebrew in its own order, right
+  to left, with BSB's English under each word. MyBible sets the direction for a
+  whole module, so a New Testament would be a separate one.
 - **Per-mode settings** (`modes` in `config.yaml`, `mode_settings.py`). The
   `transliteration` and `output` blocks are shared; a mode lists only what it
   does differently, so `--format all` now gives BRB+ BSB's own academic
@@ -39,6 +43,9 @@
 - **RMAC dictionary 1.4**: 919 new entries (864 of them verbs). The old codes
   stay, so existing modules keep working with it, but a BRB+ built from this
   version needs it. Re-run `utils/import_bsb_table.py`, then rebuild both.
+
+- **Forward interlinears mark words without English** the way BSB does: `-` if
+  untranslated, `. . .` if the English is under another word. They were blank.
 
 ### Fixed
 - **Dead morphology links in the interlinears.** A word whose parsing couldn't

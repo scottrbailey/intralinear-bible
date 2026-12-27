@@ -14,11 +14,12 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from hebrew_morph import build_dictionary, short_meaning  # noqa: E402
-from main import build_writers, zip_outputs  # noqa: E402
+from main import build_writers, writer_modes, zip_outputs  # noqa: E402
 from mode_settings import resolve_modes  # noqa: E402
 from models import AlignedToken, SourceToken, SourceWord  # noqa: E402
 from mybible_writer import MyBibleWriter, _morph_meanings  # noqa: E402
-from verse_formatter import (MYBIBLE_BOOKS, MyBibleReverseInterlinearFormatter,  # noqa: E402
+from verse_formatter import (MYBIBLE_BOOKS, MyBibleForwardInterlinearOTFormatter,  # noqa: E402
+                             MyBibleReverseInterlinearFormatter,  # noqa: E402
                              mybible_morph_key)
 
 SEP = '\u200e\u00a0\u00a0\u200e'
@@ -224,3 +225,46 @@ def test_markup_is_only_what_mybible_supports() -> None:
     out = render(token('[a]', word('x', 'H0001', 'N-MS'), is_red=True, par_class='selah',
                        notes=[{'noteId': '1', 'text': ''}]))
     assert set(re.findall(r'</?(\w+)', out)) <= {'n', 'S', 'm', 'i', 'J', 'f', 'br'}
+
+
+LRM = '\u200e'
+
+
+class TestForwardInterlinearOT:
+
+    @staticmethod
+    def _formatter() -> MyBibleForwardInterlinearOTFormatter:
+        return MyBibleForwardInterlinearOTFormatter(lambda *a, provided='', **k: provided)
+
+    def test_hebrew_over_english(self) -> None:
+        # The marks keep "[was] good," in one piece in a right-to-left module
+        out = self._formatter().render_verse([
+            token('that', word('kî', 'H3588', 'CONJ')),
+            token('[was] good,', word('ṭō·wḇ', 'H2896', 'ADJ-MS'), notes=[{'noteId': 'F1', 'text': 'n'}])],
+            note_id_map={'F1': 3})
+        assert out == (f'x <n>{LRM}that{LRM}</n><S>3588</S><m>CONJ</m> '
+                       f'x <n>{LRM}[was] good,{LRM}</n><S>2896</S><m>ADJ{NBH}MS</m><f>[3]</f>')
+
+    def test_word_without_a_number(self) -> None:
+        assert self._formatter().render_verse([token('to you', word('lāḵ', '', 'PREP-2MS'))]) == \
+            f'x <n>{LRM}to you{LRM}</n>'
+
+    def test_old_testament_only_and_right_to_left(self, tmp_path: Path) -> None:
+        writer = MyBibleWriter(self._formatter(), headers=1, notes=1, xref=1)
+        writer.open(tmp_path)
+        for ref, tokens, header, xrefs in VERSES:
+            writer.add_verse(ref, tokens, header=header, xrefs=xrefs)
+        writer.write()
+        assert [p.name for p in writer.output_files] == ['BFI-OT+.SQLite3', 'BFI-OT+.commentaries.SQLite3']
+        assert writer.zip_name == 'BFI-OT.mybible.zip'
+        assert rows(writer.output_path, 'SELECT DISTINCT book_number FROM verses') == [(10,)]
+        assert dict(rows(writer.output_path, 'SELECT * FROM info'))['right_to_left'] == 'true'
+        assert rows(writer.output_path, 'SELECT title FROM stories') == [
+            (f'{LRM}The Creation{LRM}',), (f'{LRM}(<x>500 1:1-5</x>){LRM}',)]
+        assert len(rows(writer.footnotes_path, 'SELECT * FROM commentaries')) == 1
+
+    def test_cli(self) -> None:
+        [writer] = build_writers('mybible', 'interlinear', resolve_modes({}), '1.0')
+        assert isinstance(writer.profile, MyBibleForwardInterlinearOTFormatter)
+        assert writer_modes('mybible', 'interlinear') == ['interlinear']
+        assert writer_modes('mybible', 'intralinear') == ['reverse']

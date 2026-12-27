@@ -43,7 +43,8 @@ left to the caller, same as discussed for table_composer.py's
 source-order query.
 """
 
-from .base import VerseFormatter, _ESwordXrefMixin, _MySwordXrefMixin
+from .base import VerseFormatter, _ESwordXrefMixin, _MyBibleXrefMixin, _MySwordXrefMixin
+from .reverse_interlinear import mybible_links
 
 
 # ============================================================ e-Sword
@@ -176,3 +177,48 @@ class MySwordForwardInterlinearFormatter(_MySwordXrefMixin, VerseFormatter):
 
     def preview_transform(self, scripture: str) -> str:
         return self._apply_rules(scripture, self.verse_rules)
+
+
+# ============================================================ MyBible
+
+# Keeps English in one piece inside a right-to-left module, where "[was]
+# good," would otherwise get its brackets and comma on the wrong side.
+_LRM = '\u200e'
+
+
+class MyBibleForwardInterlinearOTFormatter(_MyBibleXrefMixin, VerseFormatter):
+    """MyBible (MP), Old Testament: a column per Hebrew word in the Hebrew's
+    own order, right to left, with the English in the row MyBible has for <n>.
+    Unlike the other two formatters in this file, its layout was tried on a
+    device first."""
+
+    abbreviation   = "BFI-OT+"
+    module_name    = "Berean Forward Interlinear Bible - Old Testament"
+    info_file      = "BFI_MyBible.html"
+    file_extension = ".SQLite3"
+    testament      = 'OT'
+    right_to_left  = True
+    bracket_replacement = None    # keep the brackets: <n> is already italic
+
+    def headings(self, raw: str) -> list[str]:
+        """As the base class, kept left to right."""
+        return [f'{_LRM}{text}{_LRM}' for text in super().headings(raw)]
+
+    def render_crossref(self, xrefs: list) -> str:
+        """As the base class, kept left to right."""
+        links = super().render_crossref(xrefs)
+        return f'{_LRM}{links}{_LRM}' if links else ''
+
+    def render_verse(self, tokens, header=None, note_id_map=None,
+                     xrefs=None, xref_placement=0) -> str:
+        """Verse text only: MyBibleWriter stores headings and cross-references
+        in rows of their own."""
+        note_id_map = note_id_map or {}
+        columns = []
+        for token in tokens:
+            sw = token.source_words[0]
+            notes = ''.join(f"<f>[{note_id_map.get(note['noteId'], note['noteId'])}]</f>"
+                            for note in token.notes)
+            columns.append(f'{sw.text} <n>{_LRM}{self.transform_english(token.english)}{_LRM}</n>'
+                           f'{mybible_links(sw)}{notes}')
+        return ' '.join(columns)

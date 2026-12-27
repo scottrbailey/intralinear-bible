@@ -6,8 +6,9 @@ Usage:
 
     --format    esword     e-Sword LT (.bbli)          [default]
                 mysword    MySword (.bbl.mybible)
-                mybible    MyBible MP (.SQLite3): BRB+ only, --mode is
-                           ignored
+                mybible    MyBible MP (.SQLite3): BRB+, or the forward
+                           interlinear BFI-OT+ with --mode interlinear;
+                           other modes are ignored
                 osis       OSIS XML
                 all        build every output target in one pass
 
@@ -79,6 +80,7 @@ from verse_formatter import (
     MySwordScriptFormatter,
     MySwordReverseInterlinearFormatter, ESwordScriptFormatter,
     MySwordForwardInterlinearFormatter,
+    MyBibleForwardInterlinearOTFormatter,
     MyBibleReverseInterlinearFormatter,
 )
 from esword_writer import ESwordWriter
@@ -192,7 +194,7 @@ def writer_modes(output_format: str, render_mode: str) -> list[str]:
     if output_format == 'all':
         return [INTRALINEAR, REVERSE]
     if output_format == 'mybible':
-        return [REVERSE]
+        return [INTERLINEAR if render_mode == 'interlinear' else REVERSE]
     if output_format == 'osis' or render_mode in ('L1', 'L2', 'L3'):
         return [INTRALINEAR]
     return [render_mode]
@@ -211,9 +213,9 @@ def build_writers(output_format: str, render_mode: str,
         return MySwordWriter(profile_cls(settings[mode].transliterator()),
                              version=version, **settings[mode].output, **extra)
 
-    def mybible():
-        return MyBibleWriter(MyBibleReverseInterlinearFormatter(settings[REVERSE].transliterator()),
-                             version=version, **settings[REVERSE].output)
+    def mybible(profile_cls=MyBibleReverseInterlinearFormatter, mode: str = REVERSE):
+        return MyBibleWriter(profile_cls(settings[mode].transliterator()),
+                             version=version, **settings[mode].output)
 
     def osis():
         return OSISWriter(transliterate=settings[INTRALINEAR].transliterator())
@@ -233,6 +235,8 @@ def build_writers(output_format: str, render_mode: str,
         ]
 
     if output_format == 'mybible':
+        if render_mode == 'interlinear':
+            return [mybible(MyBibleForwardInterlinearOTFormatter, INTERLINEAR)]
         return [mybible()]
 
     if output_format == 'esword':
