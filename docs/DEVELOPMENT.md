@@ -288,7 +288,7 @@ intralinear-bible/
 ├── utils/
 │   ├── import_bsb_table.py   # one-time: bsb_tables.tsv -> data/bsb_tables.db
 │   ├── build_rmac_module.py  # data/rmac.json + hebrew_morph.py -> rmac.dcti (e-Sword)
-│   │                          #   and BRI.dct.mybible (MySword);
+│   │                          #   and BRI/BFI.dct.mybible (MySword);
 │   │                          #   release it together with the BRI+ built from the same code
 │   ├── import_lemma_table.py # one-time: HebrewStrong.xml/strongsgreek.xml (+ bsb_tables.db
 │   │                          #   fallback for coverage holes) -> strongs_lemma table, for

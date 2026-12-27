@@ -17,6 +17,7 @@ import import_lemma_table  # noqa: E402
 from main import build_writers, writer_abbreviation, writer_modes  # noqa: E402
 from mode_settings import MODES, resolve_modes  # noqa: E402
 from verse_formatter import (ESwordReverseInterlinearFormatter,  # noqa: E402
+                             MySwordForwardInterlinearFormatter,
                              MySwordReverseInterlinearFormatter)
 
 CONFIG = {
@@ -113,11 +114,15 @@ class TestNames:
         assert cls.file_stem() + cls.file_extension == filename
 
     def test_dictionaries(self, tmp_path: Path) -> None:
-        esword, mysword = build_rmac_module.build_modules(tmp_path / "new")
-        assert (esword.name, mysword.name) == ("rmac.dcti", "BRI.dct.mybible")
+        esword, *mysword = build_rmac_module.build_modules(tmp_path / "new")
+        assert esword.name == "rmac.dcti"
+        assert [path.name for path in mysword] == ["BRI.dct.mybible", "BFI.dct.mybible"]
         with sqlite3.connect(esword) as db:
             assert db.execute("SELECT Abbreviation FROM Details").fetchall() == [("RMAC",)]
             count = db.execute("SELECT COUNT(*) FROM Dictionary").fetchone()
-        with sqlite3.connect(mysword) as db:
-            assert db.execute("SELECT abbreviation, morphology FROM Details").fetchall() == [("BRI+", 1)]
-            assert db.execute("SELECT COUNT(*) FROM dictionary").fetchone() == count
+        for path, bible in zip(mysword, (MySwordReverseInterlinearFormatter,
+                                         MySwordForwardInterlinearFormatter)):
+            with sqlite3.connect(path) as db:
+                assert db.execute("SELECT title, abbreviation, morphology FROM Details").fetchall() == [
+                    (f"{bible.module_name} - Morphology Codes", bible.abbreviation, 1)]
+                assert db.execute("SELECT COUNT(*) FROM dictionary").fetchone() == count

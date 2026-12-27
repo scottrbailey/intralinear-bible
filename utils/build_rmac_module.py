@@ -1,10 +1,11 @@
 """
-Build the morphology dictionaries that go with the reverse interlinear, from
+Build the morphology dictionaries that go with the interlinears, from
 data/rmac.json plus the Hebrew codes in hebrew_morph.py:
 
     output/rmac.dcti        e-Sword: it only looks in a dictionary called RMAC
     output/BRI.dct.mybible  MySword: named after its Bible module, so it
                             installs beside any RMAC the reader already has
+    output/BFI.dct.mybible  MySword: the same, for the forward interlinear
 
 Release them with the Bible modules built from the same code.
 Usage: python utils/build_rmac_module.py
@@ -12,6 +13,7 @@ Usage: python utils/build_rmac_module.py
 import sqlite3
 import json
 import datetime as dt
+import shutil
 import sys
 from pathlib import Path
 
@@ -19,7 +21,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from hebrew_morph import build_dictionary  # noqa: E402
-from verse_formatter import MySwordReverseInterlinearFormatter  # noqa: E402
+from verse_formatter import (MySwordForwardInterlinearFormatter,  # noqa: E402
+                             MySwordReverseInterlinearFormatter)
 
 MODULE_NAME='Robinson\'s Morphological Analysis Codes - Extended'
 MODULE_ABBREV='RMAC'
@@ -27,12 +30,16 @@ MODULE_VERSION='1.4'
 MODULE_CREATOR='Costas Stergiou (root@theword.gr), Rúbio Terra (rubio.terra@gmail.com)'
 MODULE_DESCRIPTION='''This is a list of abbreviations for the grammar morphology codes that are used in various Bible texts. Several New Testament texts are tagged with an abbreviation code after each word that explains its grammar, and this dictionary contains the analytical explanation of each abbreviation. This has been extended to cover Hebrew morphologies.'''
 MODULE_CSS=''
-# MySword's copy takes its Bible module's abbreviation and file name.
-MYSWORD_ABBREV = MySwordReverseInterlinearFormatter.abbreviation
-MYSWORD_NAME   = f'{MySwordReverseInterlinearFormatter.module_name} - Morphology Codes'
 ESWORD_FILE    = 'rmac.dcti'
-MYSWORD_FILE   = f'{MySwordReverseInterlinearFormatter.file_stem()}.dct.mybible'
+# MySword looks in the dictionary with its Bible module's abbreviation, so each
+# interlinear has a copy with its own abbreviation, name and file name.
+MYSWORD_BIBLES = (MySwordReverseInterlinearFormatter, MySwordForwardInterlinearFormatter)
 REF_AUTHOR='Maurice A. Robinson'
+
+def mysword_title(bible: type) -> tuple[str, str]:
+    """Title and abbreviation of the dictionary for a MySword Bible module."""
+    return f'{bible.module_name} - Morphology Codes', bible.abbreviation
+
 
 class DictionaryWriter:
     def __init__(self, cursor):
@@ -81,7 +88,7 @@ class MyswordDictionaryWriter(DictionaryWriter):
                 righttoleft INT default 0,
                 customcss TEXT,
                 morphology INTEGER)""")  # 1 = MySword offers it as a morphology dictionary
-        params = (MYSWORD_NAME, MYSWORD_ABBREV, MODULE_DESCRIPTION, REF_AUTHOR, MODULE_VERSION, dt.date.today().strftime('%Y-%m-%d'), MODULE_CSS)
+        params = (*mysword_title(MYSWORD_BIBLES[0]), MODULE_DESCRIPTION, REF_AUTHOR, MODULE_VERSION, dt.date.today().strftime('%Y-%m-%d'), MODULE_CSS)
         self.cursor.execute('''INSERT INTO details (title, abbreviation, description, author, version, versiondate, customcss, morphology)
         VALUES (?, ?, ?, ?, ?, ?, ?, 1)''', params)
 
@@ -98,11 +105,12 @@ class MyswordDictionaryWriter(DictionaryWriter):
         self.cursor.execute("INSERT INTO dictionary (word, data, relativeorder) VALUES (?, ?, ?)", parms)
 
 
-def build_modules(output_dir: Path) -> tuple[Path, Path]:
-    """Write both dictionaries to output_dir; returns (e-Sword, MySword) paths."""
+def build_modules(output_dir: Path) -> tuple[Path, ...]:
+    """Write the dictionaries to output_dir. Returns their paths: e-Sword's,
+    then MySword's in the order of MYSWORD_BIBLES."""
     output_dir.mkdir(parents=True, exist_ok=True)
     es_target = output_dir / ESWORD_FILE
-    ms_target = output_dir / MYSWORD_FILE
+    ms_target, *ms_copies = [output_dir / f'{bible.file_stem()}.dct.mybible' for bible in MYSWORD_BIBLES]
     es_target.unlink(missing_ok=True)
     ms_target.unlink(missing_ok=True)
     es_db = sqlite3.connect(es_target)
@@ -117,8 +125,15 @@ def build_modules(output_dir: Path) -> tuple[Path, Path]:
     for db in (es_db, ms_db):
         db.commit()
         db.close()
-    print(f'Wrote {len(rmac_data)} entries to {es_target} and {ms_target}')
-    return es_target, ms_target
+    for bible, copy in zip(MYSWORD_BIBLES[1:], ms_copies):
+        shutil.copyfile(ms_target, copy)
+        db = sqlite3.connect(copy)
+        db.execute('UPDATE Details SET title = ?, abbreviation = ?', mysword_title(bible))
+        db.commit()
+        db.close()
+    targets = (es_target, ms_target, *ms_copies)
+    print(f"Wrote {len(rmac_data)} entries to each of {', '.join(map(str, targets))}")
+    return targets
 
 
 if __name__ == '__main__':
