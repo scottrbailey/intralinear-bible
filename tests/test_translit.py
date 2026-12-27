@@ -677,7 +677,15 @@ class TestGreekSyllabification:
         ('ἀγάπη',        'aꞏgáꞏpe',         'agape — love, proparoxytone'),
         ('κύριος',       'kýꞏriꞏos',        'kurios — lord, 3 syllables'),
         ('Ἰσραήλ',       'Isꞏraꞏél',        'Israel — 3 syllables'),
-        ('Μωϋσῆς',       'Moꞏyꞏsés',        'Moyses — Moses, dialytika'),
+        # Dialytika: its own syllable, and ϋ after a vowel is u (regression)
+        ('Μωϋσῆς',       'Moꞏuꞏsés',        'Mouses — Moses'),
+        ('πραΰτητος',    'praꞏúꞏteꞏtos',    'prautetos — αΰ is not a diphthong'),
+        ('Ἠσαΐας',       'Eꞏsaꞏíꞏas',       'Esaias — Isaiah'),
+        ('ἰσχύϊ',        'iꞏschýꞏi',        'ischyi — υϊ is not a diphthong'),
+        # Several words: no separator at the space, a stress in each (regression)
+        ('Ἄρειος Πάγος', 'Áꞏreiꞏos Páꞏgos', 'Areios Pagos'),
+        ('εἰ μή',        'ei mé',           'ei me'),
+        ('μή¦γε',        'mé¦ge',           'me ge — divided differently by edition'),
         # Digraph fix: φ/χ/θ as single consonant must not be split
         ('Ἄφες',         'Áꞏphes',          'Aphes — φ single, goes with next syllable'),
         ('διαφέρετε',    'diꞏaꞏphéꞏreꞏte',  'diapherete — φ between vowels, not split'),
@@ -713,6 +721,23 @@ class TestGreekSyllabification:
         """Common nouns (is_proper=False) should start lowercase."""
         result = gk('λόγος', proper=False)
         assert result[0].islower(), f"Common noun not lowercased: {result!r}"
+
+
+class TestGreekInscriptions:
+    """Words the text prints in capitals stay in capitals. Regression: only
+    the first letter was lowercased (oU·TOS, on the sign on the cross)."""
+
+    @pytest.mark.parametrize("greek,provided,expected", [
+        ("ΟΥΤΟΣ", "HOUTOS", "HOU·TOS"),   # capitals have no breathing: h from the source
+        ("Ο", "HO", "HO"),
+        ("ΙΗΣΟΥΣ", "IĒSOUS", "I·E·SOUS"),
+        ("ΘΕΩ", "THEŌ", "THE·O"),
+        ("Ὁ", "Ho", "ho"),                # one letter, starting a sentence
+        ("Ἢ", "Ē", "é"),
+    ])
+    def test_capitals(self, greek: str, provided: str, expected: str) -> None:
+        fn = translit.make_transliterator("brill_simple", "SIMPLE")
+        assert unicodedata.normalize("NFC", fn(greek, "G", provided=provided)) == expected
 
 
 class TestGreekNames:

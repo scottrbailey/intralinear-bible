@@ -42,6 +42,10 @@
 - **The silent iota under a Greek vowel (ᾳ ῃ ῳ) is no longer spelled out**:
   τῷ is *tó*, not *toí*; Ἡρῴδης *He·ró·des*, not *he·roí·des*. About 7,500
   words. Both this and the capitals need `utils/import_lemma_table.py` re-run.
+- **Other Greek fixes:** a vowel with two dots is its own syllable (Isaiah is
+  *E·sa·í·as*, not *E·saí·as*; Moses *Mo·u·sés*, not *mo·y·sés*); inscriptions
+  stay in capitals (*HOU·TOS*, not *oU·TOS*); no stray dot between words
+  (*Á·rei·os Pá·gos*).
 - **The reverse interlinear uses the BTB's transliteration** instead of BSB's
   academic one: simpler to read aloud, with the stressed syllable marked.
 - **The forward interlinear draft BSFI is now `BFI+`**, to pair with `BRI+`.

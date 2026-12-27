@@ -1465,6 +1465,12 @@ _GK_DIPHTHONGS = {('α', 'ι'), ('α', 'υ'), ('ε', 'ι'), ('ε', 'υ'),
 # Combining iota subscript (ypogegrammeni)
 _YPOGEGRAMMENI = '\u0345'
 
+# Combining diaeresis (dialytika): this vowel is its own syllable
+_DIALYTIKA = '\u0308'
+
+# Combining smooth and rough breathing
+_BREATHINGS = {'\u0313', '\u0314'}
+
 # Unicode accent combining characters (after NFD decomposition)
 _GK_ACCENT_COMBINING = {
     '́',  # combining acute (oxia)
@@ -1494,6 +1500,26 @@ def drop_iota_subscript(greek: str) -> str:
         'NFC', unicodedata.normalize('NFD', greek).replace(_YPOGEGRAMMENI, ''))
 
 
+def _separate_upsilon(greek: str) -> str:
+    """The text with every ϋ that follows a vowel as a Latin u, which bt
+    leaves alone. It would write y: Μωϋσῆς came out as mo·y·sés, where Bible
+    Hub has a u."""
+    chars = list(greek)
+    for i in range(1, len(chars)):
+        if (_greek_base(chars[i])[0] == 'υ' and _DIALYTIKA in unicodedata.normalize('NFD', chars[i])
+                and _greek_base(chars[i - 1])[0] in _GK_VOWELS):
+            chars[i] = 'u'
+    return ''.join(chars)
+
+
+def _is_greek_inscription(greek: str) -> bool:
+    """True for a word printed in capitals (ΟΥΤΟΣ, the sign on the cross).
+    Those have no breathings, unlike a one-letter word starting a sentence (Ὁ)."""
+    nfd = unicodedata.normalize('NFD', greek)
+    letters = [c for c in nfd if c.isalpha()]
+    return bool(letters) and all(c.isupper() for c in letters) and not _BREATHINGS & set(nfd)
+
+
 def _gk_onset_length(cons_bases: list[str]) -> int:
     """Return the number of consonants (from the end of cons_bases) that form
     a valid Greek syllable onset — i.e., the largest suffix that is a single
@@ -1519,7 +1545,8 @@ def _greek_nuclei(greek: str) -> list[tuple[int, bool, bool, int]]:
     """Return (char_index, has_accent, consumes_2_xlit_vowels, gk_char_count)
     for each syllable nucleus.
 
-    consumes_2_xlit_vowels is True for diphthongs (αι, ει, ου, etc.).
+    consumes_2_xlit_vowels is True for diphthongs (αι, ει, ου, etc.). Two
+    vowels are not one if the second has a dialytika (Ἠσαΐας e·sa·í·as).
 
     gk_char_count is how many Greek source characters the nucleus occupies
     (2 for diphthongs, 1 for everything else).
@@ -1533,7 +1560,8 @@ def _greek_nuclei(greek: str) -> list[tuple[int, bool, bool, int]]:
             # Explicit diphthong: two Greek chars, two xlit vowels
             if i + 1 < len(chars):
                 next_base, next_acc = _greek_base(chars[i + 1])
-                if (base, next_base) in _GK_DIPHTHONGS:
+                if ((base, next_base) in _GK_DIPHTHONGS and
+                        _DIALYTIKA not in unicodedata.normalize('NFD', chars[i + 1])):
                     nuclei.append((i, accented or next_acc, True, 2))
                     i += 2
                     continue
@@ -1588,6 +1616,10 @@ def _xlit_vowel_spans(xlit: str,
     return spans
 
 
+# Between words: a space, or the tables' mark where editions divide a word (μή¦γε)
+_GK_WORD_BREAK = re.compile(r'([\s¦]+)')
+
+
 def add_greek_syllable_markers(greek: str, xlit: str,
                                 sep: str = 'ꞏ',
                                 stress: str = '́') -> str:
@@ -1604,7 +1636,15 @@ def add_greek_syllable_markers(greek: str, xlit: str,
     Single consonant between vowels → goes with following syllable.
     Two or more consonants → first stays with preceding syllable,
     rest open the next (reasonable approximation for a casual reader).
+
+    Several words (Ἄρειος Πάγος) are marked one by one.
     """
+    greek_words, xlit_words = _GK_WORD_BREAK.split(greek), _GK_WORD_BREAK.split(xlit)
+    if len(greek_words) > 1 and len(greek_words) == len(xlit_words):
+        # Every second item is the break itself, kept as it is.
+        return ''.join(x if i % 2 else add_greek_syllable_markers(g, x, sep, stress)
+                       for i, (g, x) in enumerate(zip(greek_words, xlit_words)))
+
     nuclei = _greek_nuclei(greek)
     spans  = _xlit_vowel_spans(xlit, nuclei)
 
@@ -1744,7 +1784,13 @@ def make_transliterator(hebrew_scheme: str | None = "brill_simple",
             if _greek_t is None:
                 return _add_greek_markers(drop_iota_subscript(text), provided or text)
             text = drop_iota_subscript(text)
-            result = _greek_t.transliterate(text)
+            if _is_greek_inscription(text):
+                result = _greek_t.transliterate(text.lower())
+                # No breathing in the text, so only the source knows of an h
+                if provided[:1].lower() == 'h' and not result.startswith('h'):
+                    result = 'h' + result
+                return _add_greek_markers(text, result).upper()
+            result = _greek_t.transliterate(_separate_upsilon(text))
             if not is_proper:
                 result = lowercase_translit(result)
             return _add_greek_markers(text, result)
