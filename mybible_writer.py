@@ -71,7 +71,7 @@ class MyBibleWriter(SQLiteBibleWriter):
         tables; ignored if the module doesn't cover its Testament."""
         osis_book, chapter, verse = osis_ref.split('.')
         usfm = self._book_num(osis_book)
-        if self.profile.testament not in (None, 'OT' if usfm <= 39 else 'NT'):
+        if not self.profile.has_book(usfm):
             return
         book  = MYBIBLE_BOOKS[usfm][0]
         place = (book, int(chapter), int(verse))

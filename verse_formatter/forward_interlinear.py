@@ -43,7 +43,8 @@ left to the caller, same as discussed for table_composer.py's
 source-order query.
 """
 
-from .base import VerseFormatter, _ESwordXrefMixin, _MyBibleXrefMixin, _MySwordXrefMixin
+from .base import (VerseFormatter, _ESwordXrefMixin, _MyBibleXrefMixin, _MySwordXrefMixin,
+                   parse_reference)
 from .reverse_interlinear import mybible_links
 
 
@@ -205,9 +206,12 @@ class MyBibleForwardInterlinearOTFormatter(_MyBibleXrefMixin, VerseFormatter):
         return [f'{_LRM}{text}{_LRM}' for text in super().headings(raw)]
 
     def render_crossref(self, xrefs: list) -> str:
-        """As the base class, kept left to right."""
-        links = super().render_crossref(xrefs)
-        return f'{_LRM}{links}{_LRM}' if links else ''
+        """The references with dots between them. In a right-to-left module
+        MyBible lays out every link and the text between links separately, so
+        brackets and semicolons end up on the wrong side; a dot has none."""
+        refs = [self.transform_reference(parse_reference(piece))
+                for vx in xrefs for piece in vx['text'].split(';') if piece.strip()]
+        return '\u00a0·\u00a0'.join(ref if ref.startswith('<x>') else f'{_LRM}{ref}{_LRM}' for ref in refs)
 
     def render_verse(self, tokens, header=None, note_id_map=None,
                      xrefs=None, xref_placement=0) -> str:

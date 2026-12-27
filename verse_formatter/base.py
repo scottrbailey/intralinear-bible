@@ -536,7 +536,9 @@ class _MyBibleXrefMixin:
     """MyBible links a reference with '<x>book chapter:verse</x>', which it
     displays as the module's own short book name plus the numbers. It has no
     label, so a range without a single verse target ("Gen 4-9") stays plain
-    text rather than being shown as something it isn't.
+    text rather than being shown as something it isn't. So does a reference
+    to a book the module doesn't contain: MyBible shows only its number
+    ("500 1:1-5"), and the link leads nowhere.
 
     Links work in headings (the stories table), not in verse text, so
     render_crossref() returns a heading line; MyBibleWriter stores it there.
@@ -557,13 +559,19 @@ class _MyBibleXrefMixin:
         module than its file name."""
         return cls.abbreviation
 
+    @classmethod
+    def has_book(cls, usfm: int) -> bool:
+        """Whether the module covers this book (1-66)."""
+        return cls.testament in (None, 'OT' if usfm <= 39 else 'NT')
+
     def headings(self, raw: str) -> list[str]:
         """Every heading before a verse, as plain text."""
         return [re.sub(r'<[^>]+>', '', text) for _, text in parse_headers(raw)]
 
     def transform_reference(self, ref: Reference) -> str:
-        book = MYBIBLE_BOOKS.get(ABBREV_TO_BOOK_NUM.get(ref.book))
-        if book is None or ref.verse is None:
+        usfm = ABBREV_TO_BOOK_NUM.get(ref.book)
+        book = MYBIBLE_BOOKS.get(usfm)
+        if book is None or ref.verse is None or not self.has_book(usfm):
             return ref.label or _default_ref_label(ref)
         numbers = _default_ref_label(ref).removeprefix(ref.book)
         return f"<x>{book[0]}{numbers}</x>"

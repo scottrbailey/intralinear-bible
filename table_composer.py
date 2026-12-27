@@ -513,10 +513,11 @@ class TableComposer(Composer):
             parts = []
             if row['beg_quote']:
                 parts.append(row['beg_quote'])
-            # BSB's own marks: "-" for a word with no English, ". . ." for
-            # one whose English is under another word.
+            # BSB's marks: "-" for a word with no English, an ellipsis for one
+            # whose English is under another word. BSB spaces its ellipsis
+            # out (". . ."), but MyBible sets that unevenly.
             parts.append((row['english'] or '').strip()
-                         or ('-' if row['gloss_type'] == 'untranslated' else '. . .'))
+                         or ('-' if row['gloss_type'] == 'untranslated' else '…'))
             if row['punctuation']:
                 parts.append(row['punctuation'])
             if row['end_quote']:

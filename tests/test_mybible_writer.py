@@ -260,8 +260,14 @@ class TestForwardInterlinearOT:
         assert rows(writer.output_path, 'SELECT DISTINCT book_number FROM verses') == [(10,)]
         assert dict(rows(writer.output_path, 'SELECT * FROM info'))['right_to_left'] == 'true'
         assert rows(writer.output_path, 'SELECT title FROM stories') == [
-            (f'{LRM}The Creation{LRM}',), (f'{LRM}(<x>500 1:1-5</x>){LRM}',)]
+            (f'{LRM}The Creation{LRM}',), (f'{LRM}Joh 1:1-5{LRM}',)]
         assert len(rows(writer.footnotes_path, 'SELECT * FROM commentaries')) == 1
+
+    def test_links_only_to_books_in_the_module(self) -> None:
+        # MyBible has no name for a book the module lacks, and nowhere to go
+        assert self._formatter().render_crossref([{'key': '1', 'text': 'Psa 33:6-9; 1Co 8:6; Gen 4-9'}]) == (
+            f'<x>230 33:6-9</x>\u00a0·\u00a0{LRM}1Co 8:6{LRM}\u00a0·\u00a0{LRM}Gen 4-9{LRM}')
+        assert self._formatter().render_crossref([]) == ''
 
     def test_cli(self) -> None:
         [writer] = build_writers('mybible', 'interlinear', resolve_modes({}), '1.0')

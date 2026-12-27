@@ -239,7 +239,7 @@ def test_forward_order_marks_words_without_english(tmp_path: Path) -> None:
     tokens = next(tokens for ref, tokens, *_ in composer.iter_verses() if ref == "Gen.1.4")
     assert [(t.source_words[0].stem.strongs, t.english) for t in tokens[:3]] == [
         ("H7200", "saw"), ("H430", "And God"), ("H853", "-")]
-    assert [t.english for t in tokens if t.source_words[0].stem.strongs == "H996"] == [". . .", "from"]
+    assert [t.english for t in tokens if t.source_words[0].stem.strongs == "H996"] == ["…", "from"]
 
 
 @pytest.mark.parametrize("formatter, opening", [

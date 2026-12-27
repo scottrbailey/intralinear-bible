@@ -45,7 +45,7 @@
   version needs it. Re-run `utils/import_bsb_table.py`, then rebuild both.
 
 - **Forward interlinears mark words without English** the way BSB does: `-` if
-  untranslated, `. . .` if the English is under another word. They were blank.
+  untranslated, `…` if the English is under another word. They were blank.
 
 ### Fixed
 - **Dead morphology links in the interlinears.** A word whose parsing couldn't
