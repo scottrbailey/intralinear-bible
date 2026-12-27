@@ -1,12 +1,17 @@
 import sqlite3
 import json
 import datetime as dt
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from hebrew_morph import build_dictionary  # noqa: E402
+
 MODULE_NAME='Robinson\'s Morphological Analysis Codes - Extended'
 MODULE_ABBREV='RMAC'
-MODULE_VERSION='1.3'
+MODULE_VERSION='1.4'
 MODULE_CREATOR='Costas Stergiou (root@theword.gr), Rúbio Terra (rubio.terra@gmail.com)'
 MODULE_DESCRIPTION='''This is a list of abbreviations for the grammar morphology codes that are used in various Bible texts. Several New Testament texts are tagged with an abbreviation code after each word that explains its grammar, and this dictionary contains the analytical explanation of each abbreviation. This has been extended to cover Hebrew morphologies.'''
 MODULE_CSS=''
@@ -89,7 +94,7 @@ if __name__ == '__main__':
     es_writer = EswordDictionaryWriter(es_db.cursor())
     ms_writer = MyswordDictionaryWriter(ms_db.cursor())
     # es_writer.write_entry(('entree', 'description'))
-    rmac_data = json.load(open(SRC_FILE))
+    rmac_data = build_dictionary(json.load(open(SRC_FILE, encoding='utf-8')))
     for i, (key, val) in enumerate(rmac_data.items()):
         params = (key, val, i+1)
         es_writer.write_entry(params)

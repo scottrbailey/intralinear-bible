@@ -55,6 +55,12 @@ class SourceWord:
         composer keeps macula's in morph (Vqp3fs). See translit.is_gadol_verb."""
         return f"{self.stem.token_class} {self.stem.morph}".strip()
 
+    @property
+    def morph_codes(self) -> list[str]:
+        """The stem's morphology codes, one per link; empty if it has none.
+        Never the raw parsing in token_class, which no dictionary has."""
+        return [code for code in (self.stem.morph or '').split('|') if code]
+
 
 @dataclass
 class TargetToken:

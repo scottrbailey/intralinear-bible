@@ -38,7 +38,7 @@ Each level below uses one of these three as its _primary line_ — shown in blue
 <img src="assets/BTB_L3_OT.jpg" width="480" alt="BTB_L3 on MySword"/>
 
 **Berean Standard Reverse Interlinear Bible  (`BSRB`)** - full reverse (English -> Hebrew and Greek) interlinear with original Hebrew, Aramaic and Greek, academic transliteration, Strong's numbers and morphology codes. Tapping the Strong's number will open the word
-in the lexicon. Tapping the morphology code will open the definition in the _Robinson's Morphology Analysis Codes_ dictionary if the RMAC module is installed. 
+in the lexicon. Tapping the morphology code will open the definition in the _Robinson's Morphology Analysis Codes_ dictionary if the RMAC module is installed. Install the RMAC that comes with the same release: older copies don't have the newer Hebrew codes.
 
 <img src="assets/bsrb_ot_esword.jpg" width="360"  alt="BSRB on e-Sword"/>
 

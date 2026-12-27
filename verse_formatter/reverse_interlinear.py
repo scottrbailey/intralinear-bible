@@ -147,8 +147,7 @@ class ESwordReverseInterlinearFormatter(_ESwordXrefMixin, VerseFormatter):
                 for gi, group in enumerate(groups):
                     segments = []
                     for sw, xlit in group:
-                        morph = sw.stem.morph or sw.stem.token_class
-                        morph_tags = ''.join([f'<tvm>{mph}</tvm>' for mph in morph.split('|')])
+                        morph_tags = ''.join(f'<tvm>{code}</tvm>' for code in sw.morph_codes) or '&nbsp;'
                         lang_class = 'gk' if sw.lang == 'G' else 'hb'
                         segments.append(
                             f'<lm><{lang_class}>{sw.text}</{lang_class}><ltn>{xlit}</ltn>'
@@ -245,8 +244,7 @@ class MySwordReverseInterlinearFormatter(_MySwordXrefMixin, VerseFormatter):
                     for sw, xlit in group:
                         strongs = sw.stem.strongs
                         strong_tag = f'<W{strongs}>' if strongs else '<span class="strong">&nbsp;</span>'
-                        morph = sw.stem.morph or sw.stem.token_class
-                        morph_tags = ''.join([f'<WT{mph}>' for mph in morph.split('|')])
+                        morph_tags = ''.join(f'<WT{code}>' for code in sw.morph_codes) or '&nbsp;'
                         segments.append(f"<lm><ro>{sw.text}</ro><rt>{xlit}</rt>{strong_tag}<mg>{morph_tags}</mg></lm>")
                     label = english if gi == 0 else '&nbsp;'
                     tag   = 'ilb' if gi == 0 else 'ilbc'

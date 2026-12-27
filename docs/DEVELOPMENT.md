@@ -221,10 +221,13 @@ intralinear-bible/
 ├── esword_writer.py     # ESwordWriter — Mods table, Bible view, Notes table
 ├── mysword_writer.py    # MySwordWriter — Details table with CSS + VerseRules
 ├── osis_writer.py       # OSISWriter — incremental OSIS XML tree
+├── hebrew_morph.py      # short Hebrew morphology keys (V-HW-3MS) and their dictionary entries
 ├── translit.py          # make_transliterator() — Hebrew + Greek → Latin script
 ├── config.yaml          # default pipeline configuration
 ├── utils/
 │   ├── import_bsb_table.py   # one-time: bsb_tables.tsv -> data/bsb_tables.db
+│   ├── build_rmac_module.py  # data/rmac.json + hebrew_morph.py -> RMAC dictionary modules;
+│   │                          #   release it together with the BSRB built from the same code
 │   ├── import_lemma_table.py # one-time: HebrewStrong.xml/strongsgreek.xml (+ bsb_tables.db
 │   │                          #   fallback for coverage holes) -> strongs_lemma table, for
 │   │                          #   BTB-L1/L2's lemma transliteration

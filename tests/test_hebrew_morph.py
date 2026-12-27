@@ -1,0 +1,215 @@
+"""
+Tests for the short Hebrew morphology keys (hebrew_morph.py), how
+utils/import_bsb_table.py writes them, and how the interlinear formatters
+link them. Regressions covered: raw BSB parsing leaking into modules as dead
+links ("Interjection ", " 1cs"), empty tags on the first word of names such
+as Tubal-cain, and the article defined as the conjunctive waw.
+Run with: pytest tests/test_hebrew_morph.py
+"""
+import csv
+import json
+import re
+import sqlite3
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "utils"))
+
+import hebrew_morph as hm  # noqa: E402
+import import_bsb_table as importer  # noqa: E402
+from models import AlignedToken, SourceToken, SourceWord  # noqa: E402
+from verse_formatter.forward_interlinear import (  # noqa: E402
+    ESwordForwardInterlinearFormatter, MySwordForwardInterlinearFormatter)
+from verse_formatter.reverse_interlinear import (  # noqa: E402
+    ESwordReverseInterlinearFormatter, MySwordReverseInterlinearFormatter)
+
+RMAC = json.loads((ROOT / "data" / "rmac.json").read_text(encoding="utf-8"))
+DICTIONARY = hm.build_dictionary(RMAC)
+VERB_KEYS = {k for k in set(DICTIONARY) - set(RMAC) if k.startswith("V-")}
+SAMPLE = ROOT / "data" / "sample" / "bsb_tables.tsv"
+
+
+def _known_parsings() -> set[str]:
+    """Every parsing string in the crosswalk's Hebrew rows and the sample."""
+    with open(ROOT / "data" / "rmac_morph.csv", encoding="utf-8-sig", newline="") as f:
+        known = {r["RMAC"] for r in csv.DictReader(f) if r["language"] == "hebrew"}
+    with open(SAMPLE, encoding="utf-8", newline="") as f:
+        rows = list(csv.reader(f, delimiter="\t"))[1:]
+    return known | {r[importer.COL_PARSING_SHORT].strip() for r in rows} - {""}
+
+
+class TestVerbKey:
+    @pytest.mark.parametrize("parsing, key", [
+        ("V-Hifil-ConsecImperf-3ms", "V-HW-3MS"),
+        ("V-Hofal-Perf-3fs", "V-OP-3FS"),
+        ("V-Qal-ConjPerf-1cs", "V-QV-1CS"),
+        ("V-Qal-ConjImperf-3mp", "V-QI-3MP"),       # the "and" has its own tag
+        ("V-Qal-ConjImperf.Jus-1cs", "V-QJ-1CS"),   # had no Greek code at all
+        ("V-Piel-Imperf.Cohort-1cp", "V-PC-1CP"),
+        ("V-Qal-Imperf.h-1cs", "V-QH-1CS"),
+        ("V-Qal-Inf", "V-QN"),
+        ("V-Qal-InfAbs", "V-QA"),
+        ("V-Qal-QalPassPrtcpl-msc", "V-QS-MSC"),
+        ("V-Hifil-Perf-3mp", "V-HP-3MP"),           # Aramaic, not in rmac_morph.csv
+    ])
+    def test_key(self, parsing: str, key: str) -> None:
+        assert hm.verb_key(parsing) == key
+        assert key in DICTIONARY
+
+    @pytest.mark.parametrize("parsing", [
+        "V-Pual-Imperf", "V-Qal-Perf-9zz", "V-Nosuch-Perf-3ms", "N-ms"])
+    def test_unknown_form_is_none(self, parsing: str) -> None:
+        assert hm.verb_key(parsing) is None
+
+    def test_greek_verb_is_not_hebrew(self) -> None:
+        assert not hm.is_hebrew_verb("V-AIA-3S")
+
+
+class TestDictionary:
+    def test_new_keys_do_not_redefine_greek_codes(self) -> None:
+        grid = [hm._join_verb_key(stem, conjugation, tail) for stem in hm.STEMS
+                for conjugation, tails in hm._TAILS.items() for tail in tails]
+        assert len(grid) == len(set(grid)) == 864
+        assert not set(grid) & set(RMAC)
+
+    def test_keys_unique_ignoring_case(self) -> None:
+        """MySword's dictionary table is `primary key collate nocase`."""
+        assert len({k.lower() for k in DICTIONARY}) == len(DICTIONARY)
+
+    def test_old_codes_kept_for_older_modules(self) -> None:
+        assert set(RMAC) <= set(DICTIONARY)
+
+    def test_new_keys_are_short(self) -> None:
+        assert max(len(k) for k in set(DICTIONARY) - set(RMAC)) <= 8
+
+    def test_verb_definition_leads_with_wayyiqtol(self) -> None:
+        d = DICTIONARY["V-HW-3MS"]
+        assert "Hifil wayyiqtol, 3rd person masculine singular" in d
+        assert "Wayyiqtol (consecutive imperfect)" in d
+        assert "aorist active indicative (V-AAI-3S)" in d
+
+    def test_first_person_jussive_has_no_greek_line(self) -> None:
+        assert "Greek" not in DICTIONARY["V-QJ-1CS"]
+
+    def test_every_other_verb_has_a_greek_equivalent(self) -> None:
+        missing = [k for k in VERB_KEYS if "Nearest Greek" not in DICTIONARY[k]]
+        assert all(re.fullmatch(r"V-.J-1C[SP]", k) for k in missing), missing
+
+    def test_article_is_not_the_waw(self) -> None:
+        assert "article" in DICTIONARY["ART"] and "waw" not in DICTIONARY["ART"]
+
+    @pytest.mark.parametrize("code", ["PREP-3MS", "N-FSC-3MS", "OM-3MS"])
+    def test_fused_suffix_is_mentioned(self, code: str) -> None:
+        assert "3rd person masculine singular" in DICTIONARY[code]
+
+    def test_definitions_use_balanced_basic_html(self) -> None:
+        for key, d in DICTIONARY.items():
+            for tag in ("p", "b", "i"):
+                assert d.count(f"<{tag}>") == d.count(f"</{tag}>"), key
+
+
+class TestResolveMorph:
+    @pytest.mark.parametrize("parsing, morph", [
+        ("Conj-w | V-Hifil-ConsecImperf-3ms | 3mp", "CW|V-HW-3MS|PPRO-AM3P"),
+        ("Conj-w, Prep-l, Art | N-ms", "CW|PREP-L|ART|N-MS"),
+        ("DirObjM | 3ms", "OM-3MS"),
+        ("Adv-NegPrt", "NEG"),
+        ("N-proper-ms", "NP-MS"),
+        ("N-proper-fs | 3fs", "N-ASF-L"),           # directional he
+        ("Number-oms", "NU-OMS"),
+        ("N-fsc | 3ms", "N-FSC-3MS"),
+        ("Interjection | 1cs", "INJ|1CS"),
+        ("Conj-w | N-cpc | 3fp", "CW|N-CPC|3FP"),
+        ("Number-cpc | 3mp", "NU-CPC|3MP"),
+        ("N-fsc | 2fs2", "N-FSC-2FS"),
+        ("V-Qal-Imperf-3mp | Pn", "V-QI-3MP"),
+        ("Conj-w, Pr | V-Qal-ConjPerf-1cs", "CW|PRO-R|V-QV-1CS"),
+        ("Pg, Prep-k | Pro-ms", "INTERROG|PREP-K|PRO-MS"),
+        ("V-PIM/P-1P", "V-PIM-P-1P"),               # Greek
+        ("Pd | N-ms", None),
+        ("Art | N-proper-gms", None),
+        ("", None),
+    ])
+    def test_resolve(self, parsing: str, morph: str | None) -> None:
+        assert importer._resolve_morph(parsing) == morph
+
+    def test_every_code_has_an_entry(self) -> None:
+        for parsing in _known_parsings():
+            for code in (importer._resolve_morph(parsing) or "").split("|"):
+                assert not code or code in DICTIONARY, (parsing, code)
+
+    def test_known_parsings_resolve(self) -> None:
+        unresolved = {p for p in _known_parsings() if importer._resolve_morph(p) is None}
+        assert unresolved == {"Pd | V-Qal-Imperf-2fs", "V-Pual-Imperf"}
+
+
+class TestCompoundNames:
+    @staticmethod
+    def _tag(words: list[tuple]) -> tuple[int, list[str | None]]:
+        """Run the pass over (verse, parsing) words given in Hebrew order but
+        stored in reverse bsb_sort order, as English order often is."""
+        conn = sqlite3.connect(":memory:")
+        conn.execute("CREATE TABLE tokens (bsb_sort INTEGER PRIMARY KEY, verse_id INTEGER, "
+                     "source_sort REAL, language TEXT, parsing_short TEXT, morph TEXT)")
+        for i, (verse, parsing) in enumerate(words):
+            conn.execute("INSERT INTO tokens VALUES (?, ?, ?, 'H', ?, ?)",
+                         (100 - i, verse, i, parsing, importer._resolve_morph(parsing)))
+        count = importer._tag_compound_names(conn)
+        return count, [m for (m,) in conn.execute("SELECT morph FROM tokens ORDER BY source_sort")]
+
+    def test_first_half_of_a_name(self) -> None:
+        assert self._tag([(1, "DirObjM"), (1, None), (1, "N-proper-ms")]) == (
+            1, ["OM", "NP", "NP-MS"])
+
+    def test_every_leading_word_of_a_longer_name(self) -> None:
+        count, morphs = self._tag([(1, None), (1, None), (1, None), (1, "N-proper-ms")])
+        assert count == 3 and morphs[:3] == ["NP"] * 3
+
+    def test_directional_name(self) -> None:
+        assert self._tag([(1, None), (1, "N-proper-fs | 3fs")])[1] == ["NP", "N-ASF-L"]
+
+    def test_blank_before_an_ordinary_word_stays_untagged(self) -> None:
+        assert self._tag([(1, None), (1, "N-ms")]) == (0, [None, "N-MS"])
+
+    def test_name_in_the_next_verse_does_not_count(self) -> None:
+        assert self._tag([(1, None), (2, "N-proper-ms")])[0] == 0
+
+
+def test_import_lists_untagged_words(tmp_path: Path, capsys: pytest.CaptureFixture) -> None:
+    rows = SAMPLE.read_text(encoding="utf-8").splitlines(keepends=True)
+    i = next(i for i, r in enumerate(rows) if "\tV-Qal-Perf-3ms\t" in r)
+    rows[i] = rows[i].replace("\tV-Qal-Perf-3ms\t", "\tPd | N-ms\t")
+    source = tmp_path / "t.tsv"
+    source.write_text("".join(rows), encoding="utf-8")
+    importer.import_bsb_table(source, tmp_path / "t.db")
+    assert re.search(r"1  Pd \| N-ms  \(first: \S+ \d+:\d+\)", capsys.readouterr().out)
+
+
+@pytest.mark.parametrize("formatter, opening", [
+    (ESwordReverseInterlinearFormatter, "<tvm>"),
+    (MySwordReverseInterlinearFormatter, "<WT"),
+    (ESwordForwardInterlinearFormatter, "<tvm>"),
+    (MySwordForwardInterlinearFormatter, "<WT"),
+])
+class TestFormatterTags:
+    @staticmethod
+    def _render(formatter: type, morph: str) -> str:
+        stem = SourceToken(id="1", text="הִנְנִי", strongs="H2005", gloss="Behold",
+                           token_class="Interjection | 1cs", pos="", noun_type="",
+                           morph=morph, lang="H", after=" ", translit="hin·nî",
+                           lemma_translit="")
+        word = SourceWord(tokens=[stem], stem=stem, text=stem.text, lang="H")
+        token = AlignedToken(english="Behold", source_words=[word], skip_space_after=False)
+        return formatter().render_verse([token])
+
+    def test_one_link_per_code(self, formatter: type, opening: str) -> None:
+        out = self._render(formatter, "INJ|1CS")
+        assert f"{opening}INJ" in out and f"{opening}1CS" in out
+
+    def test_untagged_word_gets_no_link(self, formatter: type, opening: str) -> None:
+        out = self._render(formatter, "")
+        assert opening not in out and "Interjection" not in out

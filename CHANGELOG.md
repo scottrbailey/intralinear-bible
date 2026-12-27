@@ -1,5 +1,31 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+- **Hebrew morphology tags are now short dictionary keys** (`hebrew_morph.py`).
+  A Hebrew verb used to be tagged with its nearest Greek code, which lost the
+  stem, conjugation and gender; it is now `V-` + stem + conjugation +
+  person/gender/number (`V-AAI-3S` → `V-HW-3MS`, Hifil wayyiqtol 3ms). The
+  entry spells all of it out and gives the nearest Greek form. The longest
+  other codes are shortened too: `CONJ-W` → `CW`, `DIROBJM` → `OM`,
+  `INTERJECTION` → `INJ`, `ADV-NEGPRT` → `NEG`, `N-PROPER-MS` → `NP-MS`,
+  `NUMBER-MS` → `NU-MS`.
+- **RMAC dictionary 1.4**: 919 new entries (864 of them verbs). The old codes
+  stay, so existing modules keep working with it, but a BSRB built from this
+  version needs it. Re-run `utils/import_bsb_table.py`, then rebuild both.
+
+### Fixed
+- **Dead morphology links in the interlinears.** A word whose parsing couldn't
+  be resolved was tagged with BSB's raw text (`Interjection `, ` 1cs`). A
+  pronoun suffix with no fused entry now has its own (`INJ` + `1CS`), the
+  rare prefixes *she-* and *ha-* resolve, and what's left gets no tag. The
+  importer lists every untagged word.
+- **Empty tags on compound names.** BSB leaves the parsing of the first word
+  of names like Tubal-cain blank; it is now `NP`, part of a proper name.
+- **Wrong or incomplete RMAC entries.** `ART` was defined as the conjunctive
+  waw, and codes with a pronoun suffix (`PREP-3MS`) never mentioned it.
+
 ## [1.1.7] - 2026-12-25
 
 ### Added
