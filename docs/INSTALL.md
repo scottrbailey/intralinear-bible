@@ -64,8 +64,7 @@ The application is free, but requires a $25 "donation" to unlock some configurat
    - **[BTB-L1.bbl.zip](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/BTB-L1.bbl.zip)** Berean Transliterated Bible - Level 1 
    - **[BTB-L2.bbl.zip](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/BTB-L2.bbl.zip)** Berean Transliterated Bible - Level 2 
    - **[BTB-L3.bbl.zip](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/BTB-L3.bbl.zip)** Berean Transliterated Bible - Level 3
-   - **[BRI.bbl.zip](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/BRI.bbl.zip)** Berean Reverse Interlinear Bible (`BRI+`)
-   - **[BRI.dct.zip](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/BRI.dct.zip)** Morphology dictionary for `BRI+`
+   - **[BRI.bbl.zip](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/BRI.bbl.zip)** Berean Reverse Interlinear Bible (`BRI+`) and its morphology dictionary
 2. When prompted, save the file to your device's **Downloads** folder.
 
 ### Step 3 — Install the Module

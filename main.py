@@ -38,7 +38,8 @@ Usage:
                 archive: the file name minus its last extension, plus .zip
                 (output/BTB-L1.zip for e-Sword's BTB-L1.bbli,
                 output/BTB-L1.bbl.zip for MySword's BTB-L1.bbl.mybible;
-                MyBible's two files go together in BRI.mybible.zip),
+                MyBible's two files go together in BRI.mybible.zip,
+                and an interlinear's morphology dictionary with its module),
                 alongside the originals.
 
     --test      Quick-render mode: restrict to Genesis chapter 1 (known
@@ -70,6 +71,7 @@ from mode_settings import INTERLINEAR, INTRALINEAR, REVERSE, ModeSettings, resol
 from models import MappingDirection
 from composer import AlignmentComposer
 from table_composer import TableComposer, has_lemma_table
+from utils.build_rmac_module import build_modules, dictionary_file
 from verse_formatter import (
     ESwordLemmaFormatter,
     ESwordLemmaDetailFormatter,
@@ -315,14 +317,22 @@ def writer_abbreviation(writer) -> str:
 def zip_outputs(writers: list) -> list[Path]:
     """Zip each writer's finished module into its own archive beside it (see
     BibleWriter.zip_name). One module's formats share an abbreviation, so the
-    names keep their archives apart. Returns the archives' paths."""
+    names keep their archives apart. An interlinear's archive also gets its
+    morphology dictionary, built here. Returns the archives' paths."""
+    dictionaries = [dictionary_file(getattr(writer, 'profile', None)) for writer in writers]
+    if any(dictionaries):
+        build_modules(writers[0].output_path.parent)
+
     zips = []
-    for writer in writers:
+    for writer, dictionary in zip(writers, dictionaries):
+        files = list(writer.output_files)
+        if dictionary:
+            files.append(writer.output_path.with_name(dictionary))
         zip_path = writer.output_path.with_name(writer.zip_name)
         with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zf:
-            for path in writer.output_files:
+            for path in files:
                 zf.write(path, arcname=path.name)
-        print(f"Zipped {', '.join(p.name for p in writer.output_files)} to {zip_path}")
+        print(f"Zipped {', '.join(p.name for p in files)} to {zip_path}")
         zips.append(zip_path)
     return zips
 

@@ -7,7 +7,8 @@ data/rmac.json plus the Hebrew codes in hebrew_morph.py:
                             installs beside any RMAC the reader already has
     output/BFI.dct.mybible  MySword: the same, for the forward interlinear
 
-Release them with the Bible modules built from the same code.
+Release them with the Bible modules built from the same code: main.py --zip
+builds them and adds each to its module's archive.
 Usage: python utils/build_rmac_module.py
 """
 import sqlite3
@@ -21,7 +22,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from hebrew_morph import build_dictionary  # noqa: E402
-from verse_formatter import (MySwordForwardInterlinearFormatter,  # noqa: E402
+from verse_formatter import (ESwordForwardInterlinearFormatter,  # noqa: E402
+                             ESwordReverseInterlinearFormatter,
+                             MySwordForwardInterlinearFormatter,
                              MySwordReverseInterlinearFormatter)
 
 MODULE_NAME='Robinson\'s Morphological Analysis Codes - Extended'
@@ -31,6 +34,7 @@ MODULE_CREATOR='Costas Stergiou (root@theword.gr), Rúbio Terra (rubio.terra@gma
 MODULE_DESCRIPTION='''This is a list of abbreviations for the grammar morphology codes that are used in various Bible texts. Several New Testament texts are tagged with an abbreviation code after each word that explains its grammar, and this dictionary contains the analytical explanation of each abbreviation. This has been extended to cover Hebrew morphologies.'''
 MODULE_CSS=''
 ESWORD_FILE    = 'rmac.dcti'
+ESWORD_BIBLES  = (ESwordReverseInterlinearFormatter, ESwordForwardInterlinearFormatter)
 # MySword looks in the dictionary with its Bible module's abbreviation, so each
 # interlinear has a copy with its own abbreviation, name and file name.
 MYSWORD_BIBLES = (MySwordReverseInterlinearFormatter, MySwordForwardInterlinearFormatter)
@@ -39,6 +43,16 @@ REF_AUTHOR='Maurice A. Robinson'
 def mysword_title(bible: type) -> tuple[str, str]:
     """Title and abbreviation of the dictionary for a MySword Bible module."""
     return f'{bible.module_name} - Morphology Codes', bible.abbreviation
+
+
+def dictionary_file(profile: object) -> str | None:
+    """File name of the dictionary a module's formatter needs, if any (the
+    BTB levels have no morphology codes, and MyBible's are in the module)."""
+    if isinstance(profile, ESWORD_BIBLES):
+        return ESWORD_FILE
+    if isinstance(profile, MYSWORD_BIBLES):
+        return f'{profile.file_stem()}.dct.mybible'
+    return None
 
 
 class DictionaryWriter:

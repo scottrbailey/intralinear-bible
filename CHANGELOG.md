@@ -56,6 +56,8 @@
   (abbreviation `BRI+`), so it no longer replaces an RMAC the reader already
   has. e-Sword only looks in RMAC, so `rmac.dcti` keeps its name. The forward
   interlinear has its own copy, `BFI.dct.mybible` (`BFI+`).
+- **`--zip` puts the morphology dictionary in with its interlinear**: `rmac.dcti`
+  in e-Sword's archive, `BRI.dct.mybible` or `BFI.dct.mybible` in MySword's.
 - **Hebrew morphology tags are now short dictionary keys** (`hebrew_morph.py`).
   A Hebrew verb used to be tagged with its nearest Greek code, which lost the
   stem, conjugation and gender; it is now `V-` + stem + conjugation +
