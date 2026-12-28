@@ -221,6 +221,7 @@ def test_mybible_dictionary(weeks: dict, tmp_path: Path, monkeypatch: pytest.Mon
         info = dict(conn.execute("SELECT * FROM info"))
         pages = dict(conn.execute("SELECT topic, definition FROM dictionary"))
     assert info["default_topic"] in pages and info["is_strong"] == "false"
+    assert info["language"] == info["articles_language"] == "en"
     assert info["description"].startswith("Plan 5787 (weekly Torah portions")   # in the list of modules
     assert info["detailed_info"] == "About it" and info["history_of_changes"].startswith("20")
     assert pages["Index"].startswith("<h3>Plan 5787</h3>")

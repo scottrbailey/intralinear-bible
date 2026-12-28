@@ -82,6 +82,7 @@ def generate_dictionary(reading_plan_path: Path, hebrew_year: int, output_path: 
     ''')
     conn.executemany('INSERT INTO info VALUES (?,?)', {
         'language':          'en',
+        'articles_language': 'en',   # the language group in the list of modules
         'description':       f'{title} ({_CONTENTS})',
         'detailed_info':     description,
         'history_of_changes': _HISTORY,

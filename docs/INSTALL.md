@@ -150,7 +150,7 @@ There is also a short YouTube [introduction video](https://www.youtube.com/watch
 ---
 
 ## Weekly Torah Portions - Bible in a Hebrew Year 
-A daily devotional based on the [Messianic Jewish Association of America's](https://mjaa.org/bible-in-a-year/) Bible reading plan.
+A daily devotional based on the [Messianic Jewish Alliance of America's](https://mjaa.org/bible-in-a-year/) Bible reading plan.
 - Friday/Saturday weekly Torah/Haftarah readings
 - Sunday/Thursday Bible in a (Hebrew) year readings
 - Includes information on major and minor holidays, new moons and fast days
