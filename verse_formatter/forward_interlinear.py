@@ -112,31 +112,30 @@ class ESwordForwardInterlinearFormatter(_ESwordXrefMixin, VerseFormatter):
 
 # ============================================================ MySword
 
-# Uses MySword's own native interlinear tags (<Q>/<q> block, <H>/<h> or
-# <G>/<g> source word, <T>/<t> English, plus the
-# existing <W.../WT...> Strong's/morphology links) instead of
-# reverse_interlinear.py's ro/rt vocabulary -- confirmed real, not a
-# guess: MySword renders each of these as its own line the reader can
-# toggle on/off independently in the app. Opinionated toward forward
-# interlinear specifically (source-primary, English as the annotation),
-# so this tag set doesn't carry over to reverse_interlinear.py's
-# English-primary layout -- that formatter's own ro/rt/W/WT tags stay as
-# they are, this isn't a "switch everything over" change.
-#
-# The transliteration is not in MySword's <X>/<x>: its popup only gets its
-# previous/next arrows if the word is plain text right before its tags, so <lm>
-# holds transliteration, number and tags as in the reverse interlinear. It is
-# left to right: in a Hebrew verse, the ’ of ’ĕ·lō·hîm would move to its end.
-# Its top border is the line under the source word.
-#
-# The verse is wrapped in <rtl> or <ltr> so that "> *" can center the words in
-# each block, whatever elements MySword makes of <Q>, without centering the verse.
+# One <fib> per word: source word, transliteration, English, then number and
+# tags in <lm>. All found on-device:
+# - Not MySword's own interlinear tags (<Q>, <H>, <X>, <T>): it puts empty lines
+#   between them that CSS did not remove. The price is its switches for hiding
+#   the English or the transliteration.
+# - The popup's previous/next arrows need plain text right before the number and
+#   nothing around the morphology tags, and show that text. <lm> therefore starts
+#   with a second, hidden transliteration, so the English can come before it.
+# - <lm> is left to right: in a Hebrew verse, the ’ of ’ĕ·lō·hîm would move to
+#   its end.
+# .strong::before stretches the number's link from the top of the block down to
+# the number, however many lines the English takes; below it is one line of tags.
 _MYSWORD_FORWARD_INTERLINEAR_CSS = """
 .rtl {direction:rtl; text-align:right;}
-.rtl > *, .ltr > * {text-align:center;}
-lm {display:block; direction:ltr; white-space:nowrap; color:#990000; border-top:2px solid #eee; margin:0 0.1em;}
+fib {display:inline-flex; flex-direction:column; position:relative; vertical-align:top; text-align:center; margin:0.2em 0.15em 0.75em;}
+fib src {display:block; font-size:1.05em; border-bottom:2px solid #ddd; margin:0 0.1em;}
+fib ltn, fib eng {display:block; direction:ltr;}
+fib ltn {color:#990000;} fib eng {color:#777;}
+lm {display:block; direction:ltr; white-space:nowrap; line-height:0; color:transparent;}
 .strong, .morph {font-size:0.75em;}
-""" + MYSWORD_TAG_CSS
+""" + MYSWORD_TAG_CSS + """\
+lm .strong {position:static;}
+lm .strong::before, lm .strong a::before {top:0; bottom:calc(1.2em + 9px); height:auto;}
+"""
 
 _MYSWORD_FORWARD_INTERLINEAR_RULES = ""  # GBF tags handled natively by MySword
 
@@ -153,26 +152,26 @@ class MySwordForwardInterlinearFormatter(_MySwordXrefMixin, VerseFormatter):
                      xrefs=None, xref_placement=0) -> str:
         note_id_map = note_id_map or {}
         xrefs       = xrefs or []
-        flow = 'ltr' if tokens[0].source_words[0].lang == 'G' else 'rtl'
+        rtl = tokens[0].source_words[0].lang != 'G'
         parts = []
 
         if header:
             parts.append(self.render_header(header))
         if xref_placement == 1:
             parts.append(self.render_crossref(xrefs))
-        parts.append(f'<{flow} class="{flow}">')
+        if rtl:
+            parts.append('<rtl class="rtl">')
         for token in tokens:
             sw      = token.source_words[0]
             xlit    = self.transliterate(sw.text, sw.lang, sw.is_proper, provided=sw.stem.translit,
                                                parsing=sw.parsing)
             strongs = sw.stem.strongs
             strong_tag = f'<W{strongs}>' if strongs else '<span class="strong">&nbsp;</span>'
-            lang = 'Gg' if sw.lang == 'G' else 'Hh'
             morph_tags = ''.join(f'<WT{code}>' for code in sw.morph_codes) or '&nbsp;'
             english = self.transform_english(token.english, token.par_class)
             parts.append(
-                f'<Q><{lang[0]}>{sw.text}<{lang[1]}><lm>{xlit}{strong_tag}'
-                f'{morph_tags}</lm><T>{english}<t><q>'
+                f'<fib><src>{sw.text}</src><ltn>{xlit}</ltn><eng>{english}</eng>'
+                f'<lm>{xlit}{strong_tag}{morph_tags}</lm></fib>'
             )
             for note in token.notes:
                 seq = note_id_map.get(note['noteId'], note['noteId'])
@@ -182,7 +181,8 @@ class MySwordForwardInterlinearFormatter(_MySwordXrefMixin, VerseFormatter):
         if xref_placement == 2:
             parts.append(self.render_crossref(xrefs))
 
-        parts.append(f'</{flow}>')
+        if rtl:
+            parts.append('</rtl>')
         return ''.join(parts)
 
     def preview_transform(self, scripture: str) -> str:

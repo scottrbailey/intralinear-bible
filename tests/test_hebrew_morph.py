@@ -198,7 +198,7 @@ class TestCompoundNames:
 
 @pytest.mark.parametrize("formatter, before", [
     (MySwordReverseInterlinearFormatter, "</ro>"),
-    (MySwordForwardInterlinearFormatter, "<h><lm>"),
+    (MySwordForwardInterlinearFormatter, "<lm>"),
 ])
 def test_mysword_word_is_plain_text_right_before_its_tags(formatter: type, before: str) -> None:
     # MySword's popup has no previous/next arrows if any markup is in between
@@ -214,15 +214,10 @@ def test_mysword_keeps_each_tag_on_one_line(formatter: type) -> None:
     assert "white-space:nowrap" in rule
 
 
-@pytest.mark.parametrize("lang, flow", [("H", "rtl"), ("G", "ltr")])
-def test_mysword_forward_verse_is_wrapped_to_center_its_blocks(lang: str, flow: str) -> None:
-    stem = SourceToken(id="1", text="x", strongs=f"{lang}1", gloss="", token_class="", pos="",
-                       noun_type="", morph="N-MS", lang=lang, translit="x")
-    word = SourceWord(tokens=[stem], stem=stem, text="x", lang=lang)
-    out = MySwordForwardInterlinearFormatter().render_verse(
-        [AlignedToken(english="x", source_words=[word], skip_space_after=False)])
-    assert out.startswith(f'<{flow} class="{flow}"><Q>') and out.endswith(f"</{flow}>")
-    assert f".{flow} > *" in MySwordForwardInterlinearFormatter.css
+def test_mysword_forward_english_is_above_the_number() -> None:
+    # The hidden second transliteration is the word MySword's popup shows
+    out = TestFormatterTags._render(MySwordForwardInterlinearFormatter, "INJ|1CS")
+    assert re.search(r"</src><ltn>([^<]+)</ltn><eng>Behold</eng><lm>\1<WH2005>", out)
 
 
 def test_mysword_forward_transliteration_reads_left_to_right() -> None:
