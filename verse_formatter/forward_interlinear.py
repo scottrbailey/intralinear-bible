@@ -63,9 +63,10 @@ from .reverse_interlinear import MYSWORD_TAG_CSS, mybible_links
 # and cross-reference under the chapter's first verse, and finds only that
 # verse's (found on-device). So Hebrew runs right to left by styling whatever
 # element of e-Sword's holds the blocks, and the one around that, for the verse
-# marker, which e-Sword draws itself.
+# marker, which e-Sword draws itself. The class is hx, not heb: with heb the Old
+# Testament came out much larger, probably from a style of e-Sword's own.
 _ESWORD_FORWARD_INTERLINEAR_CSS = """
-:has(> fib.heb), :has(> * > fib.heb) {direction:rtl; text-align:right;}
+:has(> fib.hx), :has(> * > fib.hx) {direction:rtl; text-align:right;}
 fib {display:inline-flex; flex-direction:column; vertical-align:top; margin:0 0.15em 0.75em; font-size:0.85em; direction:ltr;}
 hb {direction:rtl;}
 src {display:flex; flex-direction:column; align-items:center; border-bottom:2px solid #ddd; padding-bottom:0.2em;}
@@ -101,7 +102,7 @@ class ESwordForwardInterlinearFormatter(_ESwordXrefMixin, VerseFormatter):
                                                parsing=sw.parsing)
             morph_tags = ''.join(f'<tvm>{code}</tvm>' for code in sw.morph_codes) or '&nbsp;'
             lang_class = 'gk' if sw.lang == 'G' else 'hb'
-            fib_class  = '' if sw.lang == 'G' else ' class="heb"'
+            fib_class  = '' if sw.lang == 'G' else ' class="hx"'
             english = self.transform_english(token.english, token.par_class)
             parts.append(
                 f'<fib{fib_class}><src><{lang_class}>{sw.text}</{lang_class}><ltn>{xlit}</ltn>'
