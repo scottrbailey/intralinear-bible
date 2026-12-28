@@ -196,16 +196,28 @@ class TestCompoundNames:
         assert self._tag([(1, None), (2, "N-proper-ms")])[0] == 0
 
 
-def test_mysword_word_is_plain_text_right_before_its_tags() -> None:
+@pytest.mark.parametrize("formatter, before", [
+    (MySwordReverseInterlinearFormatter, "</ro>"),
+    (MySwordForwardInterlinearFormatter, "<h><lm>"),
+])
+def test_mysword_word_is_plain_text_right_before_its_tags(formatter: type, before: str) -> None:
     # MySword's popup has no previous/next arrows if any markup is in between
-    out = TestFormatterTags._render(MySwordReverseInterlinearFormatter, "INJ|1CS")
-    assert re.search(r"</ro>[^<>]+<WH2005><WTINJ><WT1CS></lm>", out)
+    out = TestFormatterTags._render(formatter, "INJ|1CS")
+    assert re.search(before + r"[^<>]+<WH2005><WTINJ><WT1CS></lm>", out)
 
 
-def test_mysword_keeps_each_tag_on_one_line() -> None:
+@pytest.mark.parametrize("formatter", [MySwordReverseInterlinearFormatter,
+                                       MySwordForwardInterlinearFormatter])
+def test_mysword_keeps_each_tag_on_one_line(formatter: type) -> None:
     # V-QP-3MS used to break at its hyphen when two words shared a column
-    [rule] = re.findall(r"^lm \{(.*?)\}", MySwordReverseInterlinearFormatter.css, re.M)
+    [rule] = re.findall(r"^lm \{(.*?)\}", formatter.css, re.M)
     assert "white-space:nowrap" in rule
+
+
+def test_mysword_forward_transliteration_reads_left_to_right() -> None:
+    # Inside the right-to-left verse, the first mark of ’ĕ·lō·hîm moved to its end
+    [rule] = re.findall(r"^lm \{(.*?)\}", MySwordForwardInterlinearFormatter.css, re.M)
+    assert "direction:ltr" in rule
 
 
 def test_esword_link_box_holds_the_word_but_not_its_tags() -> None:

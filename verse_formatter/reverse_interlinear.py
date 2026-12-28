@@ -189,6 +189,13 @@ class ESwordReverseInterlinearFormatter(_ESwordXrefMixin, VerseFormatter):
 # - .strong::before stretches the number's link up over the word, since the
 #   number alone is a small target right above the tags. ".strong a" is in case
 #   the class is on a wrapper instead of the link.
+# Both are in MYSWORD_TAG_CSS, which the forward interlinear shares.
+MYSWORD_TAG_CSS = """\
+lm .strong {display:block; position:relative; line-height:1.2;}
+lm .strong::before, lm .strong a::before {content:""; position:absolute; left:0; right:0; bottom:0; height:4.5em;}
+lm .morph {vertical-align:top; line-height:1.2; margin-top:3px; padding-bottom:6px; display:inline-block;}
+"""
+
 _MYSWORD_INTERLINEAR_CSS = """
 ilb, ilbc {display:inline-flex; flex-direction:column; align-items:stretch; vertical-align:top; margin:0.2em 0.2em 0.75em;}
 ilbc {margin-left:0;}
@@ -201,10 +208,7 @@ lm ro {display:block; color:#065e69;} ilb i, ilbc i {color: #444;}
 .acrostic, .ihdg, .subhdg {color:#777; font-style:italic; font-weight:bold;}
 .acrostic {text-align:center;} .ihdg {font-weight:normal;} .subhdg {font-style:normal;}
 .pshdg, .inscrip, .selah {font-style:italic;}
-lm .strong {display:block; position:relative; line-height:1.2;}
-lm .strong::before, lm .strong a::before {content:""; position:absolute; left:0; right:0; bottom:0; height:4.5em;}
-lm .morph {vertical-align:top; line-height:1.2; margin-top:3px; padding-bottom:6px; display:inline-block;}
-"""
+""" + MYSWORD_TAG_CSS
 
 _MYSWORD_INTERLINEAR_RULES = ""  # GBF tags handled natively by MySword
 

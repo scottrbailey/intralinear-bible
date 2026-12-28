@@ -45,7 +45,7 @@ source-order query.
 
 from .base import (VerseFormatter, _ESwordXrefMixin, _MyBibleXrefMixin, _MySwordXrefMixin,
                    parse_reference)
-from .reverse_interlinear import mybible_links
+from .reverse_interlinear import MYSWORD_TAG_CSS, mybible_links
 
 
 # ============================================================ e-Sword
@@ -113,7 +113,7 @@ class ESwordForwardInterlinearFormatter(_ESwordXrefMixin, VerseFormatter):
 # ============================================================ MySword
 
 # Uses MySword's own native interlinear tags (<Q>/<q> block, <H>/<h> or
-# <G>/<g> source word, <X>/<x> transliteration, <T>/<t> English, plus the
+# <G>/<g> source word, <T>/<t> English, plus the
 # existing <W.../WT...> Strong's/morphology links) instead of
 # reverse_interlinear.py's ro/rt vocabulary -- confirmed real, not a
 # guess: MySword renders each of these as its own line the reader can
@@ -122,10 +122,16 @@ class ESwordForwardInterlinearFormatter(_ESwordXrefMixin, VerseFormatter):
 # so this tag set doesn't carry over to reverse_interlinear.py's
 # English-primary layout -- that formatter's own ro/rt/W/WT tags stay as
 # they are, this isn't a "switch everything over" change.
+#
+# The transliteration is not in MySword's <X>/<x>: its popup only gets its
+# previous/next arrows if the word is plain text right before its tags, so <lm>
+# holds transliteration, number and tags as in the reverse interlinear. It is
+# left to right: in a Hebrew verse, the ’ of ’ĕ·lō·hîm would move to its end.
 _MYSWORD_FORWARD_INTERLINEAR_CSS = """
-.rtl {direction:rtl; text-align:right;} .strong{font-size:0.75em;} 
-.morph {font-size:0.75em; display: inline-block; max-width: 40vw;}
-"""
+.rtl {direction:rtl; text-align:right;}
+lm {display:block; direction:ltr; text-align:center; white-space:nowrap; color:#7a10ad;}
+.strong, .morph {font-size:0.75em;}
+""" + MYSWORD_TAG_CSS
 
 _MYSWORD_FORWARD_INTERLINEAR_RULES = ""  # GBF tags handled natively by MySword
 
@@ -156,13 +162,13 @@ class MySwordForwardInterlinearFormatter(_MySwordXrefMixin, VerseFormatter):
             xlit    = self.transliterate(sw.text, sw.lang, sw.is_proper, provided=sw.stem.translit,
                                                parsing=sw.parsing)
             strongs = sw.stem.strongs
-            strong_tag = f'<W{strongs}>' if strongs else ' '
+            strong_tag = f'<W{strongs}>' if strongs else '<span class="strong">&nbsp;</span>'
             lang = 'Gg' if sw.lang == 'G' else 'Hh'
             morph_tags = ''.join(f'<WT{code}>' for code in sw.morph_codes) or '&nbsp;'
             english = self.transform_english(token.english, token.par_class)
             parts.append(
-                f'<Q><{lang[0]}>{sw.text}<{lang[1]}><X>{xlit}<x>{strong_tag}'
-                f'<mg>{morph_tags}</mg><T>{english}<t><q>'
+                f'<Q><{lang[0]}>{sw.text}<{lang[1]}><lm>{xlit}{strong_tag}'
+                f'{morph_tags}</lm><T>{english}<t><q>'
             )
             for note in token.notes:
                 seq = note_id_map.get(note['noteId'], note['noteId'])
