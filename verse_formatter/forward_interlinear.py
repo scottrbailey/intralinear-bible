@@ -36,11 +36,9 @@ chunk; that traded away adapting to the actual viewport/font size (lines
 never reflowed regardless of screen width), which isn't an acceptable
 trade -- reverted. Left unsolved pending a different approach.
 
-Right-to-left Hebrew display is also out of scope here by design --
-tokens are emitted in ascending source_sort order regardless of language,
-and RTL flow (dir="rtl", or styling the Hebrew paragraph container) is
-left to the caller, same as discussed for table_composer.py's
-source-order query.
+Tokens are emitted in ascending source_sort order regardless of language. Each
+formatter turns the flow of Hebrew verses right to left with CSS on the verse's
+container, and keeps the blocks inside it left to right.
 """
 
 from .base import (VerseFormatter, _ESwordXrefMixin, _MyBibleXrefMixin, _MySwordXrefMixin,
@@ -57,13 +55,18 @@ from .reverse_interlinear import MYSWORD_TAG_CSS, mybible_links
 # e-Sword's real dictionary-linking tags, not just CSS-styled spans -- reusing
 # them gives forward interlinear the same tappable Strong's/RMAC links
 # reverse interlinear has, for free.
+#
+# e-Sword shrinks its links by about a fifth, so the tags' font-size looks larger
+# here than on screen. nowrap: a second row of tags would push the English down.
 _ESWORD_FORWARD_INTERLINEAR_CSS = """
-fib {display:inline-flex; flex-direction:column; vertical-align:top; margin:0 0.15em 0.75em; font-size:0.85em;}
+.hebrew {direction:rtl; text-align:right;}
+fib {display:inline-flex; flex-direction:column; vertical-align:top; margin:0 0.15em 0.75em; font-size:0.85em; direction:ltr;}
+hb {direction:rtl;}
 src {display:flex; flex-direction:column; align-items:center; border-bottom:2px solid #ddd; padding-bottom:0.2em;}
 src hb, src gk {font-size:1.2em; color:#065e69;}
 src ltn {color:green; font-size:0.9em;}
-src mb {display:flex; flex-direction:row; flex-wrap:wrap; gap:3px; justify-content:center;}
-sb, mb {font-size:0.65em; padding:0;}
+src mb {display:flex; flex-direction:row; flex-wrap:nowrap; gap:3px; justify-content:center;}
+sb, mb {font-size:1.1em; padding:0; white-space:nowrap;}
 eng {text-align:center; padding-top:0.2em;}
 """
 
@@ -112,30 +115,23 @@ class ESwordForwardInterlinearFormatter(_ESwordXrefMixin, VerseFormatter):
 
 # ============================================================ MySword
 
-# One <fib> per word: source word, transliteration, English, then number and
-# tags in <lm>. All found on-device:
+# One <fib> per word, laid out like e-Sword's: source word, transliteration,
+# number, tags, a line, English. All found on-device:
 # - Not MySword's own interlinear tags (<Q>, <H>, <X>, <T>): it puts empty lines
 #   between them that CSS did not remove. The price is its switches for hiding
 #   the English or the transliteration.
-# - The popup's previous/next arrows need plain text right before the number and
-#   nothing around the morphology tags, and show that text. <lm> therefore starts
-#   with a second, hidden transliteration, so the English can come before it.
+# - <lm> holds transliteration, number and tags with nothing in between, as in
+#   the reverse interlinear: the popup's previous/next arrows need it.
 # - <lm> is left to right: in a Hebrew verse, the ’ of ’ĕ·lō·hîm would move to
 #   its end.
-# .strong::before stretches the number's link from the top of the block down to
-# the number, however many lines the English takes; below it is one line of tags.
 _MYSWORD_FORWARD_INTERLINEAR_CSS = """
 .rtl {direction:rtl; text-align:right;}
-fib {display:inline-flex; flex-direction:column; position:relative; vertical-align:top; text-align:center; margin:0.2em 0.15em 0.75em;}
-fib src {display:block; font-size:1.05em; border-bottom:2px solid #ddd; margin:0 0.1em;}
-fib ltn, fib eng {display:block; direction:ltr;}
-fib ltn {color:#990000;} fib eng {color:#777;}
-lm {display:block; direction:ltr; white-space:nowrap; line-height:0; color:transparent;}
+fib {display:inline-flex; flex-direction:column; vertical-align:top; text-align:center; margin:0.2em 0.15em 0.75em;}
+fib src {display:block; font-size:1.05em; color:#065e69;}
+lm {display:block; direction:ltr; white-space:nowrap; color:#990000;}
+fib eng {display:block; direction:ltr; border-top:2px solid #ddd; padding-top:0.1em;}
 .strong, .morph {font-size:0.75em;}
-""" + MYSWORD_TAG_CSS + """\
-lm .strong {position:static;}
-lm .strong::before, lm .strong a::before {top:0; bottom:calc(1.2em + 9px); height:auto;}
-"""
+""" + MYSWORD_TAG_CSS
 
 _MYSWORD_FORWARD_INTERLINEAR_RULES = ""  # GBF tags handled natively by MySword
 
@@ -170,8 +166,8 @@ class MySwordForwardInterlinearFormatter(_MySwordXrefMixin, VerseFormatter):
             morph_tags = ''.join(f'<WT{code}>' for code in sw.morph_codes) or '&nbsp;'
             english = self.transform_english(token.english, token.par_class)
             parts.append(
-                f'<fib><src>{sw.text}</src><ltn>{xlit}</ltn><eng>{english}</eng>'
-                f'<lm>{xlit}{strong_tag}{morph_tags}</lm></fib>'
+                f'<fib><src>{sw.text}</src><lm>{xlit}{strong_tag}{morph_tags}</lm>'
+                f'<eng>{english}</eng></fib>'
             )
             for note in token.notes:
                 seq = note_id_map.get(note['noteId'], note['noteId'])

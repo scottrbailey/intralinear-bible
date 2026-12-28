@@ -214,10 +214,15 @@ def test_mysword_keeps_each_tag_on_one_line(formatter: type) -> None:
     assert "white-space:nowrap" in rule
 
 
-def test_mysword_forward_english_is_above_the_number() -> None:
-    # The hidden second transliteration is the word MySword's popup shows
-    out = TestFormatterTags._render(MySwordForwardInterlinearFormatter, "INJ|1CS")
-    assert re.search(r"</src><ltn>([^<]+)</ltn><eng>Behold</eng><lm>\1<WH2005>", out)
+@pytest.mark.parametrize("formatter, wrapper", [
+    (ESwordForwardInterlinearFormatter, '<p class="hebrew">'),
+    (MySwordForwardInterlinearFormatter, '<rtl class="rtl">'),
+])
+def test_forward_hebrew_verse_runs_right_to_left(formatter: type, wrapper: str) -> None:
+    # Regression: e-Sword showed the Hebrew words from left to right
+    assert TestFormatterTags._render(formatter, "INJ|1CS").startswith(wrapper)
+    name = re.search(r'class="(\w+)"', wrapper)[1]
+    assert re.search(rf"^\.{name} \{{direction:rtl;", formatter.css, re.M)
 
 
 def test_mysword_forward_transliteration_reads_left_to_right() -> None:
