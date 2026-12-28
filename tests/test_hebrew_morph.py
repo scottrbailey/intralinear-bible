@@ -25,6 +25,8 @@ from models import AlignedToken, MappingDirection, SourceToken, SourceWord  # no
 from table_composer import TableComposer  # noqa: E402
 from verse_formatter.forward_interlinear import (  # noqa: E402
     ESwordForwardInterlinearFormatter, MySwordForwardInterlinearFormatter)
+from verse_formatter.intralinear import (  # noqa: E402
+    ESwordLemmaDetailFormatter, ESwordLemmaFormatter, ESwordScriptFormatter)
 from verse_formatter.reverse_interlinear import (  # noqa: E402
     ESwordReverseInterlinearFormatter, MySwordReverseInterlinearFormatter)
 
@@ -214,22 +216,37 @@ def test_mysword_keeps_each_tag_on_one_line(formatter: type) -> None:
     assert "white-space:nowrap" in rule
 
 
-@pytest.mark.parametrize("formatter, wrapper", [
-    (ESwordForwardInterlinearFormatter, '<p class="hebrew">'),
-    (MySwordForwardInterlinearFormatter, '<rtl class="rtl">'),
-])
-def test_forward_hebrew_verse_runs_right_to_left(formatter: type, wrapper: str) -> None:
-    # Regression: e-Sword showed the Hebrew words from left to right
-    assert TestFormatterTags._render(formatter, "INJ|1CS").startswith(wrapper)
-    name = re.search(r'class="(\w+)"', wrapper)[1]
-    assert re.search(rf"^\.{name} \{{direction:rtl;", formatter.css, re.M)
+def test_mysword_forward_hebrew_verse_runs_right_to_left() -> None:
+    out = TestFormatterTags._render(MySwordForwardInterlinearFormatter, "INJ|1CS")
+    assert out.startswith('<rtl class="rtl">')
+    assert re.search(r"^\.rtl \{direction:rtl;", MySwordForwardInterlinearFormatter.css, re.M)
 
 
-def test_esword_verse_marker_goes_right_for_hebrew_only() -> None:
-    # e-Sword's marker is outside our <p>, so the rule is on the <p>'s parent
-    css = ESwordForwardInterlinearFormatter.css
-    assert ":has(> p.hebrew) {direction:rtl; text-align:right;}" in css
-    assert "greek" not in css
+def test_esword_forward_hebrew_runs_right_to_left_without_a_wrapper() -> None:
+    # The second selector is for e-Sword's own verse marker
+    out = TestFormatterTags._render(ESwordForwardInterlinearFormatter, "INJ|1CS")
+    assert out.startswith('<fib class="heb">')
+    assert (":has(> fib.heb), :has(> * > fib.heb) {direction:rtl;"
+            in ESwordForwardInterlinearFormatter.css)
+
+
+@pytest.mark.parametrize("lang", ["H", "G"])
+@pytest.mark.parametrize("formatter", [
+    ESwordLemmaFormatter, ESwordLemmaDetailFormatter, ESwordScriptFormatter,
+    ESwordReverseInterlinearFormatter, ESwordForwardInterlinearFormatter])
+def test_esword_notes_are_not_inside_our_markup(formatter: type, lang: str) -> None:
+    # Regression: BFI+ wrapped each verse in a <p>, and e-Sword then looked up
+    # every note under the chapter's first verse ("not available")
+    stem = SourceToken(id="1", text="x", strongs=f"{lang}1", gloss="", token_class="", pos="",
+                       noun_type="", morph="N-MS", lang=lang, translit="x")
+    word = SourceWord(tokens=[stem], stem=stem, text="x", lang=lang)
+    token = AlignedToken(english="x", source_words=[word], skip_space_after=False,
+                         notes=[{"noteId": "F1", "text": "n"}])
+    out = formatter().render_verse([token, token], note_id_map={"F1": 1},
+                                   xrefs=[{"key": "1", "text": "Joh 1:1"}], xref_placement=1)
+    for ref in re.finditer("<not>", out):
+        before = out[:ref.start()]
+        assert len(re.findall(r"<\w", before)) == before.count("</"), before
 
 
 def test_mysword_forward_transliteration_reads_left_to_right() -> None:

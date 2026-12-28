@@ -37,8 +37,8 @@ never reflowed regardless of screen width), which isn't an acceptable
 trade -- reverted. Left unsolved pending a different approach.
 
 Tokens are emitted in ascending source_sort order regardless of language. Each
-formatter turns the flow of Hebrew verses right to left with CSS on the verse's
-container, and keeps the blocks inside it left to right.
+formatter turns the flow of Hebrew verses right to left with CSS on whatever
+holds the blocks, and keeps the blocks inside it left to right.
 """
 
 from .base import (VerseFormatter, _ESwordXrefMixin, _MyBibleXrefMixin, _MySwordXrefMixin,
@@ -59,12 +59,13 @@ from .reverse_interlinear import MYSWORD_TAG_CSS, mybible_links
 # e-Sword shrinks its links by about a fifth, so the tags' font-size looks larger
 # here than on screen. nowrap: a second row of tags would push the English down.
 #
-# e-Sword draws the verse marker itself, outside our <p>. The :has() rule moves it
-# to the right by styling whatever element holds a Hebrew verse (checked
-# on-device; Greek verses keep theirs on the left).
+# Never wrap a verse in an element of its own: e-Sword then looks up every note
+# and cross-reference under the chapter's first verse, and finds only that
+# verse's (found on-device). So Hebrew runs right to left by styling whatever
+# element of e-Sword's holds the blocks, and the one around that, for the verse
+# marker, which e-Sword draws itself.
 _ESWORD_FORWARD_INTERLINEAR_CSS = """
-.hebrew {direction:rtl; text-align:right;}
-:has(> p.hebrew) {direction:rtl; text-align:right;}
+:has(> fib.heb), :has(> * > fib.heb) {direction:rtl; text-align:right;}
 fib {display:inline-flex; flex-direction:column; vertical-align:top; margin:0 0.15em 0.75em; font-size:0.85em; direction:ltr;}
 hb {direction:rtl;}
 src {display:flex; flex-direction:column; align-items:center; border-bottom:2px solid #ddd; padding-bottom:0.2em;}
@@ -87,8 +88,7 @@ class ESwordForwardInterlinearFormatter(_ESwordXrefMixin, VerseFormatter):
                      xrefs=None, xref_placement=0) -> str:
         note_id_map = note_id_map or {}
         xrefs       = xrefs or []
-        lang_class = 'greek' if tokens[0].source_words[0].lang == 'G' else 'hebrew'
-        parts       = [f'<p class="{lang_class}">',]
+        parts       = []
 
         if header:
             parts.append(self.render_header(header))
@@ -101,9 +101,10 @@ class ESwordForwardInterlinearFormatter(_ESwordXrefMixin, VerseFormatter):
                                                parsing=sw.parsing)
             morph_tags = ''.join(f'<tvm>{code}</tvm>' for code in sw.morph_codes) or '&nbsp;'
             lang_class = 'gk' if sw.lang == 'G' else 'hb'
+            fib_class  = '' if sw.lang == 'G' else ' class="heb"'
             english = self.transform_english(token.english, token.par_class)
             parts.append(
-                f'<fib><src><{lang_class}>{sw.text}</{lang_class}><ltn>{xlit}</ltn>'
+                f'<fib{fib_class}><src><{lang_class}>{sw.text}</{lang_class}><ltn>{xlit}</ltn>'
                 f'<sb><num>{sw.stem.strongs}</num></sb><mb>{morph_tags}</mb></src>'
                 f'<eng>{english}</eng></fib>'
             )
@@ -114,7 +115,6 @@ class ESwordForwardInterlinearFormatter(_ESwordXrefMixin, VerseFormatter):
 
         if xref_placement == 2:
             parts.append(self.render_crossref(xrefs))
-        parts.append('</p>')
         return ''.join(parts)
 
 
