@@ -129,7 +129,7 @@ class ESwordForwardInterlinearFormatter(_ESwordXrefMixin, VerseFormatter):
 # left to right: in a Hebrew verse, the ’ of ’ĕ·lō·hîm would move to its end.
 _MYSWORD_FORWARD_INTERLINEAR_CSS = """
 .rtl {direction:rtl; text-align:right;}
-lm {display:block; direction:ltr; text-align:center; white-space:nowrap; color:#7a10ad;}
+lm {display:block; direction:ltr; white-space:nowrap; color:#990000;}
 .strong, .morph {font-size:0.75em;}
 """ + MYSWORD_TAG_CSS
 
