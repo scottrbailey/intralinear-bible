@@ -70,6 +70,13 @@ def _group_source_words(source_words: list, xlits: list, target_len: int) -> lis
 
 # ============================================================ e-Sword
 
+# Headings and set-off text, shared with the forward interlinear.
+ESWORD_HEADING_CSS = """\
+.acrostic, .ihdg, .subhdg {color:#777; font-style:italic; font-weight:bold;}
+.acrostic {text-align:center;} .ihdg {font-weight:normal;} .subhdg {font-style:normal;}
+.pshdg, .inscrip, .selah {font-style:italic;}
+"""
+
 # e-Sword replaces <num> with a link of its own. The ::before rules stretch that
 # link over all of <wd> (word, transliteration, number), whichever element
 # inside <sb> turns out to be the link. Nothing between <wd> and the link may be
@@ -88,10 +95,7 @@ wd {position:relative;} wd > * {display:block;} lm mb {margin-top:3px;}
 sb, sb * {position:static !important;}
 sb > *::before, sb a::before {content:""; position:absolute; top:0; left:0; right:0; bottom:0;}
 sb > nn::before {content:none;}
-.acrostic, .ihdg, .subhdg {color:#777; font-style:italic; font-weight:bold;}
-.acrostic {text-align:center;} .ihdg {font-weight:normal;} .subhdg {font-style:normal;}
-.pshdg, .inscrip, .selah {font-style:italic;}
-"""
+""" + ESWORD_HEADING_CSS
 
 class ESwordReverseInterlinearFormatter(_ESwordXrefMixin, VerseFormatter):
     abbreviation   = "BRI+"

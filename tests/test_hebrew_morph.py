@@ -250,6 +250,12 @@ def test_esword_notes_are_not_inside_our_markup(formatter: type, lang: str) -> N
         assert len(re.findall(r"<\w", before)) == before.count("</"), before
 
 
+def test_esword_interlinears_style_headings_alike() -> None:
+    # Regression: BFI+'s sub-headings were plain text
+    for formatter in (ESwordReverseInterlinearFormatter, ESwordForwardInterlinearFormatter):
+        assert ".subhdg {color:#777; font-style:italic; font-weight:bold;}" in formatter.css
+
+
 def test_mysword_forward_transliteration_reads_left_to_right() -> None:
     # Inside the right-to-left verse, the first mark of ’ĕ·lō·hîm moved to its end
     [rule] = re.findall(r"^lm \{(.*?)\}", MySwordForwardInterlinearFormatter.css, re.M)

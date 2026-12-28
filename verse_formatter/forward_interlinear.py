@@ -43,7 +43,7 @@ holds the blocks, and keeps the blocks inside it left to right.
 
 from .base import (VerseFormatter, _ESwordXrefMixin, _MyBibleXrefMixin, _MySwordXrefMixin,
                    parse_reference)
-from .reverse_interlinear import MYSWORD_TAG_CSS, mybible_links
+from .reverse_interlinear import ESWORD_HEADING_CSS, MYSWORD_TAG_CSS, mybible_links
 
 
 # ============================================================ e-Sword
@@ -81,7 +81,7 @@ src ltn {color:green; font-size:0.9em;}
 src mb {display:flex; flex-direction:row; flex-wrap:nowrap; gap:3px; justify-content:center;}
 sb, mb {font-size:1.1em; padding:0; white-space:nowrap;}
 eng {text-align:center; padding-top:0.2em;}
-"""
+""" + ESWORD_HEADING_CSS
 
 
 class ESwordForwardInterlinearFormatter(_ESwordXrefMixin, VerseFormatter):
