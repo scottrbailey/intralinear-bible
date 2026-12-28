@@ -67,7 +67,7 @@ output:
 # above (anything in them but output.dir). Modes:
 #   intralinear  BTB-L1/L2/L3 and OSIS -- the levels can't be set one by one
 #   reverse      BRI+
-#   interlinear  BFI+ and BFI-OT+, the forward interlinears
+#   interlinear  BFI+, BFI-OT+ and BFI-NT+, the forward interlinears
 # A name that doesn't exist stops the build.
 modes:
   interlinear:

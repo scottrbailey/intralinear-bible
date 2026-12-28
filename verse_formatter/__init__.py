@@ -15,7 +15,7 @@ Organized by what you're actually editing at once, not by platform:
                              same reasoning; plus MyBible's (no CSS).
   forward_interlinear.py  -- ROUGH DRAFT, layout/CSS not settled yet (see
                              its module docstring) -- e-Sword, MySword
-                             and MyBible (OT) formatters for TableComposer's
+                             and MyBible (OT, NT) formatters for TableComposer's
                              SOURCE_TO_TARGET direction.
 
 This __init__ re-exports the full public surface so callers keep using
@@ -46,6 +46,7 @@ from .reverse_interlinear import (
     mybible_morph_key,
 )
 from .forward_interlinear import (
+    MyBibleForwardInterlinearNTFormatter,
     MyBibleForwardInterlinearOTFormatter,
     ESwordForwardInterlinearFormatter,
     MySwordForwardInterlinearFormatter,
@@ -71,5 +72,6 @@ __all__ = [
     'mybible_morph_key',
     'ESwordForwardInterlinearFormatter',
     'MySwordForwardInterlinearFormatter',
+    'MyBibleForwardInterlinearNTFormatter',
     'MyBibleForwardInterlinearOTFormatter',
 ]

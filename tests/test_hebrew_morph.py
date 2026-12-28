@@ -296,6 +296,28 @@ def test_forward_order_marks_words_without_english(tmp_path: Path) -> None:
     assert [t.english for t in tokens if t.source_words[0].stem.strongs == "H996"] == ["…", "from"]
 
 
+def test_forward_order_has_the_same_red_letters(tmp_path: Path) -> None:
+    # BSB marks red from the first English word, so an untranslated word before
+    # it (Matthew 13:3, "Behold") is only red by belonging to that word
+    path = tmp_path / "t.db"
+    importer.import_bsb_table(SAMPLE, path)
+    with sqlite3.connect(path) as db:
+        silent, spoken = db.execute(
+            "SELECT a.bsb_sort, b.bsb_sort FROM tokens a JOIN tokens b "
+            "ON b.bsb_sort = a.bsb_sort + 1 AND b.verse_id = a.verse_id "
+            "WHERE a.gloss_type = 'untranslated' AND a.punctuation IS NULL AND a.end_quote IS NULL "
+            "AND b.gloss_type = 'text' AND a.language = 'G'").fetchone()
+        db.execute("UPDATE tokens SET par_class = '<span class=|red|>' WHERE bsb_sort = ?", (spoken,))
+
+    def red(direction: MappingDirection) -> set[str]:
+        return {sw.stem.id for _, tokens, *_ in TableComposer(path, direction=direction).iter_verses()
+                for token in tokens if token.is_red for sw in token.source_words}
+
+    forward = red(MappingDirection.SOURCE_TO_TARGET)
+    assert {str(silent), str(spoken)} <= forward
+    assert forward == red(MappingDirection.TARGET_TO_SOURCE)
+
+
 @pytest.mark.parametrize("formatter, opening", [
     (ESwordReverseInterlinearFormatter, "<tvm>"),
     (MySwordReverseInterlinearFormatter, "<WT"),

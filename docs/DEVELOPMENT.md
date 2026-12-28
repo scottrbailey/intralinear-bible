@@ -22,6 +22,7 @@ transliteration linked to Strong's concordance.
 | MySword  | Reverse interlinear      | `BRI+`       | `BRI.bbl.mybible`       |
 | MyBible  | Reverse interlinear      | `BRI+`       | `BRI+.SQLite3`, `BRI+.commentaries.SQLite3` |
 | MyBible  | Forward interlinear, OT  | `BFI-OT+`    | `BFI-OT+.SQLite3`, `BFI-OT+.commentaries.SQLite3` |
+| MyBible  | Forward interlinear, NT  | `BFI-NT+`    | `BFI-NT+.SQLite3`, `BFI-NT+.commentaries.SQLite3` |
 | OSIS XML | Intralinear              | `BSBi`       | `BSBi.osis.xml`         |
 
 ### The BTB-L1/L2/L3 tiers
@@ -134,7 +135,7 @@ python main.py --format mysword --mode L2   # MySword BTB-L2 only
 python main.py --format all                 # every output target in one pass
 python main.py --format esword --mode rev   # e-Sword reverse interlinear
 python main.py --format mybible             # MyBible BRI+
-python main.py --format mybible --mode interlinear   # MyBible BFI-OT+ (not in --format all)
+python main.py --format mybible --mode interlinear   # MyBible BFI-OT+ and BFI-NT+ (not in --format all)
 python main.py my_config.yaml --format osis
 python main.py --composer alignment         # force the live join even if table_db exists
 python main.py --format mysword --mode L2 --test   # Genesis 1 + Matthew 1-5, fast iteration
@@ -212,7 +213,7 @@ chapters: null
 `transliteration` and `output` are shared by every module. Under `modes`, list
 only what a mode does differently; any setting from those two blocks works,
 except `output.dir`. The modes are `intralinear` (BTB-L1/L2/L3 and OSIS),
-`reverse` (BRI+) and `interlinear` (BFI+, BFI-OT+). Each applies to every app, and the
+`reverse` (BRI+) and `interlinear` (BFI+, BFI-OT+, BFI-NT+). Each applies to every app, and the
 BTB levels can't be set separately, so they can't get out of sync.
 
 `--format all` builds each module with its own mode's settings. The settings

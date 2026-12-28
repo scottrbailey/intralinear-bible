@@ -41,6 +41,8 @@ formatter turns the flow of Hebrew verses right to left with CSS on whatever
 holds the blocks, and keeps the blocks inside it left to right.
 """
 
+import re
+
 from .base import (VerseFormatter, _ESwordXrefMixin, _MyBibleXrefMixin, _MySwordXrefMixin,
                    parse_reference)
 from .reverse_interlinear import ESWORD_HEADING_CSS, MYSWORD_TAG_CSS, mybible_links
@@ -203,23 +205,54 @@ class MySwordForwardInterlinearFormatter(_MySwordXrefMixin, VerseFormatter):
 # good," would otherwise get its brackets and comma on the wrong side.
 _LRM = '\u200e'
 
+# The tables' marks where editions divide a word differently (Ἁρ¦μαγεδών, μή‿).
+_WORD_DIVISION_RE = re.compile('[¦‿]')
 
-class MyBibleForwardInterlinearOTFormatter(_MyBibleXrefMixin, VerseFormatter):
-    """MyBible (MP), Old Testament: a column per Hebrew word in the Hebrew's
-    own order, right to left, with the English in the row MyBible has for <n>.
+
+class _MyBibleForwardInterlinear(_MyBibleXrefMixin, VerseFormatter):
+    """MyBible (MP): a column per source word in the original's own order, with
+    the English in the row MyBible has for <n>. One module per Testament,
+    because MyBible sets the direction of the columns for a whole module.
     Unlike the other two formatters in this file, its layout was tried on a
     device first."""
 
+    history_file   = "BFI_MyBible.history.txt"
+    file_extension = ".SQLite3"
+    bracket_replacement = None    # keep the brackets: <n> is already italic
+
+    def _english(self, text: str) -> str:
+        return self.transform_english(text)
+
+    def render_verse(self, tokens, header=None, note_id_map=None,
+                     xrefs=None, xref_placement=0) -> str:
+        """Verse text only: MyBibleWriter stores headings and cross-references
+        in rows of their own."""
+        note_id_map = note_id_map or {}
+        columns = []
+        for token in tokens:
+            sw   = token.source_words[0]
+            text = _WORD_DIVISION_RE.sub('', sw.text)
+            if token.is_red:
+                text = f'{self.red_letter_tags[0]}{text}{self.red_letter_tags[1]}'
+            notes = ''.join(f"<f>[{note_id_map.get(note['noteId'], note['noteId'])}]</f>"
+                            for note in token.notes)
+            columns.append(f'{text} <n>{self._english(token.english)}</n>{mybible_links(sw)}{notes}')
+        return ' '.join(columns)
+
+
+class MyBibleForwardInterlinearOTFormatter(_MyBibleForwardInterlinear):
+    """The Hebrew and Aramaic Old Testament, right to left."""
+
     abbreviation   = "BFI-OT+"
     module_name    = "Berean Forward Interlinear Bible - Old Testament"
-    info_file      = "BFI_MyBible.html"
-    history_file   = "BFI_MyBible.history.txt"
+    info_file      = "BFI-OT_MyBible.html"
     summary        = ("The Hebrew and Aramaic Old Testament in its own word order, with the English of the "
                       "Berean Standard Bible, Strong's number and grammar of each word.")
-    file_extension = ".SQLite3"
     testament      = 'OT'
     right_to_left  = True
-    bracket_replacement = None    # keep the brackets: <n> is already italic
+
+    def _english(self, text: str) -> str:
+        return f'{_LRM}{super()._english(text)}{_LRM}'
 
     def headings(self, raw: str) -> list[str]:
         """As the base class, kept left to right."""
@@ -233,16 +266,13 @@ class MyBibleForwardInterlinearOTFormatter(_MyBibleXrefMixin, VerseFormatter):
                 for vx in xrefs for piece in vx['text'].split(';') if piece.strip()]
         return '\u00a0·\u00a0'.join(ref if ref.startswith('<x>') else f'{_LRM}{ref}{_LRM}' for ref in refs)
 
-    def render_verse(self, tokens, header=None, note_id_map=None,
-                     xrefs=None, xref_placement=0) -> str:
-        """Verse text only: MyBibleWriter stores headings and cross-references
-        in rows of their own."""
-        note_id_map = note_id_map or {}
-        columns = []
-        for token in tokens:
-            sw = token.source_words[0]
-            notes = ''.join(f"<f>[{note_id_map.get(note['noteId'], note['noteId'])}]</f>"
-                            for note in token.notes)
-            columns.append(f'{sw.text} <n>{_LRM}{self.transform_english(token.english)}{_LRM}</n>'
-                           f'{mybible_links(sw)}{notes}')
-        return ' '.join(columns)
+
+class MyBibleForwardInterlinearNTFormatter(_MyBibleForwardInterlinear):
+    """The Greek New Testament, left to right."""
+
+    abbreviation   = "BFI-NT+"
+    module_name    = "Berean Forward Interlinear Bible - New Testament"
+    info_file      = "BFI-NT_MyBible.html"
+    summary        = ("The Greek New Testament in its own word order, with the English of the "
+                      "Berean Standard Bible, Strong's number and grammar of each word.")
+    testament      = 'NT'

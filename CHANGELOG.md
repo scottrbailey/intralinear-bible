@@ -9,10 +9,11 @@
   notes in a companion file. `--format all` includes it, and `--zip` puts both
   files in `BRI.mybible.zip`. The file names keep the `+`, because MyBible
   names a module after its file.
-- **`BFI-OT+`, a forward interlinear of the Old Testament for MyBible**
-  (`--format mybible --mode interlinear`): the Hebrew in its own order, right
-  to left, with BSB's English under each word. MyBible sets the direction for a
-  whole module, so a New Testament would be a separate one.
+- **`BFI-OT+` and `BFI-NT+`, forward interlinears for MyBible**
+  (`--format mybible --mode interlinear`): the Hebrew or Greek in its own
+  order, with BSB's English under each word, and red letters in the New
+  Testament. MyBible sets the direction for a whole module, so each Testament
+  is one of its own.
 - **The Hebrew-calendar reading plan for MyBible** (`heb_devotional/mybible.py`):
   the MySword version's linked calendar and day pages, as a MyBible dictionary
   module, `mjaa-<year>.dictionary.SQLite3`.

@@ -21,7 +21,7 @@ from translit import make_transliterator
 
 INTRALINEAR = 'intralinear'   # BTB-L1/L2/L3 and OSIS
 REVERSE     = 'reverse'       # BRI+
-INTERLINEAR = 'interlinear'   # BFI+, BFI-OT+ (forward interlinear)
+INTERLINEAR = 'interlinear'   # BFI+, BFI-OT+, BFI-NT+ (forward interlinear)
 MODES = (INTRALINEAR, REVERSE, INTERLINEAR)
 
 # Every setting a mode can change, with its default.

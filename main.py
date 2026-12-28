@@ -7,7 +7,7 @@ Usage:
     --format    esword     e-Sword LT (.bbli)          [default]
                 mysword    MySword (.bbl.mybible)
                 mybible    MyBible MP (.SQLite3): BRI+, or the forward
-                           interlinear BFI-OT+ with --mode interlinear;
+                           interlinears BFI-OT+ and BFI-NT+ with --mode interlinear;
                            other modes are ignored
                 osis       OSIS XML
                 all        build every output target in one pass
@@ -82,6 +82,7 @@ from verse_formatter import (
     MySwordScriptFormatter,
     MySwordReverseInterlinearFormatter, ESwordScriptFormatter,
     MySwordForwardInterlinearFormatter,
+    MyBibleForwardInterlinearNTFormatter,
     MyBibleForwardInterlinearOTFormatter,
     MyBibleReverseInterlinearFormatter,
 )
@@ -238,7 +239,8 @@ def build_writers(output_format: str, render_mode: str,
 
     if output_format == 'mybible':
         if render_mode == 'interlinear':
-            return [mybible(MyBibleForwardInterlinearOTFormatter, INTERLINEAR)]
+            return [mybible(MyBibleForwardInterlinearOTFormatter, INTERLINEAR),
+                    mybible(MyBibleForwardInterlinearNTFormatter, INTERLINEAR)]
         return [mybible()]
 
     if output_format == 'esword':

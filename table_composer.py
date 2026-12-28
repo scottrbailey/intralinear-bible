@@ -281,8 +281,8 @@ class TableComposer(Composer):
 
     direction=SOURCE_TO_TARGET (forward interlinear) is a genuinely
     different build, not a reordering of the above: see
-    _build_verse_source_order() for what it deliberately drops (par_class,
-    is_red) and accepts as a known limit (occasional quote/punctuation
+    _build_verse_source_order() for what it deliberately drops (par_class)
+    and accepts as a known limit (occasional quote/punctuation
     misplacement) to get a per-source-token, ungrouped display.
     """
 
@@ -342,21 +342,30 @@ class TableComposer(Composer):
             # verse — it's the source language's own word position in that
             # verse, not a whole-Bible ordinal the way bsb_sort is, so
             # nothing else keeps same-verse rows contiguous.
+            red_ids = {sw.stem.id
+                       for _, tokens, *_ in self._iter_english_order(cur, where, params, verse_info, lemma_lookup)
+                       for token in tokens if token.is_red for sw in token.source_words}
             cur.execute(f"SELECT * FROM tokens {where} ORDER BY verse_id, source_sort", params)
             current_verse_id, verse_rows = None, []
             for row in cur:
                 if row['verse_id'] != current_verse_id:
                     if verse_rows:
                         yield self._build_verse_source_order(
-                            verse_info[current_verse_id], verse_rows, lemma_lookup)
+                            verse_info[current_verse_id], verse_rows, lemma_lookup, red_ids)
                     current_verse_id, verse_rows = row['verse_id'], []
                 verse_rows.append(row)
             if verse_rows:
                 yield self._build_verse_source_order(
-                    verse_info[current_verse_id], verse_rows, lemma_lookup)
+                    verse_info[current_verse_id], verse_rows, lemma_lookup, red_ids)
             conn.close()
             return
 
+        yield from self._iter_english_order(cur, where, params, verse_info, lemma_lookup)
+        conn.close()
+
+    def _iter_english_order(self, cur: sqlite3.Cursor, where: str, params: tuple,
+                            verse_info: dict, lemma_lookup: dict):
+        """Every verse with its tokens in BSB's own (English) order."""
         cur.execute(f"SELECT * FROM tokens {where} ORDER BY bsb_sort", params)
 
         # par_class/is_red only mark a paragraph's first row (see
@@ -388,8 +397,6 @@ class TableComposer(Composer):
                 current_par_class, current_is_red, lemma_lookup,
             )
             yield verse
-
-        conn.close()
 
     @staticmethod
     def _build_verse(verse_info, rows, current_par_class, current_is_red, lemma_lookup):
@@ -491,16 +498,18 @@ class TableComposer(Composer):
         return (osis_ref, tokens, header, xrefs), current_par_class, current_is_red
 
     @staticmethod
-    def _build_verse_source_order(verse_info, rows, lemma_lookup) -> tuple:
+    def _build_verse_source_order(verse_info, rows, lemma_lookup, red_ids: set[str]) -> tuple:
         """Forward-interlinear build: one AlignedToken per source token, in
         the source language's own reading order (source_sort) rather than
         grouped by English alignment (see _build_verse). Deliberately not a
         source-order reordering of that grouped model:
 
-        - No par_class/is_red. Both are forward state tracked walking rows
-          in bsb_sort (document) order — this path doesn't walk that order,
-          and re-deriving them here isn't worth it for what's fundamentally
-          a word-order/annotation display, not a natural-reading one.
+        - No par_class. It is forward state tracked walking rows in bsb_sort
+          (document) order — this path doesn't walk that order, and
+          re-deriving it here isn't worth it for what's fundamentally a
+          word-order/annotation display, not a natural-reading one. Red
+          letters matter more, so iter_verses() takes them from the English
+          order: red_ids holds the ids of the words in red.
         - beg_quote/punctuation/english/end_quote are rendered exactly as
           stored on each row, no cross-row reassembly. A multi-word BSB
           group's decorations don't all sit on the same row (e.g. a comma
@@ -535,11 +544,13 @@ class TableComposer(Composer):
 
             notes = [{'noteId': f"F{row['bsb_sort']}", 'text': row['footnote']}] if row['footnote'] else []
 
+            source_word = _to_source_word(row, lemma_lookup)
             tokens.append(AlignedToken(
                 english=english,
                 skip_space_after=False,
-                source_words=[_to_source_word(row, lemma_lookup)],
+                source_words=[source_word],
                 notes=notes,
+                is_red=source_word.stem.id in red_ids,
             ))
 
         return osis_ref, tokens, header, xrefs
