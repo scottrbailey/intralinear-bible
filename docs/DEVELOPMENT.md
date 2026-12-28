@@ -21,8 +21,7 @@ transliteration linked to Strong's concordance.
 | MySword  | Intralinear, level 3     | `BTB-L3`     | `BTB-L3.bbl.mybible`    |
 | MySword  | Reverse interlinear      | `BRI+`       | `BRI.bbl.mybible`       |
 | MyBible  | Reverse interlinear      | `BRI+`       | `BRI+.SQLite3`, `BRI+.commentaries.SQLite3` |
-| MyBible  | Forward interlinear, OT  | `BFI-OT+`    | `BFI-OT+.SQLite3`, `BFI-OT+.commentaries.SQLite3` |
-| MyBible  | Forward interlinear, NT  | `BFI-NT+`    | `BFI-NT+.SQLite3`, `BFI-NT+.commentaries.SQLite3` |
+| MyBible  | Forward interlinear      | `BFI+`       | `BFI+.SQLite3`, `BFI+.commentaries.SQLite3` |
 | OSIS XML | Intralinear              | `BSBi`       | `BSBi.osis.xml`         |
 
 ### The BTB-L1/L2/L3 tiers
@@ -135,7 +134,7 @@ python main.py --format mysword --mode L2   # MySword BTB-L2 only
 python main.py --format all                 # every output target in one pass
 python main.py --format esword --mode rev   # e-Sword reverse interlinear
 python main.py --format mybible             # MyBible BRI+
-python main.py --format mybible --mode interlinear   # MyBible BFI-OT+ and BFI-NT+ (not in --format all)
+python main.py --format mybible --mode interlinear   # MyBible BFI+ (not in --format all)
 python main.py my_config.yaml --format osis
 python main.py --composer alignment         # force the live join even if table_db exists
 python main.py --format mysword --mode L2 --test   # Genesis 1 + Matthew 1-5, fast iteration
@@ -213,7 +212,7 @@ chapters: null
 `transliteration` and `output` are shared by every module. Under `modes`, list
 only what a mode does differently; any setting from those two blocks works,
 except `output.dir`. The modes are `intralinear` (BTB-L1/L2/L3 and OSIS),
-`reverse` (BRI+) and `interlinear` (BFI+, BFI-OT+, BFI-NT+). Each applies to every app, and the
+`reverse` (BRI+) and `interlinear` (BFI+). Each applies to every app, and the
 BTB levels can't be set separately, so they can't get out of sync.
 
 `--format all` builds each module with its own mode's settings. The settings
@@ -241,12 +240,16 @@ it. All of this was found by testing on a device:
 - A Psalm title keeps its columns in `<i>` or `<e>` (bold) with a `<br/>` after
   it. `<pb/>` there runs it into the verse, and `<h>` flattens the columns.
 - `right_to_left` in the info table reverses the columns of the whole module,
-  Greek included, so a forward interlinear needs a module per Testament.
+  Greek included. `right_to_left_ot` and `right_to_left_nt` override it for one
+  Testament, which is how `BFI+` has both directions.
+- There, a heading's links and the text between them are laid out separately,
+  so brackets and semicolons end up on the wrong side.
 - `<t>` (poetry) does nothing, and `<br/>` inside `<n>` breaks the layout.
 
-- The list of modules shows `detailed_info` under a module's name. Our full
-  "about" page didn't show there, so that field is one line of plain text (the
-  formatter's `summary`) and the page is the module's Introduction instead.
+- The list of modules shows `description` beside a module's name (the
+  formatter's `list_title`), so it says what the module has in it.
+  `detailed_info` is a sentence or two (`summary`), and our full "about" page is
+  the module's Introduction.
 
 The document icon in that list is meant to show `history_of_changes`: for the
 Bibles, `data/module_info/*.history.txt`; for the reading plan, `_HISTORY` in

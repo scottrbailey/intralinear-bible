@@ -329,6 +329,8 @@ class MyBibleReverseInterlinearFormatter(_MyBibleXrefMixin, VerseFormatter):
 
     abbreviation   = "BRI+"
     module_name    = "Berean Reverse Interlinear Bible"
+    list_title     = ("Berean Reverse Interlinear Bible (BSB 2026 with transliteration, "
+                      "Strong's numbers and grammar)")
     info_file      = "BRI_MyBible.html"
     history_file   = "BRI_MyBible.history.txt"
     summary        = ("The Berean Standard Bible in English word order, with the transliteration, "

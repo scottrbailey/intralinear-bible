@@ -11,8 +11,7 @@ import verse_formatter.base as base
 from verse_formatter import (ESwordLemmaDetailFormatter, ESwordLemmaFormatter,
                              ESwordReverseInterlinearFormatter, ESwordScriptFormatter,
                              MySwordLemmaDetailFormatter, MySwordLemmaFormatter,
-                             MyBibleForwardInterlinearNTFormatter,
-                             MyBibleForwardInterlinearOTFormatter,
+                             MyBibleForwardInterlinearFormatter,
                              MyBibleReverseInterlinearFormatter,
                              MySwordReverseInterlinearFormatter, MySwordScriptFormatter)
 from verse_formatter.intralinear import L1_DESCRIPTION, L2_DESCRIPTION, L3_DESCRIPTION
@@ -22,7 +21,7 @@ BIBLE_FORMATTERS = [
     ESwordReverseInterlinearFormatter,
     MySwordLemmaFormatter, MySwordLemmaDetailFormatter, MySwordScriptFormatter,
     MySwordReverseInterlinearFormatter, MyBibleReverseInterlinearFormatter,
-    MyBibleForwardInterlinearOTFormatter, MyBibleForwardInterlinearNTFormatter,
+    MyBibleForwardInterlinearFormatter,
 ]
 
 # Basic HTML only: what both apps' info screens render reliably.

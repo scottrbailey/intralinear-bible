@@ -537,28 +537,27 @@ class _MyBibleXrefMixin:
     """MyBible links a reference with '<x>book chapter:verse</x>', which it
     displays as the module's own short book name plus the numbers. It has no
     label, so a range without a single verse target ("Gen 4-9") stays plain
-    text rather than being shown as something it isn't. So does a reference
-    to a book the module doesn't contain: MyBible shows only its number
-    ("500 1:1-5"), and the link leads nowhere.
+    text rather than being shown as something it isn't.
 
     Links work in headings (the stories table), not in verse text, so
-    render_crossref() returns a heading line; MyBibleWriter stores it there.
+    heading_rows() has them on the line under the heading; MyBibleWriter
+    stores its result there.
 
     Also carries red_letter_tags: '<J>...</J>', tied to MyBible's own
     words-of-Jesus switch, and what MyBibleWriter needs to know about a
-    module: `testament` ('OT' or 'NT'; None for both) and `right_to_left`,
-    MyBible's switch for the order of the columns. It applies to the whole
-    module, so Hebrew and Greek word order can't share one.
+    module: `right_to_left_ot`, MyBible's switch for the order of the columns
+    in the Old Testament.
 
-    `summary` (plain text) is the module's description in MyBible's list of
-    modules, and `history_file` the file in data/module_info/ with its
-    history of changes, see module_history().
+    `list_title` (plain text) is what MyBible's list of modules shows beside
+    the abbreviation. `summary` is a sentence or two for its "detailed_info",
+    and `history_file` the file in data/module_info/ with its history of
+    changes, see module_history().
     """
     red_letter_tags = ('<J>', '</J>')
-    testament: str | None = None
-    right_to_left: bool   = False
-    summary: str          = ""
-    history_file: str     = ""
+    right_to_left_ot: bool = False
+    list_title: str        = ""
+    summary: str           = ""
+    history_file: str      = ""
 
     @classmethod
     def module_history(cls) -> str:
@@ -571,19 +570,21 @@ class _MyBibleXrefMixin:
         module than its file name."""
         return cls.abbreviation
 
-    @classmethod
-    def has_book(cls, usfm: int) -> bool:
-        """Whether the module covers this book (1-66)."""
-        return cls.testament in (None, 'OT' if usfm <= 39 else 'NT')
-
     def headings(self, raw: str) -> list[str]:
         """Every heading before a verse, as plain text."""
         return [re.sub(r'<[^>]+>', '', text) for _, text in parse_headers(raw)]
 
+    def heading_rows(self, usfm: int, header: str | None, xrefs: dict | None) -> list[str]:
+        """What MyBible shows above a verse of this book (1-66), a line each:
+        its headings, then its cross-references."""
+        titles = self.headings(header) if header else []
+        if xrefs:
+            titles.append(self.render_crossref([{'key': k, 'text': v} for k, v in xrefs.items()]))
+        return [title for title in titles if title]
+
     def transform_reference(self, ref: Reference) -> str:
-        usfm = ABBREV_TO_BOOK_NUM.get(ref.book)
-        book = MYBIBLE_BOOKS.get(usfm)
-        if book is None or ref.verse is None or not self.has_book(usfm):
+        book = MYBIBLE_BOOKS.get(ABBREV_TO_BOOK_NUM.get(ref.book))
+        if book is None or ref.verse is None:
             return ref.label or _default_ref_label(ref)
         numbers = _default_ref_label(ref).removeprefix(ref.book)
         return f"<x>{book[0]}{numbers}</x>"

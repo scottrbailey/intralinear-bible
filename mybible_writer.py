@@ -69,11 +69,9 @@ class MyBibleWriter(SQLiteBibleWriter):
     def add_verse(self, osis_ref: str, tokens: list,
                   header: str = None, xrefs: dict = None) -> None:
         """Insert one verse, with its headings and footnotes in their own
-        tables; ignored if the module doesn't cover its Testament."""
+        tables."""
         osis_book, chapter, verse = osis_ref.split('.')
         usfm = self._book_num(osis_book)
-        if not self.profile.has_book(usfm):
-            return
         book  = MYBIBLE_BOOKS[usfm][0]
         place = (book, int(chapter), int(verse))
 
@@ -91,13 +89,11 @@ class MyBibleWriter(SQLiteBibleWriter):
 
         # A verse has one place for headings, so output.xref's "beginning"
         # and "end of verse" both mean: on the line under the heading.
-        titles = self.profile.headings(header) if self.headers and header else []
-        if self.xref and xrefs:
-            titles.append(self.profile.render_crossref(
-                [{'key': k, 'text': v} for k, v in xrefs.items()]))
+        titles = self.profile.heading_rows(usfm, header if self.headers else None,
+                                           xrefs if self.xref else None)
         self.conn.executemany(
             'INSERT INTO stories VALUES (?,?,?,?,?)',
-            [(*place, order, title) for order, title in enumerate(filter(None, titles))])
+            [(*place, order, title) for order, title in enumerate(titles)])
 
         for token in tokens:
             for sw in token.source_words:
@@ -119,10 +115,12 @@ class MyBibleWriter(SQLiteBibleWriter):
         self.conn.executemany(
             "INSERT INTO morphology_indications VALUES (?, '', 'en', ?)",
             _morph_meanings(self._parsings).items())
-        self._insert_info(self.conn, self.profile.module_name,
+        self._insert_info(self.conn, self.profile.list_title,
                           self.profile.summary, introduction_string='Introduction',
                           chapter_string='Chapter', strong_numbers='true',
-                          right_to_left=str(self.profile.right_to_left).lower())
+                          right_to_left='false',
+                          right_to_left_ot=str(self.profile.right_to_left_ot).lower(),
+                          right_to_left_nt='false')
         self.conn.execute('INSERT INTO introductions VALUES (0, ?)',
                           (self.profile.module_info(self.version),))
 
@@ -176,8 +174,8 @@ class MyBibleWriter(SQLiteBibleWriter):
 
     def _insert_info(self, conn: sqlite3.Connection, description: str, summary: str,
                      **extra: str) -> None:
-        """Fill the info table. `summary` is what the list of modules shows
-        under the name: plain text, because the full page didn't show there."""
+        """Fill the info table. `description` is what the list of modules
+        shows beside the abbreviation."""
         values = {
             'language':           'en',
             'description':        description,

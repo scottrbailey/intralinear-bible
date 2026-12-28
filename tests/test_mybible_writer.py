@@ -18,8 +18,7 @@ from main import build_writers, writer_modes, zip_outputs  # noqa: E402
 from mode_settings import resolve_modes  # noqa: E402
 from models import AlignedToken, SourceToken, SourceWord  # noqa: E402
 from mybible_writer import MyBibleWriter, _morph_meanings  # noqa: E402
-from verse_formatter import (MYBIBLE_BOOKS, MyBibleForwardInterlinearNTFormatter,  # noqa: E402
-                             MyBibleForwardInterlinearOTFormatter,
+from verse_formatter import (MYBIBLE_BOOKS, MyBibleForwardInterlinearFormatter,  # noqa: E402
                              MyBibleReverseInterlinearFormatter,  # noqa: E402
                              mybible_morph_key)
 
@@ -200,13 +199,13 @@ class TestModule:
 
     def test_info(self, tmp_path: Path) -> None:
         info = dict(rows(build(tmp_path, VERSES).output_path, 'SELECT * FROM info'))
-        assert info['description'] == 'Berean Reverse Interlinear Bible'
+        assert info['description'].startswith('Berean Reverse Interlinear Bible (')
+        assert info['right_to_left'] == info['right_to_left_ot'] == 'false'
         assert info['strong_numbers'] == 'true' and info['russian_numbering'] == 'false'
         assert info['introduction_string'] == 'Introduction'
 
     @pytest.mark.parametrize('cls', [MyBibleReverseInterlinearFormatter,
-                                     MyBibleForwardInterlinearOTFormatter,
-                                     MyBibleForwardInterlinearNTFormatter])
+                                     MyBibleForwardInterlinearFormatter])
     def test_module_list_gets_plain_text(self, tmp_path: Path, cls: type) -> None:
         """Regression: the list of modules showed no description (it was the
         whole HTML page) and no history of changes."""
@@ -216,6 +215,7 @@ class TestModule:
             assert info['detailed_info'].endswith(' Version 9.9.')
             assert not re.search(r'[<>&\n]', info['detailed_info'])
             assert len(info['detailed_info']) < 250
+            assert info['description'] and not re.search(r'[<>&\n]', info['description'])
             assert re.match(r'\d{4}-\d\d-\d\d\n\S', info['history_of_changes'])
 
     def test_full_page_is_the_introduction(self, tmp_path: Path) -> None:
@@ -251,14 +251,14 @@ def test_markup_is_only_what_mybible_supports() -> None:
 LRM = '\u200e'
 
 
-class TestForwardInterlinearOT:
+class TestForwardInterlinear:
 
     @staticmethod
-    def _formatter() -> MyBibleForwardInterlinearOTFormatter:
-        return MyBibleForwardInterlinearOTFormatter(lambda *a, provided='', **k: provided)
+    def _formatter() -> MyBibleForwardInterlinearFormatter:
+        return MyBibleForwardInterlinearFormatter(lambda *a, provided='', **k: provided)
 
     def test_hebrew_over_english(self) -> None:
-        # The marks keep "[was] good," in one piece in a right-to-left module
+        # The marks keep "[was] good," in one piece in right-to-left text
         out = self._formatter().render_verse([
             token('that', word('kî', 'H3588', 'CONJ')),
             token('[was] good,', word('ṭō·wḇ', 'H2896', 'ADJ-MS'), notes=[{'noteId': 'F1', 'text': 'n'}])],
@@ -270,39 +270,31 @@ class TestForwardInterlinearOT:
         assert self._formatter().render_verse([token('to you', word('lāḵ', '', 'PREP-2MS'))]) == \
             f'x <n>{LRM}to you{LRM}</n>'
 
-    def test_old_testament_only_and_right_to_left(self, tmp_path: Path) -> None:
-        writer = MyBibleWriter(self._formatter(), headers=1, notes=1, xref=1)
-        writer.open(tmp_path)
-        for ref, tokens, header, xrefs in VERSES:
-            writer.add_verse(ref, tokens, header=header, xrefs=xrefs)
-        writer.write()
-        assert [p.name for p in writer.output_files] == ['BFI-OT+.SQLite3', 'BFI-OT+.commentaries.SQLite3']
-        assert writer.zip_name == 'BFI-OT.mybible.zip'
-        assert rows(writer.output_path, 'SELECT DISTINCT book_number FROM verses') == [(10,)]
-        assert dict(rows(writer.output_path, 'SELECT * FROM info'))['right_to_left'] == 'true'
-        assert rows(writer.output_path, 'SELECT title FROM stories') == [
-            (f'{LRM}The Creation{LRM}',), (f'{LRM}Joh 1:1-5{LRM}',)]
-        assert len(rows(writer.footnotes_path, 'SELECT * FROM commentaries')) == 1
+    def test_each_testament_has_its_own_direction(self, tmp_path: Path) -> None:
+        writer = build(tmp_path, VERSES, MyBibleForwardInterlinearFormatter)
+        assert [p.name for p in writer.output_files] == ['BFI+.SQLite3', 'BFI+.commentaries.SQLite3']
+        assert writer.zip_name == 'BFI.mybible.zip'
+        assert rows(writer.output_path, 'SELECT DISTINCT book_number FROM verses') == [(10,), (470,)]
+        info = dict(rows(writer.output_path, 'SELECT * FROM info'))
+        assert (info['right_to_left_ot'], info['right_to_left']) == ('true', 'false')
 
-    def test_links_only_to_books_in_the_module(self) -> None:
-        # MyBible has no name for a book the module lacks, and nowhere to go
-        assert self._formatter().render_crossref([{'key': '1', 'text': 'Psa 33:6-9; 1Co 8:6; Gen 4-9'}]) == (
-            f'<x>230 33:6-9</x>\u00a0·\u00a0{LRM}1Co 8:6{LRM}\u00a0·\u00a0{LRM}Gen 4-9{LRM}')
-        assert self._formatter().render_crossref([]) == ''
+    def test_headings_and_links(self) -> None:
+        # Brackets and semicolons between links land on the wrong side in the
+        # Old Testament, so it has dots
+        xrefs = {'1': 'Psa 33:6-9; 1Co 8:6; Gen 4-9'}
+        header = '<p class=|hdg|>The Creation'
+        assert self._formatter().heading_rows(1, header, xrefs) == [
+            f'{LRM}The Creation{LRM}',
+            f'<x>230 33:6-9</x>\u00a0·\u00a0<x>530 8:6</x>\u00a0·\u00a0{LRM}Gen 4-9{LRM}']
+        assert self._formatter().heading_rows(40, header, xrefs) == [
+            'The Creation', '(<x>230 33:6-9</x>; <x>530 8:6</x>; Gen 4-9)']
+        assert self._formatter().heading_rows(1, None, {}) == []
 
     def test_cli(self) -> None:
         writers = build_writers('mybible', 'interlinear', resolve_modes({}), '1.0')
-        assert [type(w.profile) for w in writers] == [MyBibleForwardInterlinearOTFormatter,
-                                                      MyBibleForwardInterlinearNTFormatter]
+        assert [type(w.profile) for w in writers] == [MyBibleForwardInterlinearFormatter]
         assert writer_modes('mybible', 'interlinear') == ['interlinear']
         assert writer_modes('mybible', 'intralinear') == ['reverse']
-
-
-class TestForwardInterlinearNT:
-
-    @staticmethod
-    def _formatter() -> MyBibleForwardInterlinearNTFormatter:
-        return MyBibleForwardInterlinearNTFormatter(lambda *a, provided='', **k: provided)
 
     def test_greek_over_english_with_red_letters(self) -> None:
         out = self._formatter().render_verse([
@@ -317,14 +309,3 @@ class TestForwardInterlinearNT:
         source = word('', 'G717', '', 'G')
         source.text = text
         assert self._formatter().render_verse([token('x', source)]).startswith(f'{shown} <n>')
-
-    def test_new_testament_only_and_left_to_right(self, tmp_path: Path) -> None:
-        writer = build(tmp_path, VERSES, MyBibleForwardInterlinearNTFormatter)
-        assert [p.name for p in writer.output_files] == ['BFI-NT+.SQLite3', 'BFI-NT+.commentaries.SQLite3']
-        assert writer.zip_name == 'BFI-NT.mybible.zip'
-        assert rows(writer.output_path, 'SELECT DISTINCT book_number FROM verses') == [(470,)]
-        assert dict(rows(writer.output_path, 'SELECT * FROM info'))['right_to_left'] == 'false'
-
-    def test_links_only_to_books_in_the_module(self) -> None:
-        assert self._formatter().render_crossref([{'key': '1', 'text': 'Isa 40:1-5; Luk 3:1-20'}]) == \
-            '(Isa 40:1-5; <x>490 3:1-20</x>)'
