@@ -239,7 +239,8 @@ class TestModule:
     @pytest.mark.parametrize('fmt', ['mybible', 'all'])
     def test_cli_formats(self, fmt: str) -> None:
         writers = build_writers(fmt, None, resolve_modes({}), '1.0')
-        assert sum(isinstance(w, MyBibleWriter) for w in writers) == 1
+        names = [w.profile.abbreviation for w in writers if isinstance(w, MyBibleWriter)]
+        assert names == (['BRI+'] if fmt == 'mybible' else ['BRI+', 'BFI+'])
 
 
 def test_markup_is_only_what_mybible_supports() -> None:
@@ -291,9 +292,9 @@ class TestForwardInterlinear:
         assert self._formatter().heading_rows(1, None, {}) == []
 
     def test_cli(self) -> None:
-        writers = build_writers('mybible', 'interlinear', resolve_modes({}), '1.0')
+        writers = build_writers('mybible', 'forward', resolve_modes({}), '1.0')
         assert [type(w.profile) for w in writers] == [MyBibleForwardInterlinearFormatter]
-        assert writer_modes('mybible', 'interlinear') == ['interlinear']
+        assert writer_modes('mybible', 'forward') == ['forward']
         assert writer_modes('mybible', 'intralinear') == ['reverse']
 
     def test_greek_over_english_with_red_letters(self) -> None:

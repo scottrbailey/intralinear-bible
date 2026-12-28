@@ -131,12 +131,12 @@ pip install -r requirements.txt
 python main.py                              # e-Sword BTB-L1/L2/L3, config.yaml
 python main.py --format mysword             # MySword BTB-L1/L2/L3
 python main.py --format mysword --mode L2   # MySword BTB-L2 only
-python main.py --format all                 # BTB-L1/L2/L3 and BRI+ for e-Sword, MySword and MyBible
-python main.py --format all --mode all      # the same plus BFI+: every module (but not OSIS)
+python main.py --format all                 # every module for e-Sword, MySword and MyBible (not OSIS)
+python main.py --format all --mode forward  # BFI+ for all three
 python main.py --format mysword --mode all  # every MySword module
 python main.py --format esword --mode rev   # e-Sword reverse interlinear
 python main.py --format mybible             # MyBible BRI+
-python main.py --format mybible --mode interlinear   # MyBible BFI+
+python main.py --format mybible --mode forward   # MyBible BFI+ ("interlinear" works too)
 python main.py my_config.yaml --format osis
 python main.py --composer alignment         # force the live join even if table_db exists
 python main.py --format mysword --mode L2 --test   # Genesis 1 + Matthew 1-5, fast iteration
@@ -196,7 +196,7 @@ output:
 
 # Per-mode differences from the transliteration/output blocks above
 modes:
-  interlinear:
+  forward:
     transliteration:
       hebrew: null         # BSB's own academic transliteration
       greek:  null
@@ -218,7 +218,7 @@ chapters: null
 `transliteration` and `output` are shared by every module. Under `modes`, list
 only what a mode does differently; any setting from those two blocks works,
 except `output.dir`. The modes are `intralinear` (BTB-L1/L2/L3 and OSIS),
-`reverse` (BRI+) and `interlinear` (BFI+). Each applies to every app, and the
+`reverse` (BRI+) and `forward` (BFI+). Each applies to every app, and the
 BTB levels can't be set separately, so they can't get out of sync.
 
 `--format all` builds each module with its own mode's settings. The settings
@@ -378,8 +378,8 @@ never know or care which implementation produced the stream:
   that difference, not the composers themselves.
 
 Multiple writers consume the same stream, so `--format all` reads the
-verse data once regardless of how many output targets are active, or twice
-if it includes `BFI+`, which needs it in the original's word order.
+verse data once regardless of how many output targets are active, and a
+second time for `BFI+`, which needs it in the original's word order.
 
 **`VerseFormatter`** owns the complete rendering contract for one output target:
 - `render_verse()` — produces the HTML/GBF string stored in the DB

@@ -71,7 +71,7 @@ class TestResolve:
 
     def test_config_yaml_gives_bfi_the_source_transliteration(self) -> None:
         config = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
-        settings = resolve_modes(config)["interlinear"].transliterator()
+        settings = resolve_modes(config)["forward"].transliterator()
         assert settings("אֱלֹהִים", "H", provided="’ĕ·lō·hîm") == "’ĕ·lō·hîm"
         assert settings("ἐγέννησεν", "G", provided="egennēsen") == "e·gen·nē·sen"
 
@@ -80,7 +80,7 @@ class TestWriters:
 
     def test_all_uses_each_modules_own_mode(self) -> None:
         writers = build_writers("all", None, resolve_modes(CONFIG), "1.0")
-        assert {writer_abbreviation(w) for w in writers} == {"BTB-L1", "BTB-L2", "BTB-L3", "BRI+"}
+        assert {writer_abbreviation(w) for w in writers} == {"BTB-L1", "BTB-L2", "BTB-L3", "BRI+", "BFI+"}
         for writer in writers:
             is_bri = writer_abbreviation(writer) == "BRI+"
             word = writer.profile.transliterate("אֱלֹהִים", "H", provided="PROVIDED")
@@ -88,7 +88,7 @@ class TestWriters:
             assert writer.xref == (0 if is_bri else 1)
 
     @pytest.mark.parametrize("fmt", ["esword", "mysword", "mybible", "osis", "all"])
-    @pytest.mark.parametrize("mode", [None, "all", "intralinear", "L1", "L2", "L3", "reverse", "interlinear"])
+    @pytest.mark.parametrize("mode", [None, "all", "intralinear", "L1", "L2", "L3", "reverse", "forward"])
     def test_writer_modes_are_all_real_modes(self, fmt: str, mode: str | None) -> None:
         assert set(writer_modes(fmt, mode)) <= set(MODES)
         assert build_writers(fmt, mode, resolve_modes(CONFIG), "1.0")

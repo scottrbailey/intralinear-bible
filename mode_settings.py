@@ -21,8 +21,8 @@ from translit import make_transliterator
 
 INTRALINEAR = 'intralinear'   # BTB-L1/L2/L3 and OSIS
 REVERSE     = 'reverse'       # BRI+
-INTERLINEAR = 'interlinear'   # BFI+ (forward interlinear)
-MODES = (INTRALINEAR, REVERSE, INTERLINEAR)
+FORWARD     = 'forward'       # BFI+
+MODES = (INTRALINEAR, REVERSE, FORWARD)
 
 # Every setting a mode can change, with its default.
 _TRANSLITERATION = {'hebrew': 'brill_simple', 'greek': 'SIMPLE',

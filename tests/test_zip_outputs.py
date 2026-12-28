@@ -34,9 +34,9 @@ def test_one_zip_per_file(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("fmt,mode,archive,contents", [
     ("esword", "reverse", "BRI.zip", ["BRI.bbli", "rmac.dcti"]),
-    ("esword", "interlinear", "BFI.zip", ["BFI.bbli", "rmac.dcti"]),
+    ("esword", "forward", "BFI.zip", ["BFI.bbli", "rmac.dcti"]),
     ("mysword", "reverse", "BRI.bbl.zip", ["BRI.bbl.mybible", "BRI.dct.mybible"]),
-    ("mysword", "interlinear", "BFI.bbl.zip", ["BFI.bbl.mybible", "BFI.dct.mybible"]),
+    ("mysword", "forward", "BFI.bbl.zip", ["BFI.bbl.mybible", "BFI.dct.mybible"]),
     ("mysword", "L1", "BTB-L1.bbl.zip", ["BTB-L1.bbl.mybible"]),   # no morphology codes
 ])
 def test_interlinears_come_with_their_dictionary(tmp_path: Path, fmt: str, mode: str,

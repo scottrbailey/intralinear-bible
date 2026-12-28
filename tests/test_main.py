@@ -21,14 +21,12 @@ BTB = {'BTB-L1', 'BTB-L2', 'BTB-L3'}
     # Without --mode
     ('esword', None, [('esword', 'intralinear')]),
     ('mybible', None, [('mybible', 'reverse')]),
-    ('all', None, [('esword', 'intralinear'), ('esword', 'reverse'),
-                   ('mysword', 'intralinear'), ('mysword', 'reverse'), ('mybible', 'reverse')]),
     # Every mode the format has
-    ('mysword', 'all', [('mysword', 'intralinear'), ('mysword', 'reverse'), ('mysword', 'interlinear')]),
-    ('mybible', 'all', [('mybible', 'reverse'), ('mybible', 'interlinear')]),
+    ('mysword', 'all', [('mysword', 'intralinear'), ('mysword', 'reverse'), ('mysword', 'forward')]),
+    ('mybible', 'all', [('mybible', 'reverse'), ('mybible', 'forward')]),
     ('osis', 'all', [('osis', 'intralinear')]),
     # One mode for every format that has it
-    ('all', 'interlinear', [('esword', 'interlinear'), ('mysword', 'interlinear'), ('mybible', 'interlinear')]),
+    ('all', 'forward', [('esword', 'forward'), ('mysword', 'forward'), ('mybible', 'forward')]),
     ('all', 'L2', [('esword', 'L2'), ('mysword', 'L2')]),
     # A single format falls back to what it has
     ('mybible', 'L1', [('mybible', 'reverse')]),
@@ -37,8 +35,9 @@ def test_plan_builds(fmt: str, mode: str | None, expected: list[tuple[str, str]]
     assert plan_builds(fmt, mode) == expected
 
 
-def test_everything_is_every_mode_of_every_app_but_not_osis() -> None:
-    builds = plan_builds('all', 'all')
+@pytest.mark.parametrize('mode', [None, 'all'])
+def test_everything_is_every_mode_of_every_app_but_not_osis(mode: str | None) -> None:
+    builds = plan_builds('all', mode)
     assert len(builds) == len(set(builds)) == 8
     assert 'osis' not in {fmt for fmt, _ in builds}
 
@@ -64,3 +63,9 @@ def test_both_directions_in_one_run(tmp_path: Path, monkeypatch: pytest.MonkeyPa
 def test_html_samples_only_on_request(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert run(tmp_path, monkeypatch, '--mode', 'rev') == {'BRI.bbli'}
     assert run(tmp_path, monkeypatch, '--mode', 'rev', '--sample') == {'BRI.bbli', 'sample_esword_BRI.html'}
+
+
+@pytest.mark.parametrize('name', ['forward', 'fwd', 'interlinear', 'inter'])
+def test_forward_goes_by_its_old_name_too(name: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys, 'argv', ['main.py', '--mode', name])
+    assert main.parse_args().render_mode == 'forward'

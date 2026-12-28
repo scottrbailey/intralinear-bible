@@ -6,26 +6,24 @@ Usage:
 
     --format    esword     e-Sword LT (.bbli)          [default]
                 mysword    MySword (.bbl.mybible)
-                mybible    MyBible MP (.SQLite3): BRI+, or the forward
-                           interlinear BFI+ with --mode interlinear;
-                           other modes are ignored
+                mybible    MyBible MP (.SQLite3): BRI+, or BFI+
+                           with --mode forward; other modes are ignored
                 osis       OSIS XML
                 all        e-Sword, MySword and MyBible (not OSIS)
 
     --mode      intralinear   BTB-L1/L2/L3 (beginner tiers), all three
                               together                              [default]
                 L1/L2/L3      one BTB tier alone
-                interlinear   forward interlinear: source words in their own
-                              reading order, English glossed below. ROUGH
-                              DRAFT -- layout/CSS not settled, table composer
+                forward       forward interlinear: source words in their own
+                              reading order, English below. Table composer
                               only (AlignmentComposer's SOURCE_TO_TARGET join
-                              isn't implemented yet)
+                              isn't implemented yet). "interlinear" works too
                 reverse       reverse interlinear: English-primary columns,
                               source words below
                 all           every mode the format has
-                With --format all, a format is skipped if it doesn't have
-                the mode (MyBible has no BTB levels), and without --mode it
-                builds intralinear and reverse.
+                --format all builds every mode if --mode isn't given, and
+                skips a format that doesn't have the mode (MyBible has no
+                BTB levels).
                 Each mode can have its own settings in config.yaml's "modes".
 
     --composer  alignment  live join across macula-hebrew/macula-greek/
@@ -62,7 +60,7 @@ Examples:
     python main.py
     python main.py config_nt.yaml --format mysword
     python main.py --format all
-    python main.py --format all --mode all --zip
+    python main.py --format all --mode forward --zip
     python main.py --composer table
     python main.py --format mysword --zip
     python main.py --format mysword --mode L2 --test
@@ -74,7 +72,7 @@ from pathlib import Path
 
 import yaml
 
-from mode_settings import INTERLINEAR, INTRALINEAR, MODES, REVERSE, ModeSettings, resolve_modes
+from mode_settings import FORWARD, INTRALINEAR, MODES, REVERSE, ModeSettings, resolve_modes
 from models import MappingDirection
 from composer import AlignmentComposer
 from table_composer import TableComposer, has_lemma_table
@@ -158,10 +156,11 @@ def parse_args():
     )
     parser.add_argument(
         "--mode", dest="render_mode",
-        choices=["intralinear", "interlinear", "reverse", "all", "L1", "L2", "L3", "intra", "inter", "rev"],
+        choices=["intralinear", "forward", "reverse", "all", "L1", "L2", "L3",
+                 "intra", "fwd", "rev", "interlinear", "inter"],
         default=None,
         help="Render mode (default: intralinear, which builds all three BTB "
-             "tiers together; with --format all, intralinear and reverse); "
+             "tiers together; with --format all, every mode); "
              "L1/L2/L3 build a single tier alone; 'all' builds every mode "
              "the format has",
     )
@@ -195,8 +194,8 @@ def parse_args():
     # Normalize aliases
     if args.render_mode == 'intra':
         args.render_mode = 'intralinear'
-    elif args.render_mode == 'inter':
-        args.render_mode = 'interlinear'
+    elif args.render_mode in ('fwd', 'interlinear', 'inter'):
+        args.render_mode = FORWARD
     elif args.render_mode == 'rev':
         args.render_mode = 'reverse'
 
@@ -208,9 +207,9 @@ def parse_args():
 # The modes each format has. The first is what it builds when the requested one
 # isn't among them.
 FORMAT_MODES = {
-    'esword':  (INTRALINEAR, REVERSE, INTERLINEAR),
-    'mysword': (INTRALINEAR, REVERSE, INTERLINEAR),
-    'mybible': (REVERSE, INTERLINEAR),
+    'esword':  (INTRALINEAR, REVERSE, FORWARD),
+    'mysword': (INTRALINEAR, REVERSE, FORWARD),
+    'mybible': (REVERSE, FORWARD),
     'osis':    (INTRALINEAR,),
 }
 ALL_FORMATS = ('esword', 'mysword', 'mybible')   # --format all
@@ -224,7 +223,7 @@ def plan_builds(output_format: str, render_mode: str | None) -> list[tuple[str, 
         return (INTRALINEAR if mode in BTB_LEVELS else mode) in FORMAT_MODES[fmt]
 
     if output_format == 'all':
-        modes = {None: (INTRALINEAR, REVERSE), 'all': MODES}.get(render_mode, (render_mode,))
+        modes = MODES if render_mode in (None, 'all') else (render_mode,)
         return [(fmt, mode) for fmt in ALL_FORMATS for mode in modes if has(fmt, mode)]
     if render_mode == 'all':
         return [(output_format, mode) for mode in FORMAT_MODES[output_format]]
@@ -267,8 +266,8 @@ def build_writers(output_format: str, render_mode: str | None,
         return OSISWriter(transliterate=settings[INTRALINEAR].transliterator())
 
     if output_format == 'mybible':
-        if render_mode == 'interlinear':
-            return [mybible(MyBibleForwardInterlinearFormatter, INTERLINEAR)]
+        if render_mode == 'forward':
+            return [mybible(MyBibleForwardInterlinearFormatter, FORWARD)]
         return [mybible()]
 
     if output_format == 'esword':
@@ -281,8 +280,8 @@ def build_writers(output_format: str, render_mode: str | None,
             return [esword(ESwordLemmaDetailFormatter)]
         elif render_mode == 'L3':
             return [esword(ESwordScriptFormatter)]
-        elif render_mode == 'interlinear':
-            return [esword(ESwordForwardInterlinearFormatter, INTERLINEAR)]
+        elif render_mode == 'forward':
+            return [esword(ESwordForwardInterlinearFormatter, FORWARD)]
         else:  # reverse
             return [esword(ESwordReverseInterlinearFormatter, REVERSE)]
 
@@ -296,12 +295,12 @@ def build_writers(output_format: str, render_mode: str | None,
             return [mysword(MySwordLemmaDetailFormatter)]
         elif render_mode == 'L3':
             return [mysword(MySwordScriptFormatter)]
-        elif render_mode == 'interlinear':
+        elif render_mode == 'forward':
             # rtl_ot: forward interlinear reorders Hebrew into its own
             # (right-to-left) word order, unlike intralinear/reverse
             # interlinear where English stays the primary, left-to-right
             # reading order regardless of source language.
-            return [mysword(MySwordForwardInterlinearFormatter, INTERLINEAR, rtl_ot=True)]
+            return [mysword(MySwordForwardInterlinearFormatter, FORWARD, rtl_ot=True)]
         else:  # reverse
             return [mysword(MySwordReverseInterlinearFormatter, REVERSE)]
 
@@ -410,9 +409,9 @@ def main():
 
     settings = config['mode_settings']
     builds   = plan_builds(args.output_format, args.render_mode)
-    if args.render_mode == 'all' and config['composer'] != 'table':
+    if len(builds) > 1 and args.render_mode in (None, 'all') and config['composer'] != 'table':
         print("WARNING: leaving out the forward interlinear (BFI+), which needs the 'table' composer.")
-        builds = [(fmt, mode) for fmt, mode in builds if mode != INTERLINEAR]
+        builds = [(fmt, mode) for fmt, mode in builds if mode != FORWARD]
     for mode in MODES:
         if mode in {m for fmt, built in builds for m in writer_modes(fmt, built)}:
             print(f"Settings, {mode}: {settings[mode]}")
@@ -422,7 +421,7 @@ def main():
     passes = []
     for direction, forward in ((MappingDirection.TARGET_TO_SOURCE, False),
                                (MappingDirection.SOURCE_TO_TARGET, True)):
-        chosen = [(fmt, mode) for fmt, mode in builds if (mode == INTERLINEAR) is forward]
+        chosen = [(fmt, mode) for fmt, mode in builds if (mode == FORWARD) is forward]
         if chosen:
             passes.append((
                 direction,

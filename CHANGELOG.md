@@ -10,11 +10,10 @@
   files in `BRI.mybible.zip`. The file names keep the `+`, because MyBible
   names a module after its file.
 - **`BFI+`, a forward interlinear for MyBible** (`--format mybible --mode
-  interlinear`): the Hebrew and Greek in their own order, Hebrew right to left
+  forward`): the Hebrew and Greek in their own order, Hebrew right to left
   and Greek left to right, with BSB's English under each word, and red letters
   in the New Testament.
-- **`--mode all`** builds every mode a format has; `--format all --mode all`
-  builds every module for every app.
+- **`--mode all`** builds every mode a format has.
 - **The Hebrew-calendar reading plan for MyBible** (`heb_devotional/mybible.py`):
   the MySword version's linked calendar and day pages, as a MyBible dictionary
   module, `mjaa-<year>.dictionary.SQLite3`.
@@ -39,7 +38,10 @@
 
 ### Changed
 - **`--format all` no longer builds OSIS**, which has to be asked for with
-  `--format osis`. It also follows `--mode` now instead of ignoring it.
+  `--format osis`. It now includes `BFI+`, and follows `--mode` instead of
+  ignoring it.
+- **`--mode interlinear` is now `--mode forward`**, also under `modes` in
+  `config.yaml`. The old name still works on the command line.
 - **HTML samples are only written with `--sample`.**
 - **Credits name the BSB's 3rd printing (2026 text)**, now public domain,
   instead of 2022 and CC BY-SA. The translation tables' credit is unchanged.
