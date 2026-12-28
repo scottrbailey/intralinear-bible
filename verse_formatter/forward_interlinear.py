@@ -65,6 +65,12 @@ from .reverse_interlinear import MYSWORD_TAG_CSS, mybible_links
 # element of e-Sword's holds the blocks, and the one around that, for the verse
 # marker, which e-Sword draws itself. The class is hx, not heb: with heb the Old
 # Testament came out much larger, probably from a style of e-Sword's own.
+#
+# Hebrew verses start with a right-to-left mark. e-Sword's verse marker is in the
+# same line, and would otherwise form one left-to-right phrase with a heading or
+# cross-reference after it, and end up on its left.
+_RTL_MARK = '\u200f'
+
 _ESWORD_FORWARD_INTERLINEAR_CSS = """
 :has(> fib.hx), :has(> * > fib.hx) {direction:rtl; text-align:right;}
 fib {display:inline-flex; flex-direction:column; vertical-align:top; margin:0 0.15em 0.75em; font-size:0.85em; direction:ltr;}
@@ -89,7 +95,7 @@ class ESwordForwardInterlinearFormatter(_ESwordXrefMixin, VerseFormatter):
                      xrefs=None, xref_placement=0) -> str:
         note_id_map = note_id_map or {}
         xrefs       = xrefs or []
-        parts       = []
+        parts       = [] if tokens[0].source_words[0].lang == 'G' else [_RTL_MARK]
 
         if header:
             parts.append(self.render_header(header))

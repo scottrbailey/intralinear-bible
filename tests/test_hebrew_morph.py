@@ -225,7 +225,8 @@ def test_mysword_forward_hebrew_verse_runs_right_to_left() -> None:
 def test_esword_forward_hebrew_runs_right_to_left_without_a_wrapper() -> None:
     # The second selector is for e-Sword's own verse marker
     out = TestFormatterTags._render(ESwordForwardInterlinearFormatter, "INJ|1CS")
-    assert out.startswith('<fib class="hx">')    # "heb" made e-Sword enlarge the text
+    # The mark keeps e-Sword's verse marker to the right of a heading
+    assert out.startswith('\u200f<fib class="hx">')    # "heb" made e-Sword enlarge the text
     assert (":has(> fib.hx), :has(> * > fib.hx) {direction:rtl;"
             in ESwordForwardInterlinearFormatter.css)
 
