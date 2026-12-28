@@ -214,6 +214,17 @@ def test_mysword_keeps_each_tag_on_one_line(formatter: type) -> None:
     assert "white-space:nowrap" in rule
 
 
+@pytest.mark.parametrize("lang, flow", [("H", "rtl"), ("G", "ltr")])
+def test_mysword_forward_verse_is_wrapped_to_center_its_blocks(lang: str, flow: str) -> None:
+    stem = SourceToken(id="1", text="x", strongs=f"{lang}1", gloss="", token_class="", pos="",
+                       noun_type="", morph="N-MS", lang=lang, translit="x")
+    word = SourceWord(tokens=[stem], stem=stem, text="x", lang=lang)
+    out = MySwordForwardInterlinearFormatter().render_verse(
+        [AlignedToken(english="x", source_words=[word], skip_space_after=False)])
+    assert out.startswith(f'<{flow} class="{flow}"><Q>') and out.endswith(f"</{flow}>")
+    assert f".{flow} > *" in MySwordForwardInterlinearFormatter.css
+
+
 def test_mysword_forward_transliteration_reads_left_to_right() -> None:
     # Inside the right-to-left verse, the first mark of ’ĕ·lō·hîm moved to its end
     [rule] = re.findall(r"^lm \{(.*?)\}", MySwordForwardInterlinearFormatter.css, re.M)

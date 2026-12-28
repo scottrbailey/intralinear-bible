@@ -26,6 +26,8 @@
 - **Previous/next arrows in the popup of MySword's `BRI+` and `BFI+`**, to step through a
   verse by word or by morphology tag. MySword only shows them if the word is
   plain text right before its tags, so the transliteration lost its `<rt>`.
+- **A line under each Hebrew or Greek word in MySword's `BFI+`**, with its
+  transliteration, tags and English centered on it, as in `BRI+`.
 - **Bigger Strong's links in `BRI+`** for MySword and e-Sword, and in MySword's
   `BFI+`: tapping the
   Hebrew, Greek or transliteration opens the word's Strong's entry, not just

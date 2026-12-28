@@ -127,9 +127,14 @@ class ESwordForwardInterlinearFormatter(_ESwordXrefMixin, VerseFormatter):
 # previous/next arrows if the word is plain text right before its tags, so <lm>
 # holds transliteration, number and tags as in the reverse interlinear. It is
 # left to right: in a Hebrew verse, the ’ of ’ĕ·lō·hîm would move to its end.
+# Its top border is the line under the source word.
+#
+# The verse is wrapped in <rtl> or <ltr> so that "> *" can center the words in
+# each block, whatever elements MySword makes of <Q>, without centering the verse.
 _MYSWORD_FORWARD_INTERLINEAR_CSS = """
 .rtl {direction:rtl; text-align:right;}
-lm {display:block; direction:ltr; white-space:nowrap; color:#990000;}
+.rtl > *, .ltr > * {text-align:center;}
+lm {display:block; direction:ltr; white-space:nowrap; color:#990000; border-top:2px solid #eee; margin:0 0.1em;}
 .strong, .morph {font-size:0.75em;}
 """ + MYSWORD_TAG_CSS
 
@@ -148,15 +153,14 @@ class MySwordForwardInterlinearFormatter(_MySwordXrefMixin, VerseFormatter):
                      xrefs=None, xref_placement=0) -> str:
         note_id_map = note_id_map or {}
         xrefs       = xrefs or []
-        rtl = '<rtl class="rtl">' if tokens[0].source_words[0].lang != 'G' else None
+        flow = 'ltr' if tokens[0].source_words[0].lang == 'G' else 'rtl'
         parts = []
 
         if header:
             parts.append(self.render_header(header))
         if xref_placement == 1:
             parts.append(self.render_crossref(xrefs))
-        if rtl:
-            parts.append(rtl)
+        parts.append(f'<{flow} class="{flow}">')
         for token in tokens:
             sw      = token.source_words[0]
             xlit    = self.transliterate(sw.text, sw.lang, sw.is_proper, provided=sw.stem.translit,
@@ -178,8 +182,7 @@ class MySwordForwardInterlinearFormatter(_MySwordXrefMixin, VerseFormatter):
         if xref_placement == 2:
             parts.append(self.render_crossref(xrefs))
 
-        if rtl:
-            parts.append('</rtl>')
+        parts.append(f'</{flow}>')
         return ''.join(parts)
 
     def preview_transform(self, scripture: str) -> str:
