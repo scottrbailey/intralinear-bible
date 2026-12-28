@@ -225,6 +225,13 @@ def test_forward_hebrew_verse_runs_right_to_left(formatter: type, wrapper: str) 
     assert re.search(rf"^\.{name} \{{direction:rtl;", formatter.css, re.M)
 
 
+def test_esword_verse_marker_goes_right_for_hebrew_only() -> None:
+    # e-Sword's marker is outside our <p>, so the rule is on the <p>'s parent
+    css = ESwordForwardInterlinearFormatter.css
+    assert ":has(> p.hebrew) {direction:rtl; text-align:right;}" in css
+    assert "greek" not in css
+
+
 def test_mysword_forward_transliteration_reads_left_to_right() -> None:
     # Inside the right-to-left verse, the first mark of ’ĕ·lō·hîm moved to its end
     [rule] = re.findall(r"^lm \{(.*?)\}", MySwordForwardInterlinearFormatter.css, re.M)

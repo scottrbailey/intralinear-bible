@@ -26,8 +26,8 @@
 - **Previous/next arrows in the popup of MySword's `BRI+` and `BFI+`**, to step through a
   verse by word or by morphology tag. MySword only shows them if the word is
   plain text right before its tags, so the transliteration lost its `<rt>`.
-- **`BFI+` reads right to left in e-Sword's Old Testament**, with larger Strong's
-  numbers and morphology tags. MySword's has the same layout, with the English
+- **`BFI+` reads right to left in e-Sword's Old Testament**, with the verse
+  markers on the right, and has larger Strong's numbers and morphology tags. MySword's has the same layout, with the English
   under a line at the bottom of each word. MySword can no longer hide the
   English or the transliteration.
 - **Bigger Strong's links in `BRI+`** for MySword and e-Sword, and in MySword's

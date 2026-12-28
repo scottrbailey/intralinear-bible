@@ -58,8 +58,13 @@ from .reverse_interlinear import MYSWORD_TAG_CSS, mybible_links
 #
 # e-Sword shrinks its links by about a fifth, so the tags' font-size looks larger
 # here than on screen. nowrap: a second row of tags would push the English down.
+#
+# e-Sword draws the verse marker itself, outside our <p>. The :has() rule moves it
+# to the right by styling whatever element holds a Hebrew verse (checked
+# on-device; Greek verses keep theirs on the left).
 _ESWORD_FORWARD_INTERLINEAR_CSS = """
 .hebrew {direction:rtl; text-align:right;}
+:has(> p.hebrew) {direction:rtl; text-align:right;}
 fib {display:inline-flex; flex-direction:column; vertical-align:top; margin:0 0.15em 0.75em; font-size:0.85em; direction:ltr;}
 hb {direction:rtl;}
 src {display:flex; flex-direction:column; align-items:center; border-bottom:2px solid #ddd; padding-bottom:0.2em;}
