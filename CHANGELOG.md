@@ -46,8 +46,8 @@
 - **Credits name the BSB's 3rd printing (2026 text)**, now public domain,
   instead of 2022 and CC BY-SA. The translation tables' credit is unchanged.
   MySword's publish date is now 2026-07-31, the date of that text.
-- **MyBible modules describe themselves properly**: a short description in the
-  list of modules, a history of changes, and the full page as the Bible's
+- **MyBible modules describe themselves properly**: the list of modules says
+  what is in each one, the reading plan included. They also have a history of changes, and the full page as the Bible's
   Introduction.
 - **Greek names keep their capital** (*I·e·soús*, *Paú·los*) in the BTB levels
   and `BRI+`. Hebrew has no capital letters, so its names stay lowercase.
