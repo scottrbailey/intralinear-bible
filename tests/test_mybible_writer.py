@@ -238,7 +238,7 @@ class TestModule:
 
     @pytest.mark.parametrize('fmt', ['mybible', 'all'])
     def test_cli_formats(self, fmt: str) -> None:
-        writers = build_writers(fmt, 'intralinear', resolve_modes({}), '1.0')
+        writers = build_writers(fmt, None, resolve_modes({}), '1.0')
         assert sum(isinstance(w, MyBibleWriter) for w in writers) == 1
 
 

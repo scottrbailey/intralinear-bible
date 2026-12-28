@@ -13,6 +13,8 @@
   interlinear`): the Hebrew and Greek in their own order, Hebrew right to left
   and Greek left to right, with BSB's English under each word, and red letters
   in the New Testament.
+- **`--mode all`** builds every mode a format has; `--format all --mode all`
+  builds every module for every app.
 - **The Hebrew-calendar reading plan for MyBible** (`heb_devotional/mybible.py`):
   the MySword version's linked calendar and day pages, as a MyBible dictionary
   module, `mjaa-<year>.dictionary.SQLite3`.
@@ -36,6 +38,9 @@
   the small number.
 
 ### Changed
+- **`--format all` no longer builds OSIS**, which has to be asked for with
+  `--format osis`. It also follows `--mode` now instead of ignoring it.
+- **HTML samples are only written with `--sample`.**
 - **Credits name the BSB's 3rd printing (2026 text)**, now public domain,
   instead of 2022 and CC BY-SA. The translation tables' credit is unchanged.
   MySword's publish date is now 2026-07-31, the date of that text.

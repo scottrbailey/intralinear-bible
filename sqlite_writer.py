@@ -32,13 +32,15 @@ class SQLiteBibleWriter(BibleWriter):
                  notes: bool = True,
                  xref: bool = False,
                  red_letter: bool = False,
-                 version: str = '1.0.0'):
+                 version: str = '1.0.0',
+                 sample: bool = False):
         self.profile    = profile
         self.headers    = headers
         self.notes      = notes
         self.xref       = xref
         self.red_letter = red_letter
         self.version    = version
+        self.sample     = sample   # also write an HTML sample, see _write_sample_html()
 
         self.conn        = None
         self.output_path = None
@@ -73,7 +75,7 @@ class SQLiteBibleWriter(BibleWriter):
         self.insert_details()
         self.conn.commit()
         self.conn.close()
-        sample_path = self._write_sample_html()
+        sample_path = self._write_sample_html() if self.sample else None
         print(f"Written to {self.output_path} ({self._verse_count:,} verses)")
         if sample_path:
             print(f"Sample preview (CSS + first verse per testament): {sample_path}")

@@ -79,18 +79,17 @@ class TestResolve:
 class TestWriters:
 
     def test_all_uses_each_modules_own_mode(self) -> None:
-        writers = build_writers("all", "intralinear", resolve_modes(CONFIG), "1.0")
+        writers = build_writers("all", None, resolve_modes(CONFIG), "1.0")
+        assert {writer_abbreviation(w) for w in writers} == {"BTB-L1", "BTB-L2", "BTB-L3", "BRI+"}
         for writer in writers:
-            if not hasattr(writer, "profile"):
-                continue
             is_bri = writer_abbreviation(writer) == "BRI+"
             word = writer.profile.transliterate("אֱלֹהִים", "H", provided="PROVIDED")
             assert (word == "PROVIDED") is is_bri
             assert writer.xref == (0 if is_bri else 1)
 
     @pytest.mark.parametrize("fmt", ["esword", "mysword", "mybible", "osis", "all"])
-    @pytest.mark.parametrize("mode", ["intralinear", "L1", "L2", "L3", "reverse", "interlinear"])
-    def test_writer_modes_are_all_real_modes(self, fmt: str, mode: str) -> None:
+    @pytest.mark.parametrize("mode", [None, "all", "intralinear", "L1", "L2", "L3", "reverse", "interlinear"])
+    def test_writer_modes_are_all_real_modes(self, fmt: str, mode: str | None) -> None:
         assert set(writer_modes(fmt, mode)) <= set(MODES)
         assert build_writers(fmt, mode, resolve_modes(CONFIG), "1.0")
 

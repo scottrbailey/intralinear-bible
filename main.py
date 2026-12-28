@@ -10,7 +10,7 @@ Usage:
                            interlinear BFI+ with --mode interlinear;
                            other modes are ignored
                 osis       OSIS XML
-                all        build every output target in one pass
+                all        e-Sword, MySword and MyBible (not OSIS)
 
     --mode      intralinear   BTB-L1/L2/L3 (beginner tiers), all three
                               together                              [default]
@@ -22,7 +22,10 @@ Usage:
                               isn't implemented yet)
                 reverse       reverse interlinear: English-primary columns,
                               source words below
-                Ignored when --format=all (fixed target-to-source set).
+                all           every mode the format has
+                With --format all, a format is skipped if it doesn't have
+                the mode (MyBible has no BTB levels), and without --mode it
+                builds intralinear and reverse.
                 Each mode can have its own settings in config.yaml's "modes".
 
     --composer  alignment  live join across macula-hebrew/macula-greek/
@@ -42,6 +45,9 @@ Usage:
                 and an interlinear's morphology dictionary with its module),
                 alongside the originals.
 
+    --sample    Also write sample_{format}_{module}.html for each module: its
+                CSS and first verse per testament, to look at in a browser.
+
     --test      Quick-render mode: restrict to Genesis chapter 1 (known
                 trouble spots from earlier testing) and Matthew chapters 1-5
                 (5 opens the Sermon on the Mount, exercising the
@@ -56,6 +62,7 @@ Examples:
     python main.py
     python main.py config_nt.yaml --format mysword
     python main.py --format all
+    python main.py --format all --mode all --zip
     python main.py --composer table
     python main.py --format mysword --zip
     python main.py --format mysword --mode L2 --test
@@ -67,7 +74,7 @@ from pathlib import Path
 
 import yaml
 
-from mode_settings import INTERLINEAR, INTRALINEAR, REVERSE, ModeSettings, resolve_modes
+from mode_settings import INTERLINEAR, INTRALINEAR, MODES, REVERSE, ModeSettings, resolve_modes
 from models import MappingDirection
 from composer import AlignmentComposer
 from table_composer import TableComposer, has_lemma_table
@@ -146,15 +153,17 @@ def parse_args():
     parser.add_argument(
         "--format", dest="output_format",
         choices=["esword", "mysword", "mybible", "osis", "all"], default="esword",
-        help="Output format (default: esword); 'all' builds every target",
+        help="Output format (default: esword); 'all' builds for e-Sword, "
+             "MySword and MyBible, but not OSIS",
     )
     parser.add_argument(
         "--mode", dest="render_mode",
-        choices=["intralinear", "interlinear", "reverse", "L1", "L2", "L3", "intra", "inter", "rev"],
-        default="intralinear",
+        choices=["intralinear", "interlinear", "reverse", "all", "L1", "L2", "L3", "intra", "inter", "rev"],
+        default=None,
         help="Render mode (default: intralinear, which builds all three BTB "
-             "tiers together); L1/L2/L3 build a single tier alone; ignored "
-             "when --format=all",
+             "tiers together; with --format all, intralinear and reverse); "
+             "L1/L2/L3 build a single tier alone; 'all' builds every mode "
+             "the format has",
     )
     parser.add_argument(
         "--composer", dest="composer", choices=["alignment", "table"], default=None,
@@ -165,6 +174,11 @@ def parse_args():
     parser.add_argument(
         "--zip", action="store_true",
         help="Also zip each output file into its own archive in the output directory",
+    )
+    parser.add_argument(
+        "--sample", action="store_true",
+        help="Also write an HTML sample of each module (its CSS and first "
+             "verse per testament) to look at in a browser",
     )
     parser.add_argument(
         "--test", action="store_true",
@@ -191,50 +205,66 @@ def parse_args():
 
 # ----------------------------------------------------------------- writer factory
 
-def writer_modes(output_format: str, render_mode: str) -> list[str]:
-    """The modes (mode_settings.MODES) a run builds modules for."""
+# The modes each format has. The first is what it builds when the requested one
+# isn't among them.
+FORMAT_MODES = {
+    'esword':  (INTRALINEAR, REVERSE, INTERLINEAR),
+    'mysword': (INTRALINEAR, REVERSE, INTERLINEAR),
+    'mybible': (REVERSE, INTERLINEAR),
+    'osis':    (INTRALINEAR,),
+}
+ALL_FORMATS = ('esword', 'mysword', 'mybible')   # --format all
+BTB_LEVELS  = ('L1', 'L2', 'L3')
+
+
+def plan_builds(output_format: str, render_mode: str | None) -> list[tuple[str, str]]:
+    """The (format, mode) pairs a run builds, each a single format and mode.
+    render_mode None is a run without --mode."""
+    def has(fmt: str, mode: str) -> bool:
+        return (INTRALINEAR if mode in BTB_LEVELS else mode) in FORMAT_MODES[fmt]
+
     if output_format == 'all':
-        return [INTRALINEAR, REVERSE]
-    if output_format == 'mybible':
-        return [INTERLINEAR if render_mode == 'interlinear' else REVERSE]
-    if output_format == 'osis' or render_mode in ('L1', 'L2', 'L3'):
-        return [INTRALINEAR]
-    return [render_mode]
+        modes = {None: (INTRALINEAR, REVERSE), 'all': MODES}.get(render_mode, (render_mode,))
+        return [(fmt, mode) for fmt in ALL_FORMATS for mode in modes if has(fmt, mode)]
+    if render_mode == 'all':
+        return [(output_format, mode) for mode in FORMAT_MODES[output_format]]
+    if render_mode is None or not has(output_format, render_mode):
+        render_mode = FORMAT_MODES[output_format][0]
+    return [(output_format, render_mode)]
 
 
-def build_writers(output_format: str, render_mode: str,
-                  settings: dict[str, ModeSettings], version: str) -> list:
+def writer_modes(output_format: str, render_mode: str | None) -> list[str]:
+    """The modes (mode_settings.MODES) a run builds modules for."""
+    built = {INTRALINEAR if mode in BTB_LEVELS else mode
+             for _, mode in plan_builds(output_format, render_mode)}
+    return [mode for mode in MODES if mode in built]
+
+
+def build_writers(output_format: str, render_mode: str | None,
+                  settings: dict[str, ModeSettings], version: str,
+                  sample: bool = False) -> list:
     """Return a list of configured writers for the requested format/mode,
     each using its own mode's settings."""
+    builds = plan_builds(output_format, render_mode)
+    if len(builds) > 1:
+        return [writer for fmt, mode in builds
+                for writer in build_writers(fmt, mode, settings, version, sample)]
+    [(output_format, render_mode)] = builds
 
     def esword(profile_cls, mode: str = INTRALINEAR):
         return ESwordWriter(profile_cls(settings[mode].transliterator()),
-                            version=version, **settings[mode].output)
+                            version=version, sample=sample, **settings[mode].output)
 
     def mysword(profile_cls, mode: str = INTRALINEAR, **extra):
         return MySwordWriter(profile_cls(settings[mode].transliterator()),
-                             version=version, **settings[mode].output, **extra)
+                             version=version, sample=sample, **settings[mode].output, **extra)
 
     def mybible(profile_cls=MyBibleReverseInterlinearFormatter, mode: str = REVERSE):
         return MyBibleWriter(profile_cls(settings[mode].transliterator()),
-                             version=version, **settings[mode].output)
+                             version=version, sample=sample, **settings[mode].output)
 
     def osis():
         return OSISWriter(transliterate=settings[INTRALINEAR].transliterator())
-
-    if output_format == 'all':
-        return [
-            esword(ESwordLemmaFormatter),
-            esword(ESwordLemmaDetailFormatter),
-            esword(ESwordScriptFormatter),
-            esword(ESwordReverseInterlinearFormatter, REVERSE),
-            mysword(MySwordLemmaFormatter),
-            mysword(MySwordLemmaDetailFormatter),
-            mysword(MySwordScriptFormatter),
-            mysword(MySwordReverseInterlinearFormatter, REVERSE),
-            mybible(),
-            osis(),
-        ]
 
     if output_format == 'mybible':
         if render_mode == 'interlinear':
@@ -339,6 +369,32 @@ def zip_outputs(writers: list) -> list[Path]:
 
 # ----------------------------------------------------------------- main
 
+def write_modules(direction: MappingDirection, writers: list, modes: list[str],
+                  config: dict) -> None:
+    """Read the Bible once in this direction and write each writer's module."""
+    # The composer loads headers/notes/cross-references once for all writers,
+    # so it needs whatever any mode wants; each writer then drops what its own
+    # mode has turned off.
+    settings = config['mode_settings']
+    config = {**config, 'output': {
+        **config['output'],
+        **{key: max(settings[m].output[key] or 0 for m in modes)
+           for key in ('headers', 'notes', 'xref')}}}
+
+    if config["composer"] == "table":
+        composer = TableComposer(config["table_db"], config=config, direction=direction)
+    else:
+        composer = AlignmentComposer(config, direction=direction)
+
+    for writer in writers:
+        writer.open(config['output']['dir'])
+    for osis_ref, tokens, header, xrefs in composer.iter_verses():
+        for writer in writers:
+            writer.add_verse(osis_ref, tokens, header=header, xrefs=xrefs)
+    for writer in writers:
+        writer.write()
+
+
 def main():
     args   = parse_args()
     config = load_config(args.config, composer_override=args.composer)
@@ -350,48 +406,37 @@ def main():
 
     print(f"Config: {args.config}")
     print(f"Translation: {config['translation']} v{config['version']}")
-    print(f"Format: {args.output_format}  Mode: {args.render_mode}  Composer: {config['composer']}")
+    print(f"Format: {args.output_format}  Mode: {args.render_mode or 'default'}  Composer: {config['composer']}")
 
     settings = config['mode_settings']
-    modes    = writer_modes(args.output_format, args.render_mode)
-    for mode in modes:
-        print(f"Settings, {mode}: {settings[mode]}")
+    builds   = plan_builds(args.output_format, args.render_mode)
+    if args.render_mode == 'all' and config['composer'] != 'table':
+        print("WARNING: leaving out the forward interlinear (BFI+), which needs the 'table' composer.")
+        builds = [(fmt, mode) for fmt, mode in builds if mode != INTERLINEAR]
+    for mode in MODES:
+        if mode in {m for fmt, built in builds for m in writer_modes(fmt, built)}:
+            print(f"Settings, {mode}: {settings[mode]}")
 
-    output_dir = config['output']['dir']
-    writers    = build_writers(args.output_format, args.render_mode,
-                               settings, config['version'])
-
-    # The composer loads headers/notes/cross-references once for the whole
-    # run, so it needs whatever any mode wants; each writer then drops what
-    # its own mode has turned off.
-    config['output'] = {**config['output'],
-                        **{key: max(settings[m].output[key] or 0 for m in modes)
-                           for key in ('headers', 'notes', 'xref')}}
+    # The forward interlinears need the Bible in its own word order and the
+    # rest in English order, so a run with both reads it twice.
+    passes = []
+    for direction, forward in ((MappingDirection.TARGET_TO_SOURCE, False),
+                               (MappingDirection.SOURCE_TO_TARGET, True)):
+        chosen = [(fmt, mode) for fmt, mode in builds if (mode == INTERLINEAR) is forward]
+        if chosen:
+            passes.append((
+                direction,
+                [writer for fmt, mode in chosen
+                 for writer in build_writers(fmt, mode, settings, config['version'], args.sample)],
+                [m for fmt, mode in chosen for m in writer_modes(fmt, mode)]))
+    writers = [writer for _, group, _ in passes for writer in group]
 
     warning = lemma_warning(config, writers)
     if warning:
         print(warning)
 
-    for writer in writers:
-        writer.open(output_dir)
-
-    # render_mode is ignored for --format=all (fixed target-to-source set),
-    # so the forward-interlinear join is only requested for an explicit,
-    # single-format --mode interlinear run.
-    direction = (MappingDirection.SOURCE_TO_TARGET
-                 if args.render_mode == 'interlinear' and args.output_format != 'all'
-                 else MappingDirection.TARGET_TO_SOURCE)
-
-    if config["composer"] == "table":
-        composer = TableComposer(config["table_db"], config=config, direction=direction)
-    else:
-        composer = AlignmentComposer(config, direction=direction)
-    for osis_ref, tokens, header, xrefs in composer.iter_verses():
-        for writer in writers:
-            writer.add_verse(osis_ref, tokens, header=header, xrefs=xrefs)
-
-    for writer in writers:
-        writer.write()
+    for direction, group, modes in passes:
+        write_modules(direction, group, modes, config)
 
     if args.zip:
         zip_outputs(writers)

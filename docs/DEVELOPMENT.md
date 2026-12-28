@@ -131,14 +131,20 @@ pip install -r requirements.txt
 python main.py                              # e-Sword BTB-L1/L2/L3, config.yaml
 python main.py --format mysword             # MySword BTB-L1/L2/L3
 python main.py --format mysword --mode L2   # MySword BTB-L2 only
-python main.py --format all                 # every output target in one pass
+python main.py --format all                 # BTB-L1/L2/L3 and BRI+ for e-Sword, MySword and MyBible
+python main.py --format all --mode all      # the same plus BFI+: every module (but not OSIS)
+python main.py --format mysword --mode all  # every MySword module
 python main.py --format esword --mode rev   # e-Sword reverse interlinear
 python main.py --format mybible             # MyBible BRI+
-python main.py --format mybible --mode interlinear   # MyBible BFI+ (not in --format all)
+python main.py --format mybible --mode interlinear   # MyBible BFI+
 python main.py my_config.yaml --format osis
 python main.py --composer alignment         # force the live join even if table_db exists
 python main.py --format mysword --mode L2 --test   # Genesis 1 + Matthew 1-5, fast iteration
+python main.py --sample                     # also an HTML sample of each module
 ```
+
+`--format all` leaves out a mode for the formats that don't have it: MyBible
+has no BTB levels. `FORMAT_MODES` in `main.py` lists what each one has.
 
 Output files are written to the directory set in `config.yaml → output.dir`.
 
@@ -372,7 +378,8 @@ never know or care which implementation produced the stream:
   that difference, not the composers themselves.
 
 Multiple writers consume the same stream, so `--format all` reads the
-verse data exactly once regardless of how many output targets are active.
+verse data once regardless of how many output targets are active, or twice
+if it includes `BFI+`, which needs it in the original's word order.
 
 **`VerseFormatter`** owns the complete rendering contract for one output target:
 - `render_verse()` — produces the HTML/GBF string stored in the DB
@@ -451,13 +458,15 @@ per reference, same as the inline marker path.
    `verse_formatter/reverse_interlinear.py`, whichever mode it belongs to,
    or a new sibling module for an entirely new mode (either way, re-export
    it from `verse_formatter/__init__.py`).
-2. Add the writer + formatter pair to `build_writers()` in `main.py`.
+2. Add the writer + formatter pair to `build_writers()` in `main.py`, and the
+   mode to `FORMAT_MODES`.
 
 ### Add a new output format
 
 1. Create a new writer module that subclasses `BibleWriter`.
 2. Inject a `VerseFormatter` for rendering.
-3. Register it in `build_writers()`.
+3. Register it in `build_writers()` and `FORMAT_MODES`, and in `ALL_FORMATS` if
+   `--format all` should build it.
 
 ### Change how a format handles headings, supplied words, or cross-references
 
