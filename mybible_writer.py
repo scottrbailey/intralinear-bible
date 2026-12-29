@@ -22,6 +22,12 @@ from verse_formatter import MYBIBLE_BOOKS, mybible_morph_key
 _RMAC_JSON = Path(__file__).resolve().parent / 'data' / 'rmac.json'
 _BOOKS_DB  = Path(__file__).resolve().parent / 'data' / 'books.db'
 
+# How MyBible MP shows our interlinears. Downloading a module from a registry
+# also installs the style in its zip and, as the module's `associated_theme`,
+# selects it for that module alone. Import data only installs it. Each module
+# has its own copy, because deleting a module deletes the style it came with.
+_STYLE = Path(__file__).resolve().parent / 'data' / 'mybible.style.json'
+
 _ORIGIN = ('https://github.com/scottrbailey/intralinear-bible. Berean Standard Bible '
            '(2026 text, public domain) and BSB Translation Tables (CC BY-SA 4.0), Bible Hub, '
            'https://berean.bible.')
@@ -65,6 +71,11 @@ class MyBibleWriter(SQLiteBibleWriter):
     def zip_name(self) -> str:
         """BRI.mybible.zip: both files, and no "+" in the download link."""
         return f"{self.profile.abbreviation.replace('+', '')}.mybible.zip"
+
+    @property
+    def zip_extras(self) -> dict[str, Path]:
+        """The appearance style, in the folder MyBible looks for it."""
+        return {f'user/styles/{self.profile.abbreviation}.style.json': _STYLE}
 
     def add_verse(self, osis_ref: str, tokens: list,
                   header: str = None, xrefs: dict = None) -> None:
@@ -120,7 +131,8 @@ class MyBibleWriter(SQLiteBibleWriter):
                           chapter_string='Chapter', strong_numbers='true',
                           right_to_left='false',
                           right_to_left_ot=str(self.profile.right_to_left_ot).lower(),
-                          right_to_left_nt='false')
+                          right_to_left_nt='false',
+                          associated_theme=self.profile.abbreviation)
         self.conn.execute('INSERT INTO introductions VALUES (0, ?)',
                           (self.profile.module_info(self.version),))
 

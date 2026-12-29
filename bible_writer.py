@@ -31,6 +31,11 @@ class BibleWriter(ABC):
         (BTB-L1.bbli -> BTB-L1.zip, BTB-L1.bbl.mybible -> BTB-L1.bbl.zip)."""
         return f'{self.output_path.stem}.zip'
 
+    @property
+    def zip_extras(self) -> dict[str, Path]:
+        """Files that only the release archive carries, by their path in it."""
+        return {}
+
     @abstractmethod
     def open(self, output_dir: Path) -> None:
         """Open (or create) the output file inside output_dir."""

@@ -163,7 +163,18 @@ class TestModule:
         [archive] = zip_outputs([writer])
         assert archive.name == 'BRI.mybible.zip'
         with zipfile.ZipFile(archive) as zf:
-            assert zf.namelist() == ['BRI+.SQLite3', 'BRI+.commentaries.SQLite3']
+            assert zf.namelist() == ['BRI+.SQLite3', 'BRI+.commentaries.SQLite3',
+                                     'user/styles/BRI+.style.json']
+
+    def test_the_module_names_the_style_in_its_zip(self, tmp_path: Path) -> None:
+        writer = build(tmp_path, VERSES)
+        [(name,)] = rows(writer.output_path, "SELECT value FROM info WHERE name='associated_theme'")
+        [archive] = zip_outputs([writer])
+        with zipfile.ZipFile(archive) as zf:
+            style = json.loads(zf.read(f'user/styles/{name}.style.json'))
+        assert style['kind'] == 'mybible.appearance_style'
+        # The footnotes module has no style of its own
+        assert not rows(writer.footnotes_path, "SELECT * FROM info WHERE name='associated_theme'")
 
     def test_books_and_verses(self, tmp_path: Path) -> None:
         path = build(tmp_path, VERSES).output_path

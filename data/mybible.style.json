@@ -1,0 +1,639 @@
+{
+    "kind": "mybible.appearance_style",
+    "schema_version": 1,
+    "created_at": "2026-12-29T19:42:33.212895400Z",
+    "updated_at": "2026-12-29T20:43:07.422869400Z",
+    "bible": {
+        "book_title_text_style": {
+            "font_name": "sans",
+            "size_dp": 24.0,
+            "color": {
+                "day": "#264766",
+                "night": "#9cc0e0"
+            },
+            "bold": true,
+            "italic": false
+        },
+        "chapter_title_text_style": {
+            "font_name": "sans",
+            "size_dp": 22.0,
+            "color": {
+                "day": "#48684a",
+                "night": "#9cc2a0"
+            },
+            "bold": true,
+            "italic": false
+        },
+        "subheading_text_style": {
+            "font_name": "sans",
+            "size_dp": 16.0,
+            "color": {
+                "day": "#264766",
+                "night": "#9cc0e0"
+            },
+            "bold": true,
+            "italic": false
+        },
+        "subheading_hyperlink_text_style": {
+            "font_name": "sans",
+            "size_dp": 16.0,
+            "color": {
+                "day": "#264766",
+                "night": "#9cc0e0"
+            },
+            "bold": true,
+            "italic": false
+        },
+        "subheading_with_hyperlinks_text_style": {
+            "font_name": "sans",
+            "size_dp": 16.0,
+            "color": {
+                "day": "#264766",
+                "night": "#9cc0e0"
+            },
+            "bold": true,
+            "italic": false
+        },
+        "verse_number_text_style": {
+            "font_name": "sans",
+            "size_dp": 16.0,
+            "color": {
+                "day": "#48684a",
+                "night": "#9cc2a0"
+            },
+            "bold": true,
+            "italic": false
+        },
+        "verse_text_style": {
+            "font_name": "sans",
+            "size_dp": 18.0,
+            "color": {
+                "day": "#202622",
+                "night": "#e2e6e3"
+            },
+            "bold": false,
+            "italic": false
+        },
+        "inserted_word_text_style": {
+            "font_name": "sans",
+            "size_dp": 18.0,
+            "color": {
+                "day": "#202622",
+                "night": "#e2e6e3"
+            },
+            "bold": false,
+            "italic": true
+        },
+        "emphasis_text_style": {
+            "font_name": "sans",
+            "size_dp": 18.0,
+            "color": {
+                "day": "#202622",
+                "night": "#e2e6e3"
+            },
+            "bold": true,
+            "italic": false
+        },
+        "note_text_style": {
+            "font_name": "sans",
+            "size_dp": 15.0,
+            "color": {
+                "day": "#6b756e",
+                "night": "#c0c9c2"
+            },
+            "bold": false,
+            "italic": true
+        },
+        "footnote_and_commentary_link_text_style": {
+            "font_name": "sans",
+            "size_dp": 14.0,
+            "color": {
+                "day": "#48684a",
+                "night": "#9cc2a0"
+            },
+            "bold": true,
+            "italic": false
+        },
+        "words_of_jesus_text_style": {
+            "font_name": "sans",
+            "size_dp": 18.0,
+            "color": {
+                "day": "#264766",
+                "night": "#9cc0e0"
+            },
+            "bold": false,
+            "italic": false
+        },
+        "inserted_words_of_jesus_text_style": {
+            "font_name": "sans",
+            "size_dp": 18.0,
+            "color": {
+                "day": "#264766",
+                "night": "#9cc0e0"
+            },
+            "bold": false,
+            "italic": true
+        },
+        "emphasized_words_of_jesus_text_style": {
+            "font_name": "sans",
+            "size_dp": 18.0,
+            "color": {
+                "day": "#264766",
+                "night": "#9cc0e0"
+            },
+            "bold": true,
+            "italic": false
+        },
+        "cross_references_text_style": {
+            "font_name": "sans",
+            "size_dp": 14.0,
+            "color": {
+                "day": "#264766",
+                "night": "#9cc0e0"
+            },
+            "bold": true,
+            "italic": false
+        },
+        "user_defined_cross_references_text_style": {
+            "font_name": "sans",
+            "size_dp": 14.0,
+            "color": {
+                "day": "#264766",
+                "night": "#9cc0e0"
+            },
+            "bold": true,
+            "italic": false
+        },
+        "strong_numbers_text_style": {
+            "font_name": "sans",
+            "size_dp": 14.0,
+            "color": {
+                "day": "#48684a",
+                "night": "#9cc2a0"
+            },
+            "bold": true,
+            "italic": false
+        },
+        "remark_marker_text_style": {
+            "font_name": "sans",
+            "size_dp": 14.0,
+            "color": {
+                "day": "#48684a",
+                "night": "#9cc2a0"
+            },
+            "bold": true,
+            "italic": false
+        },
+        "annotation_category_text_style": {
+            "font_name": "sans",
+            "size_dp": 15.0,
+            "color": {
+                "day": "#6b756e",
+                "night": "#c0c9c2"
+            },
+            "bold": true,
+            "italic": true
+        },
+        "annotation_comment_text_style": {
+            "font_name": "sans",
+            "size_dp": 15.0,
+            "color": {
+                "day": "#6b756e",
+                "night": "#c0c9c2"
+            },
+            "bold": false,
+            "italic": true
+        },
+        "annotation_comment_link_text_style": {
+            "font_name": "sans",
+            "size_dp": 15.0,
+            "color": {
+                "day": "#264766",
+                "night": "#9cc0e0"
+            },
+            "bold": false,
+            "italic": true
+        },
+        "lines_spacing_ratio": 0.95,
+        "space_before_book_title": 10.0,
+        "space_before_chapter_title": 15.0,
+        "space_before_subheading": 10.0,
+        "subheading_horizontal_padding": 0.0,
+        "space_before_verse": 0.0,
+        "space_before_paragraph": 13.0,
+        "first_line_indent": 0.0,
+        "horizontal_indents": 25.0,
+        "text_scale": null,
+        "background_color": {
+            "day": "#f8faf7",
+            "night": "#141816"
+        },
+        "selected_text_background_color": {
+            "day": "#dde4df",
+            "night": "#242c28"
+        },
+        "activated_hyperlink_background_color": {
+            "day": "#bbc9c0",
+            "night": "#3a4840"
+        },
+        "annotation_category_colors": [
+            {
+                "day": "#f2ed84",
+                "night": "#74440a"
+            },
+            {
+                "day": "#ffc8c6",
+                "night": "#500000"
+            },
+            {
+                "day": "#fad3b0",
+                "night": "#522b07"
+            },
+            {
+                "day": "#fffac3",
+                "night": "#4b4700"
+            },
+            {
+                "day": "#d5ffa9",
+                "night": "#316002"
+            },
+            {
+                "day": "#aeffd1",
+                "night": "#065945"
+            },
+            {
+                "day": "#b8fffa",
+                "night": "#0c5b63"
+            },
+            {
+                "day": "#a6c1ff",
+                "night": "#001454"
+            },
+            {
+                "day": "#ebbdff",
+                "night": "#45004c"
+            },
+            {
+                "day": "#fdadd6",
+                "night": "#530024"
+            },
+            {
+                "day": "#8c871e",
+                "night": "#411100"
+            },
+            {
+                "day": "#996260",
+                "night": "#4a3232"
+            },
+            {
+                "day": "#946d4a",
+                "night": "#624c4c"
+            },
+            {
+                "day": "#99945d",
+                "night": "#322e00"
+            },
+            {
+                "day": "#6f9943",
+                "night": "#002d00"
+            },
+            {
+                "day": "#48996b",
+                "night": "#002612"
+            },
+            {
+                "day": "#529994",
+                "night": "#002830"
+            },
+            {
+                "day": "#405b99",
+                "night": "#191937"
+            },
+            {
+                "day": "#855799",
+                "night": "#2c0033"
+            },
+            {
+                "day": "#974770",
+                "night": "#361919"
+            }
+        ],
+        "underline_colors": [
+            {
+                "day": "#000000",
+                "night": "#ffffff"
+            },
+            {
+                "day": "#c00000",
+                "night": "#eb6a35"
+            },
+            {
+                "day": "#568a1f",
+                "night": "#7fec0c"
+            },
+            {
+                "day": "#08737d",
+                "night": "#16e1d2"
+            },
+            {
+                "day": "#2f2f2f",
+                "night": "#999999"
+            },
+            {
+                "day": "#5a0000",
+                "night": "#850400"
+            },
+            {
+                "day": "#002400",
+                "night": "#198600"
+            },
+            {
+                "day": "#002731",
+                "night": "#007b6c"
+            }
+        ],
+        "underline_thickness": 2,
+        "annotation_marker_width": 14,
+        "reading_plan_item_bar_width": 3,
+        "reading_plan_item_bar_color": {
+            "day": "#ff2000",
+            "night": "#a01500"
+        },
+        "background_color_opacity": 50,
+        "interlinear_vertical_space": 10.0,
+        "interlinear_horizontal_space": 16.0,
+        "interlinear_lexeme_text_style": {
+            "font_name": "sans",
+            "size_dp": 14.0,
+            "color": {
+                "day": "#202622",
+                "night": "#e2e6e3"
+            },
+            "bold": false,
+            "italic": true
+        },
+        "interlinear_transliteration_text_style": {
+            "font_name": "sans",
+            "size_dp": 14.0,
+            "color": {
+                "day": "#202622",
+                "night": "#e2e6e3"
+            },
+            "bold": false,
+            "italic": true
+        },
+        "interlinear_pronunciation_text_style": {
+            "font_name": "sans",
+            "size_dp": 14.0,
+            "color": {
+                "day": "#202622",
+                "night": "#e2e6e3"
+            },
+            "bold": false,
+            "italic": true
+        },
+        "interlinear_short_definition_text_style": {
+            "font_name": "sans",
+            "size_dp": 14.0,
+            "color": {
+                "day": "#202622",
+                "night": "#e2e6e3"
+            },
+            "bold": false,
+            "italic": true
+        },
+        "interlinear_strong_number_text_style": {
+            "font_name": "sans",
+            "size_dp": 14.0,
+            "color": {
+                "day": "#48684a",
+                "night": "#9cc2a0"
+            },
+            "bold": false,
+            "italic": false
+        },
+        "interlinear_morphology_text_style": {
+            "font_name": "sans",
+            "size_dp": 14.0,
+            "color": {
+                "day": "#48684a",
+                "night": "#9cc2a0"
+            },
+            "bold": false,
+            "italic": false
+        },
+        "interlinear_explanation_text_style": {
+            "font_name": "sans",
+            "size_dp": 18.0,
+            "color": {
+                "day": "#3c7ca7",
+                "night": "#c0c9c2"
+            },
+            "bold": false,
+            "italic": true
+        },
+        "override_workspace_window_background": true,
+        "colors_from_style": null,
+        "typography_from_style": null
+    },
+    "study": {
+        "text_highlight_color_1": {
+            "day": "#c00000",
+            "night": "#c00000"
+        },
+        "text_highlight_color_2": {
+            "day": "#008000",
+            "night": "#00b000"
+        },
+        "text_highlight_color_3": {
+            "day": "#0000ff",
+            "night": "#0080ff"
+        },
+        "text_highlight_color_4": {
+            "day": "#c000c0",
+            "night": "#b000b0"
+        },
+        "text_highlight_color_5": {
+            "day": "#707070",
+            "night": "#686868"
+        },
+        "background_color": {
+            "day": "#f8faf7",
+            "night": "#141816"
+        },
+        "foreground_color": {
+            "day": "#202622",
+            "night": "#e2e6e3"
+        },
+        "override_workspace_window_background": false,
+        "override_workspace_window_foreground": false,
+        "body_text_style": {
+            "font_name": "sans",
+            "size_dp": 18.0,
+            "color": {
+                "day": "#202622",
+                "night": "#e2e6e3"
+            },
+            "bold": false,
+            "italic": false
+        },
+        "lines_spacing_ratio": 0.95,
+        "notes_lines_spacing_ratio": 0.95
+    },
+    "interface": {
+        "colors_from_style": null,
+        "typography_from_style": null,
+        "interface_window": {
+            "background_color": {
+                "day": "#f8faf7",
+                "night": "#141816"
+            },
+            "panel_background_color": {
+                "day": "#ffffff",
+                "night": "#1c211e"
+            },
+            "balloon_background_color": {
+                "day": "#ffffff",
+                "night": "#1c211e"
+            },
+            "foreground_color": {
+                "day": "#202622",
+                "night": "#e2e6e3"
+            },
+            "ancillary_text_color": {
+                "day": "#6b756e",
+                "night": "#c0c9c2"
+            },
+            "separator_color": {
+                "day": "#d7ded5",
+                "night": "#8a938c"
+            },
+            "primary_action_background_color": {
+                "day": "#48684a",
+                "night": "#9cc2a0"
+            },
+            "primary_action_foreground_color": {
+                "day": "#ffffff",
+                "night": "#0f2913"
+            },
+            "hyperlink_color": {
+                "day": "#264766",
+                "night": "#9cc0e0"
+            },
+            "selection_foreground_color": {
+                "day": "#1e8432",
+                "night": "#1a9636"
+            },
+            "selection_background_color": {
+                "day": "#d9e2d9",
+                "night": "#243c28"
+            },
+            "secondary_action_foreground_color": {
+                "day": "#202622",
+                "night": "#e2e6e3"
+            },
+            "destructive_action_background_color": {
+                "day": "#ba1a1a",
+                "night": "#ffb4ab"
+            },
+            "destructive_action_foreground_color": {
+                "day": "#ffffff",
+                "night": "#690005"
+            }
+        },
+        "workspace_window": null,
+        "window_control_colors_mode": "panel",
+        "window_control_strip_background_color": null,
+        "window_control_strip_foreground_color": null,
+        "window_margin": 18.0,
+        "header_area_elevation": null,
+        "panel_elevation": 10.0,
+        "window_controls_height": 38.0,
+        "window_control_button_width": 35.0,
+        "color_scheme": null,
+        "page_background": null,
+        "surface": null,
+        "foreground": null,
+        "muted_foreground": null,
+        "primary": null,
+        "secondary": null,
+        "tertiary": null,
+        "on_primary": null,
+        "separator": null,
+        "highlight": null,
+        "action_mode_submode_background": null
+    },
+    "books": {
+        "book_group_colors_enabled": true,
+        "coloring": "from_style_foreground_only",
+        "groups": {
+            "pentateuch": {
+                "foreground_color": {
+                    "day": "#0022bc",
+                    "night": "#8d91b6"
+                }
+            },
+            "historical_books": {
+                "foreground_color": {
+                    "day": "#ad5e32",
+                    "night": "#ae8c7c"
+                }
+            },
+            "poetic_books": {
+                "foreground_color": {
+                    "day": "#0d976c",
+                    "night": "#809a8c"
+                }
+            },
+            "major_prophets": {
+                "foreground_color": {
+                    "day": "#a5258f",
+                    "night": "#ac819d"
+                }
+            },
+            "minor_prophets": {
+                "foreground_color": {
+                    "day": "#7d775a",
+                    "night": "#c1bbaa"
+                }
+            },
+            "gospels": {
+                "foreground_color": {
+                    "day": "#d7620e",
+                    "night": "#d6a388"
+                }
+            },
+            "acts": {
+                "foreground_color": {
+                    "day": "#5f06af",
+                    "night": "#ac99c1"
+                }
+            },
+            "epistles_by_paul": {
+                "foreground_color": {
+                    "day": "#0685af",
+                    "night": "#a2b6c3"
+                }
+            },
+            "general_epistles": {
+                "foreground_color": {
+                    "day": "#3da70a",
+                    "night": "#8daa7d"
+                }
+            },
+            "revelation": {
+                "foreground_color": {
+                    "day": "#df4111",
+                    "night": "#dd9885"
+                }
+            },
+            "non_canonical": {
+                "foreground_color": {
+                    "day": "#393939",
+                    "night": "#b9b9b9"
+                }
+            }
+        }
+    },
+    "generation": null
+}

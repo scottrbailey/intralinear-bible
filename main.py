@@ -371,6 +371,8 @@ def zip_outputs(writers: list) -> list[Path]:
         with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zf:
             for path in files:
                 zf.write(path, arcname=path.name)
+            for name, path in writer.zip_extras.items():
+                zf.write(path, arcname=name)
         print(f"Zipped {', '.join(p.name for p in files)} to {zip_path}")
         zips.append(zip_path)
     return zips
