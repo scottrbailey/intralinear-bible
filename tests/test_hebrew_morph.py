@@ -293,6 +293,15 @@ def test_esword_forward_original_leads_and_english_is_gray() -> None:
     assert "color:#808080" in english
 
 
+def test_esword_transliteration_is_the_same_size_in_both_interlinears() -> None:
+    # Regression: BFI+'s was a tenth smaller than BRI+'s
+    [forward] = re.findall(r"^src ltn \{(.*?)\}", ESwordForwardInterlinearFormatter.css, re.M)
+    [block] = re.findall(r"^fib \{(.*?)\}", ESwordForwardInterlinearFormatter.css, re.M)
+    [column] = re.findall(r"^lm \{(.*?)\}", ESwordReverseInterlinearFormatter.css, re.M)
+    assert "font-size" not in forward
+    assert "font-size:0.85em" in block and "font-size:.85em" in column
+
+
 def test_esword_text_colors_stay_in_their_own_module() -> None:
     # Regression: comparing Bibles applies every module's CSS to all of them, so
     # BRI+ turned BFI+'s Greek teal, and BFI+ some of BRI+'s English gray

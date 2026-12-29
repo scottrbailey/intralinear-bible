@@ -42,7 +42,8 @@
   Hebrew and Greek of `BFI+` are now black in the light one, and its English
   gray. e-Sword's `BFI+` has the same two colors.
 - **Lighter teal and green in e-Sword's `BRI+` and `BFI+`**, to be readable in
-  light and dark mode. The blue and the helper line of `BTB-L1/L2/L3` are
+  light and dark mode. The transliteration of `BFI+` is as large as `BRI+`'s.
+  The blue and the helper line of `BTB-L1/L2/L3` are
   lighter too, in e-Sword and MySword.
 - **`BRI+` has no red letters in e-Sword and MySword** any more, where it has
   enough colors already. MyBible's keeps them.
