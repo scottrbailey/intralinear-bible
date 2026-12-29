@@ -313,11 +313,9 @@ class MySwordReverseInterlinearFormatter(_MySwordXrefMixin, VerseFormatter):
 
 # Between source words that share a column: two no-break spaces, because
 # MyBible drops ordinary ones there. The marks keep the words left to right.
+# Use such marks nowhere else: MyBible's Windows and web versions draw them as
+# boxes among English, and it sets the direction of each piece of text itself.
 _MYBIBLE_SEPARATOR = '\u200e\u00a0\u00a0\u200e'
-
-# Keeps what follows Hebrew on its right, and English in one piece in
-# right-to-left text.
-LRM = '\u200e'
 
 # The tables' marks where editions divide a word differently (Ἁρ¦μαγεδών, μή‿).
 _WORD_DIVISION_RE = re.compile('[¦‿]')
@@ -372,10 +370,7 @@ class MyBibleReverseInterlinearFormatter(_MyBibleXrefMixin, VerseFormatter):
         return text
 
     def _source_word(self, sw, first: bool) -> str:
-        # With Interlinear format off this is all one line of text, where the
-        # number or footnote after a Hebrew word would end up on its left.
-        end = '' if sw.lang == 'G' else LRM
-        return f"<n>{'' if first else _MYBIBLE_SEPARATOR}{mybible_text(sw)}{end}</n>{mybible_links(sw)}"
+        return f"<n>{'' if first else _MYBIBLE_SEPARATOR}{mybible_text(sw)}</n>{mybible_links(sw)}"
 
     def render_verse(self, tokens, header=None, note_id_map=None,
                      xrefs=None, xref_placement=0) -> str:

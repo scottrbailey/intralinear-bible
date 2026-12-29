@@ -23,7 +23,6 @@ from verse_formatter import (MYBIBLE_BOOKS, MyBibleForwardInterlinearFormatter, 
                              mybible_morph_key)
 
 SEP = '\u200e\u00a0\u00a0\u200e'
-LRM = '\u200e'   # after Hebrew, so that a number after it stays on its right
 NBH = '\u2011'   # MyBible splits a morphology key on ordinary hyphens
 
 
@@ -50,11 +49,11 @@ class TestVerse:
 
     def test_column(self) -> None:
         assert render(token('created', word('בָּרָא', 'H1254', 'V-QP-3MS'))) == \
-            f'created <n>בָּרָא{LRM}</n><S>1254</S><m>V{NBH}QP{NBH}3MS</m>'
+            f'created <n>בָּרָא</n><S>1254</S><m>V{NBH}QP{NBH}3MS</m>'
 
     def test_words_sharing_a_column_are_kept_apart_in_order(self) -> None:
         assert render(token('saw', word('אֶת־', 'H0853', 'OM'), word('וַיַּרְא', 'H7200', 'CW|V-QW-3MS'))) == \
-            f'saw <n>אֶת־{LRM}</n><S>853</S><m>OM</m><n>{SEP}וַיַּרְא{LRM}</n><S>7200</S><m>CW+V{NBH}QW{NBH}3MS</m>'
+            f'saw <n>אֶת־</n><S>853</S><m>OM</m><n>{SEP}וַיַּרְא</n><S>7200</S><m>CW+V{NBH}QW{NBH}3MS</m>'
 
     def test_the_original_word_not_its_transliteration(self) -> None:
         # MyBible can add a transliteration itself, but not the original word
@@ -62,13 +61,13 @@ class TestVerse:
             f'Harmagedon <n>Ἁρμαγεδών</n><S>717</S><m>N{NBH}PRI</m>'
 
     def test_no_morphology_or_no_number(self) -> None:
-        assert render(token('a', word('x', 'H0001'))) == f'a <n>x{LRM}</n><S>1</S>'
-        assert render(token('a', word('x', '', 'N-MS'))) == f'a <n>x{LRM}</n>'
+        assert render(token('a', word('x', 'H0001'))) == 'a <n>x</n><S>1</S>'
+        assert render(token('a', word('x', '', 'N-MS'))) == 'a <n>x</n>'
 
     def test_punctuation_joins_the_english(self) -> None:
         assert render(token('“', glued=True), token('God', word('x', 'H0430'), glued=True), token(','),
                       token('said', word('y', 'H0559'))) == \
-            f'“God, <n>x{LRM}</n><S>430</S> said <n>y{LRM}</n><S>559</S>'
+            '“God, <n>x</n><S>430</S> said <n>y</n><S>559</S>'
 
     def test_supplied_words_and_red_letters(self) -> None:
         assert render(token('[the] Son', word('x', 'G5207', lang='G'), is_red=True)) == \
@@ -78,13 +77,13 @@ class TestVerse:
         out = render(token('A Psalm', word('x', 'H4210'), par_class='pshdg'),
                      token('[of] David', word('y', 'H1732'), par_class='pshdg'),
                      token('O LORD', word('z', 'H3068'), par_class='indent1'))
-        assert out == (f'<i>A Psalm</i> <n>x{LRM}</n><S>4210</S> <i>of David</i> <n>y{LRM}</n><S>1732</S>'
-                       f'<br/>O LORD <n>z{LRM}</n><S>3068</S>')
+        assert out == ('<i>A Psalm</i> <n>x</n><S>4210</S> <i>of David</i> <n>y</n><S>1732</S>'
+                       '<br/>O LORD <n>z</n><S>3068</S>')
 
     def test_footnote_follows_the_column(self) -> None:
         note = [{'noteId': 'F9', 'text': 'Or'}]
         assert render(token('light', word('x', 'H0216'), notes=note), note_id_map={'F9': 2}) == \
-            f'light <n>x{LRM}</n><S>216</S><f>[2]</f>'
+            'light <n>x</n><S>216</S><f>[2]</f>'
 
     @pytest.mark.parametrize('text,expected', [
         ('Joh 1:1-5; Heb 11:1-3', '(<x>500 1:1-5</x>; <x>650 11:1-3</x>)'),
@@ -249,6 +248,16 @@ class TestModule:
         assert names == (['BRI+'] if fmt == 'mybible' else ['BRI+', 'BFI+'])
 
 
+def test_direction_marks_only_between_words_sharing_a_column(tmp_path: Path) -> None:
+    """Regression: MyBible's Windows and web versions drew every one as a box."""
+    verse = ('Gen.1.4', [token('[was] good,', word('טוֹב', 'H2896'), word('אוֹר', 'H0216'))],
+             'The Light', {'1': 'Psa 33:6-9; Gen 4-9'})
+    for cls, marks in ((MyBibleReverseInterlinearFormatter, SEP), (MyBibleForwardInterlinearFormatter, '')):
+        path = build(tmp_path, [verse], cls).output_path
+        text = ''.join(t for (t,) in rows(path, 'SELECT text FROM verses UNION ALL SELECT title FROM stories'))
+        assert re.sub('[^\u200e]', '', text) == marks.replace('\u00a0', '')
+
+
 def test_markup_is_only_what_mybible_supports() -> None:
     out = render(token('[a]', word('x', 'H0001', 'N-MS'), is_red=True, par_class='selah',
                        notes=[{'noteId': '1', 'text': ''}]))
@@ -262,17 +271,16 @@ class TestForwardInterlinear:
         return MyBibleForwardInterlinearFormatter(lambda *a, provided='', **k: provided)
 
     def test_hebrew_over_english(self) -> None:
-        # The marks keep "[was] good," in one piece in right-to-left text
         out = self._formatter().render_verse([
             token('that', word('x', 'H3588', 'CONJ')),
             token('[was] good,', word('x', 'H2896', 'ADJ-MS'), notes=[{'noteId': 'F1', 'text': 'n'}])],
             note_id_map={'F1': 3})
-        assert out == (f'x <n>{LRM}that{LRM}</n><S>3588</S><m>CONJ</m> '
-                       f'x <n>{LRM}[was] good,{LRM}</n><S>2896</S><m>ADJ{NBH}MS</m><f>[3]</f>')
+        assert out == ('x <n>that</n><S>3588</S><m>CONJ</m> '
+                       f'x <n>[was] good,</n><S>2896</S><m>ADJ{NBH}MS</m><f>[3]</f>')
 
     def test_word_without_a_number(self) -> None:
         assert self._formatter().render_verse([token('to you', word('x', '', 'PREP-2MS'))]) == \
-            f'x <n>{LRM}to you{LRM}</n>'
+            'x <n>to you</n>'
 
     def test_each_testament_has_its_own_direction(self, tmp_path: Path) -> None:
         writer = build(tmp_path, VERSES, MyBibleForwardInterlinearFormatter)
@@ -288,8 +296,8 @@ class TestForwardInterlinear:
         xrefs = {'1': 'Psa 33:6-9; 1Co 8:6; Gen 4-9'}
         header = '<p class=|hdg|>The Creation'
         assert self._formatter().heading_rows(1, header, xrefs) == [
-            f'{LRM}The Creation{LRM}',
-            f'<x>230 33:6-9</x>\u00a0·\u00a0<x>530 8:6</x>\u00a0·\u00a0{LRM}Gen 4-9{LRM}']
+            'The Creation',
+            '<x>230 33:6-9</x>\u00a0·\u00a0<x>530 8:6</x>\u00a0·\u00a0Gen 4-9']
         assert self._formatter().heading_rows(40, header, xrefs) == [
             'The Creation', '(<x>230 33:6-9</x>; <x>530 8:6</x>; Gen 4-9)']
         assert self._formatter().heading_rows(1, None, {}) == []

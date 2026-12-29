@@ -44,7 +44,7 @@ holds the blocks, and keeps the blocks inside it left to right.
 
 from .base import (VerseFormatter, _ESwordXrefMixin, _MyBibleXrefMixin, _MySwordXrefMixin,
                    parse_reference)
-from .reverse_interlinear import ESWORD_HEADING_CSS, MYSWORD_TAG_CSS, LRM, mybible_links, mybible_text
+from .reverse_interlinear import ESWORD_HEADING_CSS, MYSWORD_TAG_CSS, mybible_links, mybible_text
 
 
 # ============================================================ e-Sword
@@ -225,17 +225,16 @@ class MyBibleForwardInterlinearFormatter(_MyBibleXrefMixin, VerseFormatter):
     bracket_replacement = None    # keep the brackets: <n> is already italic
 
     def heading_rows(self, usfm: int, header: str | None, xrefs: dict | None) -> list[str]:
-        """As the base class, but the Old Testament's are kept left to right,
-        and have dots between the references: there MyBible lays out every link
-        and the text between links separately, so brackets and semicolons end
-        up on the wrong side. A dot has none."""
+        """As the base class, but the Old Testament's have dots between the
+        references: there MyBible lays out every link and the text between
+        links separately, so brackets and semicolons end up on the wrong side.
+        A dot has none."""
         if usfm > 39:
             return super().heading_rows(usfm, header, xrefs)
-        titles = [f'{LRM}{text}{LRM}' for text in self.headings(header or '')]
+        titles = self.headings(header or '')
         refs = [self.transform_reference(parse_reference(piece))
                 for text in (xrefs or {}).values() for piece in text.split(';') if piece.strip()]
-        titles.append('\u00a0·\u00a0'.join(
-            ref if ref.startswith('<x>') else f'{LRM}{ref}{LRM}' for ref in refs))
+        titles.append('\u00a0·\u00a0'.join(refs))
         return [title for title in titles if title]
 
     def render_verse(self, tokens, header=None, note_id_map=None,
@@ -248,8 +247,6 @@ class MyBibleForwardInterlinearFormatter(_MyBibleXrefMixin, VerseFormatter):
             sw      = token.source_words[0]
             text    = mybible_text(sw)
             english = self.transform_english(token.english)
-            if sw.lang != 'G':    # or "[was] good," has its brackets on the wrong side
-                english = f'{LRM}{english}{LRM}'
             if token.is_red:
                 text = f'{self.red_letter_tags[0]}{text}{self.red_letter_tags[1]}'
             notes = ''.join(f"<f>[{note_id_map.get(note['noteId'], note['noteId'])}]</f>"
