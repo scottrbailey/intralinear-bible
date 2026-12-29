@@ -44,7 +44,7 @@
   `config.yaml`. The old name still works on the command line.
 - **HTML samples are only written with `--sample`.**
 - **Each format's files go to a folder of their own**: `output/esword`,
-  `output/mysword`, `output/mybible` and `output/osis`.
+  `output/mysword`, `output/mybible` and `output/osis`. The reading plans go there too.
 - **Credits name the BSB's 3rd printing (2026 text)**, now public domain,
   instead of 2022 and CC BY-SA. The translation tables' credit is unchanged.
   MySword's publish date is now 2026-07-31, the date of that text.

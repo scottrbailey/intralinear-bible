@@ -110,7 +110,8 @@ if __name__ == "__main__":
     hebrew_year = parser.parse_args().hebrew_year
 
     base_dir = Path(__file__).parent.parent
-    output_path = base_dir / "output" / f"mjaa-{hebrew_year}.dictionary.SQLite3"
+    output_path = base_dir / "output" / "mybible" / f"mjaa-{hebrew_year}.dictionary.SQLite3"
+    output_path.parent.mkdir(parents=True, exist_ok=True)
     count = generate_dictionary(
         reading_plan_path=plan_path_for_year(hebrew_year, base_dir / "data"),
         hebrew_year=hebrew_year,
@@ -122,4 +123,4 @@ if __name__ == "__main__":
             "keyed to Simchat Torah through Simchat Torah."
         ),
     )
-    print(f"Wrote {count} day pages to output/{output_path.name}")
+    print(f"Wrote {count} day pages to output/mybible/{output_path.name}")

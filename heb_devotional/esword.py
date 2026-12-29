@@ -235,7 +235,8 @@ if __name__ == "__main__":
     hebrew_year = parser.parse_args().hebrew_year
 
     base_dir = Path(__file__).parent.parent
-    output_path = base_dir / "output" / f"mjaa-{hebrew_year}.devi"
+    output_path = base_dir / "output" / "esword" / f"mjaa-{hebrew_year}.devi"
+    output_path.parent.mkdir(parents=True, exist_ok=True)
     count = generate_devi(
         reading_plan_path=plan_path_for_year(hebrew_year, base_dir / "data"),
         hebrew_year=hebrew_year,
@@ -249,4 +250,4 @@ if __name__ == "__main__":
             "special Shabbatot, and Yom Tov status from Hebcal, and shows the Hebrew date.</p>"
         ),
     )
-    print(f"Wrote {count} Devotional rows to output/{output_path.name}")
+    print(f"Wrote {count} Devotional rows to output/esword/{output_path.name}")
