@@ -98,7 +98,7 @@
             "font_name": "sans",
             "size_dp": 15.0,
             "color": {
-                "day": "#3c7ca7",
+                "day": "#1a527a",
                 "night": "#9cc0e0"
             },
             "bold": false,
@@ -426,7 +426,7 @@
             "font_name": "sans",
             "size_dp": 18.0,
             "color": {
-                "day": "#3c7ca7",
+                "day": "#1a527a",
                 "night": "#9cc0e0"
             },
             "bold": false,
