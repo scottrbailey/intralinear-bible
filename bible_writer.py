@@ -17,6 +17,7 @@ class BibleWriter(ABC):
     produce, so callers (main.py's --zip) can find it after write().
     """
 
+    format_name: str = 'output'   # its folder in the output directory
     output_path: Path | None = None
 
     @property

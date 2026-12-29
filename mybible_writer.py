@@ -43,7 +43,7 @@ class MyBibleWriter(SQLiteBibleWriter):
     """Writes a MyBible Bible module and its footnotes module."""
 
     _table_name  = 'verses'
-    _format_name = 'mybible'
+    format_name = 'mybible'
 
     def __init__(self, profile, **kwargs):
         super().__init__(profile, **kwargs)

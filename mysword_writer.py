@@ -14,7 +14,7 @@ class MySwordWriter(SQLiteBibleWriter):
     """Writes MySword .bbl.mybible SQLite Bible modules."""
 
     _table_name  = 'Bible'
-    _format_name = 'mysword'
+    format_name = 'mysword'
 
     def __init__(self, profile, rtl_ot: bool = False, **kwargs):
         super().__init__(profile, **kwargs)

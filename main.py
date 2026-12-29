@@ -4,6 +4,9 @@ main.py — Intralinear Bible module builder
 Usage:
     python main.py [config.yaml] [--format FORMAT] [--mode MODE] [--composer SOURCE]
 
+    Files go to a folder per format in config.yaml's output.dir:
+    output/esword, output/mysword, output/mybible and output/osis.
+
     --format    esword     e-Sword LT (.bbli)          [default]
                 mysword    MySword (.bbl.mybible)
                 mybible    MyBible MP (.SQLite3): BRI+, or BFI+
@@ -37,8 +40,8 @@ Usage:
 
     --zip       Also zip each of this run's output files into its own
                 archive: the file name minus its last extension, plus .zip
-                (output/BTB-L1.zip for e-Sword's BTB-L1.bbli,
-                output/BTB-L1.bbl.zip for MySword's BTB-L1.bbl.mybible;
+                (output/esword/BTB-L1.zip for e-Sword's BTB-L1.bbli,
+                output/mysword/BTB-L1.bbl.zip for MySword's BTB-L1.bbl.mybible;
                 MyBible's two files go together in BRI.mybible.zip,
                 and an interlinear's morphology dictionary with its module),
                 alongside the originals.
@@ -67,8 +70,10 @@ Examples:
 """
 
 import argparse
+import shutil
 import zipfile
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import yaml
 
@@ -347,10 +352,15 @@ def zip_outputs(writers: list) -> list[Path]:
     """Zip each writer's finished module into its own archive beside it (see
     BibleWriter.zip_name). One module's formats share an abbreviation, so the
     names keep their archives apart. An interlinear's archive also gets its
-    morphology dictionary, built here. Returns the archives' paths."""
+    morphology dictionary, built here and put beside the module. Returns the
+    archives' paths."""
     dictionaries = [dictionary_file(getattr(writer, 'profile', None)) for writer in writers]
     if any(dictionaries):
-        build_modules(writers[0].output_path.parent)
+        with TemporaryDirectory() as folder:
+            built = {path.name: path for path in build_modules(Path(folder))}
+            for writer, dictionary in zip(writers, dictionaries):
+                if dictionary:
+                    shutil.copyfile(built[dictionary], writer.output_path.with_name(dictionary))
 
     zips = []
     for writer, dictionary in zip(writers, dictionaries):
@@ -386,7 +396,7 @@ def write_modules(direction: MappingDirection, writers: list, modes: list[str],
         composer = AlignmentComposer(config, direction=direction)
 
     for writer in writers:
-        writer.open(config['output']['dir'])
+        writer.open(config['output']['dir'] / writer.format_name)
     for osis_ref, tokens, header, xrefs in composer.iter_verses():
         for writer in writers:
             writer.add_verse(osis_ref, tokens, header=header, xrefs=xrefs)

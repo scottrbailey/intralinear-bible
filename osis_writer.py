@@ -22,6 +22,7 @@ def _ns(tag: str) -> str:
 class OSISWriter(BibleWriter):
     """Builds an incremental OSIS XML document and writes it to file."""
 
+    format_name    = "osis"
     abbreviation   = "BSBi"
     module_name    = "BSB Intralinear Bible"
     file_extension = ".osis.xml"

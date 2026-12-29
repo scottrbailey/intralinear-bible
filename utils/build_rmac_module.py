@@ -2,10 +2,10 @@
 Build the morphology dictionaries that go with the interlinears, from
 data/rmac.json plus the Hebrew codes in hebrew_morph.py:
 
-    output/rmac.dcti        e-Sword: it only looks in a dictionary called RMAC
-    output/BRI.dct.mybible  MySword: named after its Bible module, so it
-                            installs beside any RMAC the reader already has
-    output/BFI.dct.mybible  MySword: the same, for the forward interlinear
+    output/esword/rmac.dcti         e-Sword: it only looks in a dictionary called RMAC
+    output/mysword/BRI.dct.mybible  MySword: named after its Bible module, so it
+                                    installs beside any RMAC the reader already has
+    output/mysword/BFI.dct.mybible  MySword: the same, for the forward interlinear
 
 Release them with the Bible modules built from the same code: main.py --zip
 builds them and adds each to its module's archive.
@@ -120,13 +120,13 @@ class MyswordDictionaryWriter(DictionaryWriter):
 
 
 def build_modules(output_dir: Path) -> tuple[Path, ...]:
-    """Write the dictionaries to output_dir. Returns their paths: e-Sword's,
+    """Write the dictionaries to output_dir's folder for each app. Returns their paths: e-Sword's,
     then MySword's in the order of MYSWORD_BIBLES."""
-    output_dir.mkdir(parents=True, exist_ok=True)
-    es_target = output_dir / ESWORD_FILE
-    ms_target, *ms_copies = [output_dir / f'{bible.file_stem()}.dct.mybible' for bible in MYSWORD_BIBLES]
-    es_target.unlink(missing_ok=True)
-    ms_target.unlink(missing_ok=True)
+    es_target = output_dir / 'esword' / ESWORD_FILE
+    ms_target, *ms_copies = [output_dir / 'mysword' / f'{bible.file_stem()}.dct.mybible' for bible in MYSWORD_BIBLES]
+    for target in (es_target, ms_target):
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.unlink(missing_ok=True)
     es_db = sqlite3.connect(es_target)
     ms_db = sqlite3.connect(ms_target)
     es_writer = EswordDictionaryWriter(es_db.cursor())
@@ -146,7 +146,7 @@ def build_modules(output_dir: Path) -> tuple[Path, ...]:
         db.commit()
         db.close()
     targets = (es_target, ms_target, *ms_copies)
-    print(f"Wrote {len(rmac_data)} entries to each of {', '.join(map(str, targets))}")
+    print(f"Wrote {len(rmac_data)} entries to each of {', '.join(t.name for t in targets)}")
     return targets
 
 

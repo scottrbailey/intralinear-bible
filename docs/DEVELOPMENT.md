@@ -146,7 +146,8 @@ python main.py --sample                     # also an HTML sample of each module
 `--format all` leaves out a mode for the formats that don't have it: MyBible
 has no BTB levels. `FORMAT_MODES` in `main.py` lists what each one has.
 
-Output files are written to the directory set in `config.yaml → output.dir`.
+Output files are written to a folder per format (`esword`, `mysword`, `mybible`,
+`osis`) in the directory set in `config.yaml → output.dir`.
 
 ---
 

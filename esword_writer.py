@@ -19,7 +19,7 @@ class ESwordWriter(SQLiteBibleWriter):
     """Writes e-Sword LT .bbli SQLite Bible modules."""
 
     _table_name  = '_Bible'
-    _format_name = 'esword'
+    format_name = 'esword'
 
     def __init__(self, profile: VerseFormatter, **kwargs):
         super().__init__(profile, **kwargs)
