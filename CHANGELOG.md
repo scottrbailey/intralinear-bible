@@ -39,7 +39,8 @@
 ### Changed
 - **MySword's `BRI+` and `BFI+` take their text colors from the app's theme**,
   so the Hebrew, Greek and transliteration can be read in a dark theme. The
-  Hebrew and Greek of `BFI+` are now black in the light one.
+  Hebrew and Greek of `BFI+` are now black in the light one, and its English
+  gray.
 - **`BRI+` has no red letters in e-Sword and MySword** any more, where it has
   enough colors already. MyBible's keeps them.
 - **A fainter line between the English and the rest** in `BRI+` and `BFI+`: it

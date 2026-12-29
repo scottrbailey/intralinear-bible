@@ -138,7 +138,7 @@ class ESwordForwardInterlinearFormatter(_ESwordXrefMixin, VerseFormatter):
 #   the reverse interlinear: the popup's previous/next arrows need it.
 # - <lm> is left to right: in a Hebrew verse, the ’ of ’ĕ·lō·hîm would move to
 #   its end.
-# - Text colors are MySword's own classes (hebrew, greek, trans), which its
+# - Text colors are MySword's own classes (hebrew, greek, trans, eng), which its
 #   themes define, so that they change with a dark theme.
 _MYSWORD_FORWARD_INTERLINEAR_CSS = """
 .rtl {direction:rtl; text-align:right;}
@@ -184,7 +184,7 @@ class MySwordForwardInterlinearFormatter(_MySwordXrefMixin, VerseFormatter):
             english = self.transform_english(token.english, token.par_class)
             parts.append(
                 f'<fib><src class="{lang_class}">{sw.text}</src><lm class="trans">{xlit}{strong_tag}{morph_tags}</lm>'
-                f'<eng>{english}</eng></fib>'
+                f'<eng class="eng">{english}</eng></fib>'
             )
             for note in token.notes:
                 seq = note_id_map.get(note['noteId'], note['noteId'])

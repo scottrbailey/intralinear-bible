@@ -218,9 +218,9 @@ def test_mysword_keeps_each_tag_on_one_line(formatter: type) -> None:
 
 @pytest.mark.parametrize("formatter, classes", [
     (MySwordReverseInterlinearFormatter, ("bluegreen", "purple")),
-    (MySwordForwardInterlinearFormatter, ("hebrew", "trans")),
+    (MySwordForwardInterlinearFormatter, ("hebrew", "trans", "eng")),
 ])
-def test_mysword_text_colors_come_from_the_theme(formatter: type, classes: tuple[str, str]) -> None:
+def test_mysword_text_colors_come_from_the_theme(formatter: type, classes: tuple[str, ...]) -> None:
     # Regression: fixed colors were too dark to read in MySword's dark theme
     out = TestFormatterTags._render(formatter, "INJ|1CS")
     for name in classes:
