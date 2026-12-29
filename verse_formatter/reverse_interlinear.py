@@ -315,6 +315,18 @@ class MySwordReverseInterlinearFormatter(_MySwordXrefMixin, VerseFormatter):
 # MyBible drops ordinary ones there. The marks keep the words left to right.
 _MYBIBLE_SEPARATOR = '\u200e\u00a0\u00a0\u200e'
 
+# Keeps what follows Hebrew on its right, and English in one piece in
+# right-to-left text.
+LRM = '\u200e'
+
+# The tables' marks where editions divide a word differently (Ἁρ¦μαγεδών, μή‿).
+_WORD_DIVISION_RE = re.compile('[¦‿]')
+
+
+def mybible_text(sw: SourceWord) -> str:
+    """A source word in its own script, as the MyBible modules show it."""
+    return _WORD_DIVISION_RE.sub('', sw.text)
+
 
 def mybible_morph_key(codes: Sequence[str]) -> str:
     """A source word's morphology codes as the one key MyBible looks up:
@@ -336,16 +348,17 @@ def mybible_links(sw: SourceWord) -> str:
 class MyBibleReverseInterlinearFormatter(_MyBibleXrefMixin, VerseFormatter):
     """MyBible (MP) builds the columns itself: a column is some English plus
     everything up to the next English. Its middle row is whatever is in <n>,
-    and there is only one such row, so it holds the transliteration."""
+    and there is only one such row, so it holds the original word. MyBible
+    itself can add a transliteration of the dictionary form, but not this."""
 
     abbreviation   = "BRI+"
     module_name    = "Berean Reverse Interlinear Bible"
-    list_title     = ("Berean Reverse Interlinear Bible (BSB 2026 with transliteration, "
+    list_title     = ("Berean Reverse Interlinear Bible (BSB 2026 with Hebrew and Greek, "
                       "Strong's numbers and grammar)")
     info_file      = "BRI_MyBible.html"
     history_file   = "BRI_MyBible.history.txt"
-    summary        = ("The Berean Standard Bible in English word order, with the transliteration, "
-                      "Strong's number and grammar of the Hebrew, Aramaic or Greek behind each word.")
+    summary        = ("The Berean Standard Bible in English word order, with the Hebrew, Aramaic "
+                      "or Greek behind each word, and its Strong's number and grammar.")
     file_extension = ".SQLite3"
     bracket_replacement = ('<i>', '</i>')
 
@@ -359,9 +372,10 @@ class MyBibleReverseInterlinearFormatter(_MyBibleXrefMixin, VerseFormatter):
         return text
 
     def _source_word(self, sw, first: bool) -> str:
-        xlit = self.transliterate(sw.text, sw.lang, sw.is_proper, provided=sw.stem.translit,
-                                  parsing=sw.parsing).rstrip('-')
-        return f"<n>{'' if first else _MYBIBLE_SEPARATOR}{xlit}</n>{mybible_links(sw)}"
+        # With Interlinear format off this is all one line of text, where the
+        # number or footnote after a Hebrew word would end up on its left.
+        end = '' if sw.lang == 'G' else LRM
+        return f"<n>{'' if first else _MYBIBLE_SEPARATOR}{mybible_text(sw)}{end}</n>{mybible_links(sw)}"
 
     def render_verse(self, tokens, header=None, note_id_map=None,
                      xrefs=None, xref_placement=0) -> str:

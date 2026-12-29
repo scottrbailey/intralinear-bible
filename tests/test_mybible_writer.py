@@ -23,13 +23,14 @@ from verse_formatter import (MYBIBLE_BOOKS, MyBibleForwardInterlinearFormatter, 
                              mybible_morph_key)
 
 SEP = '\u200e\u00a0\u00a0\u200e'
+LRM = '\u200e'   # after Hebrew, so that a number after it stays on its right
 NBH = '\u2011'   # MyBible splits a morphology key on ordinary hyphens
 
 
-def word(translit: str, strongs: str = 'H1254', morph: str = '', lang: str = 'H') -> SourceWord:
-    stem = SourceToken(id='1', text='x', strongs=strongs, gloss='', token_class='', pos='',
-                       noun_type='', morph=morph, lang=lang, translit=translit)
-    return SourceWord(tokens=[stem], stem=stem, text='x', lang=lang)
+def word(text: str, strongs: str = 'H1254', morph: str = '', lang: str = 'H') -> SourceWord:
+    stem = SourceToken(id='1', text=text, strongs=strongs, gloss='', token_class='', pos='',
+                       noun_type='', morph=morph, lang=lang, translit='translit')
+    return SourceWord(tokens=[stem], stem=stem, text=text, lang=lang)
 
 
 def token(english: str, *words: SourceWord, glued: bool = False, **kwargs) -> AlignedToken:
@@ -48,21 +49,26 @@ def render(*tokens: AlignedToken, **kwargs) -> str:
 class TestVerse:
 
     def test_column(self) -> None:
-        assert render(token('created', word('bā·rā', 'H1254', 'V-QP-3MS'))) == \
-            f'created <n>bā·rā</n><S>1254</S><m>V{NBH}QP{NBH}3MS</m>'
+        assert render(token('created', word('בָּרָא', 'H1254', 'V-QP-3MS'))) == \
+            f'created <n>בָּרָא{LRM}</n><S>1254</S><m>V{NBH}QP{NBH}3MS</m>'
 
     def test_words_sharing_a_column_are_kept_apart_in_order(self) -> None:
-        assert render(token('saw', word('’eṯ-', 'H0853', 'OM'), word('way·yar', 'H7200', 'CW|V-QW-3MS'))) == \
-            f'saw <n>’eṯ</n><S>853</S><m>OM</m><n>{SEP}way·yar</n><S>7200</S><m>CW+V{NBH}QW{NBH}3MS</m>'
+        assert render(token('saw', word('אֶת־', 'H0853', 'OM'), word('וַיַּרְא', 'H7200', 'CW|V-QW-3MS'))) == \
+            f'saw <n>אֶת־{LRM}</n><S>853</S><m>OM</m><n>{SEP}וַיַּרְא{LRM}</n><S>7200</S><m>CW+V{NBH}QW{NBH}3MS</m>'
+
+    def test_the_original_word_not_its_transliteration(self) -> None:
+        # MyBible can add a transliteration itself, but not the original word
+        assert render(token('Harmagedon', word('Ἁρ¦μαγεδών', 'G0717', 'N-PRI', 'G'))) == \
+            f'Harmagedon <n>Ἁρμαγεδών</n><S>717</S><m>N{NBH}PRI</m>'
 
     def test_no_morphology_or_no_number(self) -> None:
-        assert render(token('a', word('x', 'H0001'))) == 'a <n>x</n><S>1</S>'
-        assert render(token('a', word('x', '', 'N-MS'))) == 'a <n>x</n>'
+        assert render(token('a', word('x', 'H0001'))) == f'a <n>x{LRM}</n><S>1</S>'
+        assert render(token('a', word('x', '', 'N-MS'))) == f'a <n>x{LRM}</n>'
 
     def test_punctuation_joins_the_english(self) -> None:
         assert render(token('“', glued=True), token('God', word('x', 'H0430'), glued=True), token(','),
                       token('said', word('y', 'H0559'))) == \
-            '“God, <n>x</n><S>430</S> said <n>y</n><S>559</S>'
+            f'“God, <n>x{LRM}</n><S>430</S> said <n>y{LRM}</n><S>559</S>'
 
     def test_supplied_words_and_red_letters(self) -> None:
         assert render(token('[the] Son', word('x', 'G5207', lang='G'), is_red=True)) == \
@@ -72,13 +78,13 @@ class TestVerse:
         out = render(token('A Psalm', word('x', 'H4210'), par_class='pshdg'),
                      token('[of] David', word('y', 'H1732'), par_class='pshdg'),
                      token('O LORD', word('z', 'H3068'), par_class='indent1'))
-        assert out == ('<i>A Psalm</i> <n>x</n><S>4210</S> <i>of David</i> <n>y</n><S>1732</S>'
-                       '<br/>O LORD <n>z</n><S>3068</S>')
+        assert out == (f'<i>A Psalm</i> <n>x{LRM}</n><S>4210</S> <i>of David</i> <n>y{LRM}</n><S>1732</S>'
+                       f'<br/>O LORD <n>z{LRM}</n><S>3068</S>')
 
     def test_footnote_follows_the_column(self) -> None:
         note = [{'noteId': 'F9', 'text': 'Or'}]
         assert render(token('light', word('x', 'H0216'), notes=note), note_id_map={'F9': 2}) == \
-            'light <n>x</n><S>216</S><f>[2]</f>'
+            f'light <n>x{LRM}</n><S>216</S><f>[2]</f>'
 
     @pytest.mark.parametrize('text,expected', [
         ('Joh 1:1-5; Heb 11:1-3', '(<x>500 1:1-5</x>; <x>650 11:1-3</x>)'),
@@ -249,9 +255,6 @@ def test_markup_is_only_what_mybible_supports() -> None:
     assert set(re.findall(r'</?(\w+)', out)) <= {'n', 'S', 'm', 'i', 'J', 'f', 'br'}
 
 
-LRM = '\u200e'
-
-
 class TestForwardInterlinear:
 
     @staticmethod
@@ -261,14 +264,14 @@ class TestForwardInterlinear:
     def test_hebrew_over_english(self) -> None:
         # The marks keep "[was] good," in one piece in right-to-left text
         out = self._formatter().render_verse([
-            token('that', word('kî', 'H3588', 'CONJ')),
-            token('[was] good,', word('ṭō·wḇ', 'H2896', 'ADJ-MS'), notes=[{'noteId': 'F1', 'text': 'n'}])],
+            token('that', word('x', 'H3588', 'CONJ')),
+            token('[was] good,', word('x', 'H2896', 'ADJ-MS'), notes=[{'noteId': 'F1', 'text': 'n'}])],
             note_id_map={'F1': 3})
         assert out == (f'x <n>{LRM}that{LRM}</n><S>3588</S><m>CONJ</m> '
                        f'x <n>{LRM}[was] good,{LRM}</n><S>2896</S><m>ADJ{NBH}MS</m><f>[3]</f>')
 
     def test_word_without_a_number(self) -> None:
-        assert self._formatter().render_verse([token('to you', word('lāḵ', '', 'PREP-2MS'))]) == \
+        assert self._formatter().render_verse([token('to you', word('x', '', 'PREP-2MS'))]) == \
             f'x <n>{LRM}to you{LRM}</n>'
 
     def test_each_testament_has_its_own_direction(self, tmp_path: Path) -> None:
@@ -299,14 +302,13 @@ class TestForwardInterlinear:
 
     def test_greek_over_english_with_red_letters(self) -> None:
         out = self._formatter().render_verse([
-            token('Blessed [are]', word('', 'G3107', 'A-NMP', 'G'), is_red=True),
-            token('the', word('', 'G3588', 'ART-NMP', 'G'), notes=[{'noteId': 'F1', 'text': 'n'}])],
+            token('Blessed [are]', word('x', 'G3107', 'A-NMP', 'G'), is_red=True),
+            token('the', word('x', 'G3588', 'ART-NMP', 'G'), notes=[{'noteId': 'F1', 'text': 'n'}])],
             note_id_map={'F1': 3})
         assert out == (f'<J>x</J> <n>Blessed [are]</n><S>3107</S><m>A{NBH}NMP</m> '
                        f'x <n>the</n><S>3588</S><m>ART{NBH}NMP</m><f>[3]</f>')
 
     @pytest.mark.parametrize('text,shown', [('Ἁρ¦μαγεδών', 'Ἁρμαγεδών'), ('μή‿', 'μή'), ('κατ’', 'κατ’')])
     def test_no_word_division_marks(self, text: str, shown: str) -> None:
-        source = word('', 'G717', '', 'G')
-        source.text = text
+        source = word(text, 'G717', '', 'G')
         assert self._formatter().render_verse([token('x', source)]).startswith(f'{shown} <n>')

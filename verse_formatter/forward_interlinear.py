@@ -41,11 +41,10 @@ formatter turns the flow of Hebrew verses right to left with CSS on whatever
 holds the blocks, and keeps the blocks inside it left to right.
 """
 
-import re
 
 from .base import (VerseFormatter, _ESwordXrefMixin, _MyBibleXrefMixin, _MySwordXrefMixin,
                    parse_reference)
-from .reverse_interlinear import ESWORD_HEADING_CSS, MYSWORD_TAG_CSS, mybible_links
+from .reverse_interlinear import ESWORD_HEADING_CSS, MYSWORD_TAG_CSS, LRM, mybible_links, mybible_text
 
 
 # ============================================================ e-Sword
@@ -207,14 +206,6 @@ class MySwordForwardInterlinearFormatter(_MySwordXrefMixin, VerseFormatter):
 
 # ============================================================ MyBible
 
-# Keeps English in one piece in right-to-left text, where "[was]
-# good," would otherwise get its brackets and comma on the wrong side.
-_LRM = '\u200e'
-
-# The tables' marks where editions divide a word differently (Ἁρ¦μαγεδών, μή‿).
-_WORD_DIVISION_RE = re.compile('[¦‿]')
-
-
 class MyBibleForwardInterlinearFormatter(_MyBibleXrefMixin, VerseFormatter):
     """MyBible (MP): a column per source word in the original's own order,
     Hebrew right to left and Greek left to right, with the English in the row
@@ -240,11 +231,11 @@ class MyBibleForwardInterlinearFormatter(_MyBibleXrefMixin, VerseFormatter):
         up on the wrong side. A dot has none."""
         if usfm > 39:
             return super().heading_rows(usfm, header, xrefs)
-        titles = [f'{_LRM}{text}{_LRM}' for text in self.headings(header or '')]
+        titles = [f'{LRM}{text}{LRM}' for text in self.headings(header or '')]
         refs = [self.transform_reference(parse_reference(piece))
                 for text in (xrefs or {}).values() for piece in text.split(';') if piece.strip()]
         titles.append('\u00a0·\u00a0'.join(
-            ref if ref.startswith('<x>') else f'{_LRM}{ref}{_LRM}' for ref in refs))
+            ref if ref.startswith('<x>') else f'{LRM}{ref}{LRM}' for ref in refs))
         return [title for title in titles if title]
 
     def render_verse(self, tokens, header=None, note_id_map=None,
@@ -255,10 +246,10 @@ class MyBibleForwardInterlinearFormatter(_MyBibleXrefMixin, VerseFormatter):
         columns = []
         for token in tokens:
             sw      = token.source_words[0]
-            text    = _WORD_DIVISION_RE.sub('', sw.text)
+            text    = mybible_text(sw)
             english = self.transform_english(token.english)
-            if sw.lang != 'G':
-                english = f'{_LRM}{english}{_LRM}'
+            if sw.lang != 'G':    # or "[was] good," has its brackets on the wrong side
+                english = f'{LRM}{english}{LRM}'
             if token.is_red:
                 text = f'{self.red_letter_tags[0]}{text}{self.red_letter_tags[1]}'
             notes = ''.join(f"<f>[{note_id_map.get(note['noteId'], note['noteId'])}]</f>"
