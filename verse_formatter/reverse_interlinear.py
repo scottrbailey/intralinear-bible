@@ -81,6 +81,9 @@ ESWORD_HEADING_CSS = """\
 # colors already. The line between the English and the rest is half-transparent,
 # to be faint on a dark background too.
 #
+# Colors name the element around them (lm hb, not hb): when comparing Bibles,
+# e-Sword applies the CSS of each to all of them.
+#
 # e-Sword replaces <num> with a link of its own. The ::before rules stretch that
 # link over all of <wd> (word, transliteration, number), whichever element
 # inside <sb> turns out to be the link. Nothing between <wd> and the link may be
@@ -93,7 +96,7 @@ ilb > *, ilbc > * {display:block; text-align:center; width:100%; max-width:100%;
 trn {border-bottom:1px solid gray; text-align:center; width:100%; border-bottom:2px solid rgba(128,128,128,0.4); margin-bottom:.1em;}
 lm {display:inline-block; text-align:center; padding: 0.2em; gap: 3px; font-size:.85em; line-height: 1.0em;} 
 ltn {color: green; padding-bottom: 0.2em;}
-lm mb {max-width:100%;} lm > * {display:block} hb, gk {color:#065e69;} 
+lm mb {max-width:100%;} lm > * {display:block} lm hb, lm gk {color:#065e69;}
 sb > *, mb > * {vertical-align:normal; font-size:.7em; padding:0; line-height:.8em;}
 wd {position:relative;} wd > * {display:block;} lm mb {margin-top:3px;}
 sb, sb * {position:static !important;}

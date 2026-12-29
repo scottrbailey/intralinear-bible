@@ -85,7 +85,7 @@ src hb, src gk {font-size:1.2em;}
 src ltn {color:green; font-size:0.9em;}
 src mb {display:flex; flex-direction:row; flex-wrap:nowrap; gap:3px; justify-content:center;}
 sb, mb {font-size:1.1em; padding:0; white-space:nowrap;}
-eng {text-align:center; padding-top:0.2em; color:#808080;}
+fib eng {text-align:center; padding-top:0.2em; color:#808080;}
 """ + ESWORD_HEADING_CSS
 
 
