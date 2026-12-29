@@ -284,6 +284,14 @@ def test_esword_interlinears_style_headings_alike() -> None:
         assert ".subhdg {color:#777; font-style:italic; font-weight:bold;}" in formatter.css
 
 
+def test_esword_forward_original_leads_and_english_is_gray() -> None:
+    css = ESwordForwardInterlinearFormatter.css
+    [original] = re.findall(r"^src hb, src gk \{(.*?)\}", css, re.M)
+    [english] = re.findall(r"^eng \{(.*?)\}", css, re.M)
+    assert "color" not in original
+    assert "color:#808080" in english
+
+
 def test_mysword_forward_transliteration_reads_left_to_right() -> None:
     # Inside the right-to-left verse, the first mark of ’ĕ·lō·hîm moved to its end
     [rule] = re.findall(r"^lm \{(.*?)\}", MySwordForwardInterlinearFormatter.css, re.M)
