@@ -193,7 +193,8 @@ output:
   headers:    0    # section headers (0 = off; skips loading annotations if notes also 0)
   notes:      1    # translator footnotes
   xref:       0    # cross-references: 0 = none, 1 = start of verse, 2 = end of verse
-  red_letter: 0    # words of Christ in red (table composer only); off by default
+  red_letter: 0    # words of Christ in red (table composer only); off by default.
+                   # e-Sword's and MySword's BRI+ and BFI+ never have them
 
 # Per-mode differences from the transliteration/output blocks above
 modes:

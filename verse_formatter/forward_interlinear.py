@@ -77,7 +77,7 @@ _ESWORD_FORWARD_INTERLINEAR_CSS = """
 :has(> fib.hx), :has(> * > fib.hx) {direction:rtl; text-align:right;}
 fib {display:inline-flex; flex-direction:column; vertical-align:top; margin:0 0.15em 0.75em; font-size:0.85em; direction:ltr;}
 hb {direction:rtl;}
-src {display:flex; flex-direction:column; align-items:center; border-bottom:2px solid #ddd; padding-bottom:0.2em;}
+src {display:flex; flex-direction:column; align-items:center; border-bottom:2px solid rgba(128,128,128,0.4); padding-bottom:0.2em;}
 src hb, src gk {font-size:1.2em; color:#065e69;}
 src ltn {color:green; font-size:0.9em;}
 src mb {display:flex; flex-direction:row; flex-wrap:nowrap; gap:3px; justify-content:center;}
@@ -145,7 +145,7 @@ _MYSWORD_FORWARD_INTERLINEAR_CSS = """
 fib {display:inline-flex; flex-direction:column; vertical-align:top; text-align:center; margin:0.2em 0.15em 0.75em;}
 fib src {display:block; font-size:1.05em;}
 lm {display:block; direction:ltr; white-space:nowrap;}
-fib eng {display:block; direction:ltr; border-top:2px solid #ddd; padding-top:0.1em;}
+fib eng {display:block; direction:ltr; border-top:2px solid rgba(128,128,128,0.4); padding-top:0.1em;}
 .strong, .morph {font-size:0.75em;}
 """ + MYSWORD_TAG_CSS
 

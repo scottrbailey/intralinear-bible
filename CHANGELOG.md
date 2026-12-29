@@ -40,6 +40,10 @@
 - **MySword's `BRI+` and `BFI+` take their text colors from the app's theme**,
   so the Hebrew, Greek and transliteration can be read in a dark theme. The
   Hebrew and Greek of `BFI+` are now black in the light one.
+- **`BRI+` has no red letters in e-Sword and MySword** any more, where it has
+  enough colors already. MyBible's keeps them.
+- **A fainter line between the English and the rest** in `BRI+` and `BFI+`: it
+  was nearly white in a dark theme.
 - **`--format all` no longer builds OSIS**, which has to be asked for with
   `--format osis`. It now includes `BFI+`, and follows `--mode` instead of
   ignoring it.

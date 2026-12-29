@@ -229,6 +229,21 @@ def test_mysword_text_colors_come_from_the_theme(formatter: type, classes: tuple
         assert not re.search(r"(?<!-)color:", rule) or "hdg" in selector, selector
 
 
+@pytest.mark.parametrize("formatter", [
+    ESwordReverseInterlinearFormatter, ESwordForwardInterlinearFormatter,
+    MySwordReverseInterlinearFormatter, MySwordForwardInterlinearFormatter])
+def test_no_red_letters_and_a_faint_line(formatter: type) -> None:
+    stem = SourceToken(id="1", text="x", strongs="G1", gloss="", token_class="", pos="",
+                       noun_type="", morph="N-MS", lang="G", translit="x")
+    word = SourceWord(tokens=[stem], stem=stem, text="x", lang="G")
+    token = AlignedToken(english="Follow Me", source_words=[word], skip_space_after=False, is_red=True)
+    out = formatter().render_verse([token])
+    assert "Follow Me" in out
+    assert not re.search("<(red|FR)>", out)
+    assert "2px solid rgba(128,128,128,0.4)" in formatter.css
+    assert not re.search(r"2px solid #", formatter.css)
+
+
 def test_mysword_forward_hebrew_verse_runs_right_to_left() -> None:
     out = TestFormatterTags._render(MySwordForwardInterlinearFormatter, "INJ|1CS")
     assert out.startswith('<rtl class="rtl">')

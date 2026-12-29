@@ -77,6 +77,10 @@ ESWORD_HEADING_CSS = """\
 .pshdg, .inscrip, .selah {font-style:italic;}
 """
 
+# The e-Sword and MySword interlinears have no red letters: they have enough
+# colors already. The line between the English and the rest is half-transparent,
+# to be faint on a dark background too.
+#
 # e-Sword replaces <num> with a link of its own. The ::before rules stretch that
 # link over all of <wd> (word, transliteration, number), whichever element
 # inside <sb> turns out to be the link. Nothing between <wd> and the link may be
@@ -86,9 +90,9 @@ _ESWORD_INTERLINEAR_CSS = """
 ilb, ilbc {display:inline-block; vertical-align:top; margin: 0 0.1em 0.75em;}
 ilbc {margin-left:0;}
 ilb > *, ilbc > * {display:block; text-align:center; width:100%; max-width:100%;}
-trn {border-bottom:1px solid gray; text-align:center; width:100%; border-bottom:2px solid #DDD; margin-bottom:.1em;}
+trn {border-bottom:1px solid gray; text-align:center; width:100%; border-bottom:2px solid rgba(128,128,128,0.4); margin-bottom:.1em;}
 lm {display:inline-block; text-align:center; padding: 0.2em; gap: 3px; font-size:.85em; line-height: 1.0em;} 
-ltn {color: green; padding-bottom: 0.2em;} .red i {color: #d6807f;}
+ltn {color: green; padding-bottom: 0.2em;}
 lm mb {max-width:100%;} lm > * {display:block} hb, gk {color:#065e69;} 
 sb > *, mb > * {vertical-align:normal; font-size:.7em; padding:0; line-height:.8em;}
 wd {position:relative;} wd > * {display:block;} lm mb {margin-top:3px;}
@@ -131,7 +135,7 @@ class ESwordReverseInterlinearFormatter(_ESwordXrefMixin, VerseFormatter):
             is_plain = token.is_plain_text or not token.source_words
 
             if is_plain:
-                english_text = self.transform_english(token.english, token.par_class, token.is_red)
+                english_text = self.transform_english(token.english, token.par_class)
                 if token.skip_space_after:
                     pending += english_text
                 else:
@@ -139,7 +143,7 @@ class ESwordReverseInterlinearFormatter(_ESwordXrefMixin, VerseFormatter):
                     pending = ''
                     parts.append(f'<ilb><eng>{text}</eng><lg></lg></ilb>')
             else:
-                english = pending + self.transform_english(token.english, token.par_class, token.is_red)
+                english = pending + self.transform_english(token.english, token.par_class)
                 pending = ''
 
                 j        = i + 1
@@ -147,7 +151,7 @@ class ESwordReverseInterlinearFormatter(_ESwordXrefMixin, VerseFormatter):
                 while cur_skip and j < len(tokens):
                     next_tok = tokens[j]
                     if next_tok.is_plain_text or not next_tok.source_words:
-                        english += self.transform_english(next_tok.english, next_tok.par_class, next_tok.is_red)
+                        english += self.transform_english(next_tok.english, next_tok.par_class)
                         skip.add(j)
                         cur_skip = next_tok.skip_space_after
                         j += 1
@@ -206,7 +210,7 @@ lm .morph {vertical-align:top; line-height:1.2; margin-top:3px; padding-bottom:6
 _MYSWORD_INTERLINEAR_CSS = """
 ilb, ilbc {display:inline-flex; flex-direction:column; align-items:stretch; vertical-align:top; margin:0.2em 0.2em 0.75em;}
 ilbc {margin-left:0;}
-ilb t, ilbc t {width: 100%; text-align:center; border-bottom: 2px solid #eee;}
+ilb t, ilbc t {width: 100%; text-align:center; border-bottom:2px solid rgba(128,128,128,0.4);}
 ilb > lg, ilbc > lg {display:inline-flex; flex-direction:row; justify-content:center; gap:8px;}
 lm {display:inline-block; text-align:center; white-space:nowrap;}
 lm ro {display:block;} ilb i, ilbc i {opacity:0.75;}
@@ -260,12 +264,12 @@ class MySwordReverseInterlinearFormatter(_MySwordXrefMixin, VerseFormatter):
             next_token = tokens[i + 1] if i + 1 < len(tokens) else None
 
             if token.is_plain_text or not token.source_words:
-                parts.append(self.transform_english(token.english, token.par_class, token.is_red))
+                parts.append(self.transform_english(token.english, token.par_class))
                 for note in token.notes:
                     seq = note_id_map.get(note['noteId'], note['noteId'])
                     parts.append(f"<RF q=N{seq}>{note['text']}<Rf> ")
             else:
-                english = self.transform_english(token.english, token.par_class, token.is_red)
+                english = self.transform_english(token.english, token.par_class)
                 xlits = [self.transliterate(sw.text, sw.lang, sw.is_proper, provided=sw.stem.translit,
                                                parsing=sw.parsing)
                          for sw in token.source_words]
