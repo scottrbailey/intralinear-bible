@@ -138,11 +138,13 @@ class ESwordForwardInterlinearFormatter(_ESwordXrefMixin, VerseFormatter):
 #   the reverse interlinear: the popup's previous/next arrows need it.
 # - <lm> is left to right: in a Hebrew verse, the ’ of ’ĕ·lō·hîm would move to
 #   its end.
+# - Text colors are MySword's own classes (hebrew, greek, trans), which its
+#   themes define, so that they change with a dark theme.
 _MYSWORD_FORWARD_INTERLINEAR_CSS = """
 .rtl {direction:rtl; text-align:right;}
 fib {display:inline-flex; flex-direction:column; vertical-align:top; text-align:center; margin:0.2em 0.15em 0.75em;}
-fib src {display:block; font-size:1.05em; color:#065e69;}
-lm {display:block; direction:ltr; white-space:nowrap; color:#990000;}
+fib src {display:block; font-size:1.05em;}
+lm {display:block; direction:ltr; white-space:nowrap;}
 fib eng {display:block; direction:ltr; border-top:2px solid #ddd; padding-top:0.1em;}
 .strong, .morph {font-size:0.75em;}
 """ + MYSWORD_TAG_CSS
@@ -173,6 +175,7 @@ class MySwordForwardInterlinearFormatter(_MySwordXrefMixin, VerseFormatter):
             parts.append('<rtl class="rtl">')
         for token in tokens:
             sw      = token.source_words[0]
+            lang_class = 'greek' if sw.lang == 'G' else 'hebrew'
             xlit    = self.transliterate(sw.text, sw.lang, sw.is_proper, provided=sw.stem.translit,
                                                parsing=sw.parsing)
             strongs = sw.stem.strongs
@@ -180,7 +183,7 @@ class MySwordForwardInterlinearFormatter(_MySwordXrefMixin, VerseFormatter):
             morph_tags = ''.join(f'<WT{code}>' for code in sw.morph_codes) or '&nbsp;'
             english = self.transform_english(token.english, token.par_class)
             parts.append(
-                f'<fib><src>{sw.text}</src><lm>{xlit}{strong_tag}{morph_tags}</lm>'
+                f'<fib><src class="{lang_class}">{sw.text}</src><lm class="trans">{xlit}{strong_tag}{morph_tags}</lm>'
                 f'<eng>{english}</eng></fib>'
             )
             for note in token.notes:

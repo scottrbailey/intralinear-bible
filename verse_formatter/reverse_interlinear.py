@@ -194,6 +194,9 @@ class ESwordReverseInterlinearFormatter(_ESwordXrefMixin, VerseFormatter):
 #   number alone is a small target right above the tags. ".strong a" is in case
 #   the class is on a wrapper instead of the link.
 # Both are in MYSWORD_TAG_CSS, which the forward interlinear shares.
+#
+# Text colors are MySword's own classes (bluegreen, purple), which its themes
+# define, so that they change with a dark theme. Added words are only faded.
 MYSWORD_TAG_CSS = """\
 lm .strong {display:block; position:relative; line-height:1.2;}
 lm .strong::before, lm .strong a::before {content:""; position:absolute; left:0; right:0; bottom:0; height:4.5em;}
@@ -205,9 +208,8 @@ ilb, ilbc {display:inline-flex; flex-direction:column; align-items:stretch; vert
 ilbc {margin-left:0;}
 ilb t, ilbc t {width: 100%; text-align:center; border-bottom: 2px solid #eee;}
 ilb > lg, ilbc > lg {display:inline-flex; flex-direction:row; justify-content:center; gap:8px;}
-lm {display:inline-block; text-align:center; white-space:nowrap; color:#7a10ad;}
-lm ro {display:block; color:#065e69;} ilb i, ilbc i {color: #444;}
-.wjc i {color: #8f4b4b;}
+lm {display:inline-block; text-align:center; white-space:nowrap;}
+lm ro {display:block;} ilb i, ilbc i {opacity:0.75;}
 .strong, .morph {font-size:0.7em}
 .acrostic, .ihdg, .subhdg {color:#777; font-style:italic; font-weight:bold;}
 .acrostic {text-align:center;} .ihdg {font-weight:normal;} .subhdg {font-style:normal;}
@@ -276,7 +278,7 @@ class MySwordReverseInterlinearFormatter(_MySwordXrefMixin, VerseFormatter):
                         strongs = sw.stem.strongs
                         strong_tag = f'<W{strongs}>' if strongs else '<span class="strong">&nbsp;</span>'
                         morph_tags = ''.join(f'<WT{code}>' for code in sw.morph_codes) or '&nbsp;'
-                        segments.append(f"<lm><ro>{sw.text}</ro>{xlit}{strong_tag}{morph_tags}</lm>")
+                        segments.append(f'<lm class="purple"><ro class="bluegreen">{sw.text}</ro>{xlit}{strong_tag}{morph_tags}</lm>')
                     label = english if gi == 0 else '&nbsp;'
                     tag   = 'ilb' if gi == 0 else 'ilbc'
                     parts.append(f"<{tag}><t>{label}</t><lg>{''.join(segments)}</lg></{tag}>")

@@ -200,7 +200,7 @@ class TestCompoundNames:
 
 @pytest.mark.parametrize("formatter, before", [
     (MySwordReverseInterlinearFormatter, "</ro>"),
-    (MySwordForwardInterlinearFormatter, "<lm>"),
+    (MySwordForwardInterlinearFormatter, '<lm class="trans">'),
 ])
 def test_mysword_word_is_plain_text_right_before_its_tags(formatter: type, before: str) -> None:
     # MySword's popup has no previous/next arrows if any markup is in between
@@ -214,6 +214,19 @@ def test_mysword_keeps_each_tag_on_one_line(formatter: type) -> None:
     # V-QP-3MS used to break at its hyphen when two words shared a column
     [rule] = re.findall(r"^lm \{(.*?)\}", formatter.css, re.M)
     assert "white-space:nowrap" in rule
+
+
+@pytest.mark.parametrize("formatter, classes", [
+    (MySwordReverseInterlinearFormatter, ("bluegreen", "purple")),
+    (MySwordForwardInterlinearFormatter, ("hebrew", "trans")),
+])
+def test_mysword_text_colors_come_from_the_theme(formatter: type, classes: tuple[str, str]) -> None:
+    # Regression: fixed colors were too dark to read in MySword's dark theme
+    out = TestFormatterTags._render(formatter, "INJ|1CS")
+    for name in classes:
+        assert f'class="{name}"' in out
+    for selector, rule in re.findall(r"([^{}]+)\{([^{}]*)\}", formatter.css):
+        assert not re.search(r"(?<!-)color:", rule) or "hdg" in selector, selector
 
 
 def test_mysword_forward_hebrew_verse_runs_right_to_left() -> None:

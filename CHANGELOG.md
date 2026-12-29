@@ -37,6 +37,9 @@
   the small number.
 
 ### Changed
+- **MySword's `BRI+` and `BFI+` take their text colors from the app's theme**,
+  so the Hebrew, Greek and transliteration can be read in a dark theme. The
+  Hebrew and Greek of `BFI+` are now black in the light one.
 - **`--format all` no longer builds OSIS**, which has to be asked for with
   `--format osis`. It now includes `BFI+`, and follows `--mode` instead of
   ignoring it.
