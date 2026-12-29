@@ -173,6 +173,10 @@ class TestModule:
         with zipfile.ZipFile(archive) as zf:
             style = json.loads(zf.read(f'user/styles/{name}.style.json'))
         assert style['kind'] == 'mybible.appearance_style'
+        # The lines that can hold Hebrew, which has no italics
+        assert not any(style['bible'][line]['italic'] for line in (
+            'verse_text_style', 'note_text_style',
+            'interlinear_explanation_text_style', 'interlinear_lexeme_text_style'))
         # The footnotes module has no style of its own
         assert not rows(writer.footnotes_path, "SELECT * FROM info WHERE name='associated_theme'")
 
