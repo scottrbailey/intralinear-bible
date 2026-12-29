@@ -301,6 +301,28 @@ def test_esword_text_colors_stay_in_their_own_module() -> None:
                 assert not {"hb", "gk", "eng"} & {s.strip() for s in selectors.split(",")}, selectors
 
 
+def _contrast(color: str, background: str) -> float:
+    """WCAG contrast ratio of two #rrggbb colors."""
+    def luminance(value: str) -> float:
+        parts = [int(value[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        r, g, b = [p / 12.92 if p <= 0.03928 else ((p + 0.055) / 1.055) ** 2.4 for p in parts]
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    low, high = sorted((luminance(color), luminance(background)))
+    return (high + 0.05) / (low + 0.05)
+
+
+@pytest.mark.parametrize("formatter", [ESwordReverseInterlinearFormatter,
+                                       ESwordForwardInterlinearFormatter])
+def test_esword_text_colors_are_readable_in_light_and_dark_mode(formatter: type) -> None:
+    # Regression: BRI+'s teal had a contrast of 2.5 in dark mode
+    colors = re.findall(r"(?<!-)color:\s*([^;}]+)", formatter.css)
+    assert colors
+    for color in colors:
+        value = "#" + color[1:] * 2 if len(color) == 4 else color
+        assert _contrast(value, "#ffffff") > 3.8, color
+        assert _contrast(value, "#121212") > 3.8, color
+
+
 def test_mysword_forward_transliteration_reads_left_to_right() -> None:
     # Inside the right-to-left verse, the first mark of ’ĕ·lō·hîm moved to its end
     [rule] = re.findall(r"^lm \{(.*?)\}", MySwordForwardInterlinearFormatter.css, re.M)

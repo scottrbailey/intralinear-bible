@@ -41,6 +41,8 @@
   so the Hebrew, Greek and transliteration can be read in a dark theme. The
   Hebrew and Greek of `BFI+` are now black in the light one, and its English
   gray. e-Sword's `BFI+` has the same two colors.
+- **Lighter teal and green in e-Sword's `BRI+` and `BFI+`**, to be readable in
+  light and dark mode.
 - **`BRI+` has no red letters in e-Sword and MySword** any more, where it has
   enough colors already. MyBible's keeps them.
 - **A fainter line between the English and the rest** in `BRI+` and `BFI+`: it
