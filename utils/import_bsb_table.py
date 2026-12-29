@@ -592,6 +592,11 @@ def import_bsb_table(tsv_path: Path, db_path: Path, batch_size: int = 5000) -> N
 
             bsb_version = cols[COL_BSB_VERSION].strip()
             extra_punctuation = None
+            # Luke 9:33 ("( vvv") and Acts 4:36 ("(vvv") have the opening
+            # parenthesis in with the marker instead of in the begQ column.
+            beg_quote = _strip_reftext_marker(cols[COL_BEGQ] or None)
+            if bsb_version.replace(' ', '') == '(vvv':
+                bsb_version, beg_quote = 'vvv', f"{beg_quote or ''}("
             if bsb_version == '-':
                 gloss_type, english = 'untranslated', None
             elif bsb_version == '. . .':
@@ -624,7 +629,7 @@ def import_bsb_table(tsv_path: Path, db_path: Path, batch_size: int = 5000) -> N
                 gloss_type=gloss_type,
                 english=english,
                 parent_id=None,
-                beg_quote=_strip_reftext_marker(cols[COL_BEGQ] or None),
+                beg_quote=beg_quote,
                 end_quote=cols[COL_ENDQ] or None,
                 punctuation=extra_punctuation or cols[COL_PNC] or None,
                 space=cols[COL_SPACE] or None,

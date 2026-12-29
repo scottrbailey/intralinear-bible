@@ -86,6 +86,12 @@
   untranslated, `…` if the English is under another word. They were blank.
 
 ### Fixed
+- **Missing closing quotes** (Acts 1:6) and other end marks in 1,905 verses, in
+  every module: the tables keep them in their "End text" column, which was
+  imported but never printed. It also held "[of silver]" in Exodus 38:28 and
+  "Then she tightened [it]" in Judges 16:14.
+- **A stray "vvv"** in Luke 9:33 and Acts 4:36. This one needs
+  `utils/import_bsb_table.py` re-run, then `utils/import_lemma_table.py`.
 - **Dead morphology links in the interlinears.** A word whose parsing couldn't
   be resolved was tagged with BSB's raw text (`Interjection `, ` 1cs`). A
   pronoun suffix with no fused entry now has its own (`INJ` + `1CS`), the

@@ -50,6 +50,16 @@ ellipsis (`...`, not our target's spaced `. . .`), and it *does* have a real
 ellipsis in the published text (Paul's sentence resuming after the long
 digression since 3:1). Not an error, not included above.
 
+## 2b. Opening parenthesis glued to a "vvv" marker
+
+Two rows have `( vvv` or `(vvv` in the BSB version column. `vvv` is the file's marker for
+"translated with a later word", and the `(` belongs in the **BegQ** column.
+
+| Verse | Greek word | Published text |
+|---|---|---|
+| Luke 9:33 | μὴ | "(He did not know what he was saying.)" |
+| Acts 4:36 | ὅ | "(meaning Son of Encouragement)" |
+
 ## 3. BegQ column holds the website's own verse-number anchor markup, not a quote mark
 
 116 rows have the exact same literal value in the **BegQ** (beginning

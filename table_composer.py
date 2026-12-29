@@ -231,6 +231,19 @@ def _to_source_word(row: sqlite3.Row, lemma_lookup: dict) -> SourceWord:
     )
 
 
+_TAG_RE = re.compile(r'<[^>]+>')
+
+
+def _trailing_text(row: sqlite3.Row) -> str:
+    """Everything BSB prints after a row's English: its punctuation, end
+    quote and "End text" (suffix_html). That last one holds about 1,900
+    verses' closing quotes, and twice whole words ("Then she tightened
+    [it]", Judges 16:14), mixed with the website's own </span>s."""
+    text   = _TAG_RE.sub('', (row['punctuation'] or '') + (row['end_quote'] or ''))
+    suffix = _TAG_RE.sub('', row['suffix_html'] or '')
+    return f"{text}{' ' if suffix[:1].isalnum() else ''}{suffix}"
+
+
 def _assemble_group_text(members: list, owner_row) -> str:
     """Build one group's display phrase from its member rows, in bsb_sort order.
 
@@ -249,10 +262,7 @@ def _assemble_group_text(members: list, owner_row) -> str:
             parts.append(row['beg_quote'])
         if row is owner_row and row['english']:
             parts.append(row['english'].strip())
-        if row['punctuation']:
-            parts.append(row['punctuation'])
-        if row['end_quote']:
-            parts.append(row['end_quote'])
+        parts.append(_trailing_text(row))
     return ''.join(parts).strip()
 
 
@@ -271,10 +281,8 @@ class TableComposer(Composer):
         VerseFormatter.transform_english() decides whether to strip, wrap, or
         keep them at render time (same as AlignmentComposer's target text,
         which happens to have none, so this is a no-op there).
-      - suffix_html/par_class (trailing markup/content, poetry indent, etc.)
-        are preserved in the tokens table but not yet surfaced on
-        AlignedToken — no formatter consumes them yet, so they aren't wired
-        through until one does.
+      - suffix_html's text is part of the English (see _trailing_text());
+        its markup is dropped.
       - The 'space' column's meaning is still unconfirmed (blank in every
         row seen so far); spacing between tokens uses AlignedToken's normal
         default (space after) rather than reading it.
@@ -451,7 +459,7 @@ class TableComposer(Composer):
             source_words = [_to_source_word(r, lemma_lookup) for r in members]
 
             has_word  = any(c.isalnum() for c in english)
-            has_trail = any(r['end_quote'] or r['punctuation'] for r in members)
+            has_trail = any(_trailing_text(r).strip() for r in members)
 
             if not has_word and not (has_trail and tokens):
                 pending_prefix += english
@@ -536,10 +544,7 @@ class TableComposer(Composer):
             # out (". . ."), but MyBible sets that unevenly.
             parts.append((row['english'] or '').strip()
                          or ('-' if row['gloss_type'] == 'untranslated' else '…'))
-            if row['punctuation']:
-                parts.append(row['punctuation'])
-            if row['end_quote']:
-                parts.append(row['end_quote'])
+            parts.append(_trailing_text(row))
             english = ''.join(parts).strip()
 
             notes = [{'noteId': f"F{row['bsb_sort']}", 'text': row['footnote']}] if row['footnote'] else []
