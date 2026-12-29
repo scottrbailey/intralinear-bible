@@ -23,6 +23,7 @@ import hebrew_morph as hm  # noqa: E402
 import import_bsb_table as importer  # noqa: E402
 from models import AlignedToken, MappingDirection, SourceToken, SourceWord  # noqa: E402
 from table_composer import TableComposer  # noqa: E402
+from verse_formatter import intralinear  # noqa: E402
 from verse_formatter.forward_interlinear import (  # noqa: E402
     ESwordForwardInterlinearFormatter, MySwordForwardInterlinearFormatter)
 from verse_formatter.intralinear import (  # noqa: E402
@@ -321,6 +322,12 @@ def test_esword_text_colors_are_readable_in_light_and_dark_mode(formatter: type)
         value = "#" + color[1:] * 2 if len(color) == 4 else color
         assert _contrast(value, "#ffffff") > 3.8, color
         assert _contrast(value, "#121212") > 3.8, color
+
+
+def test_btb_lines_are_readable_in_light_and_dark_mode() -> None:
+    for color in (intralinear.COLOR_PRIMARY, intralinear.COLOR_HELPER):
+        assert _contrast(color, "#ffffff") > 4.2, color
+        assert _contrast(color, "#121212") > 4.2, color
 
 
 def test_mysword_forward_transliteration_reads_left_to_right() -> None:

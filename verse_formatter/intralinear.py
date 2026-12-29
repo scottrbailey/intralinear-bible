@@ -57,8 +57,10 @@ from .base import (
 )
 from textwrap import dedent
 
-COLOR_PRIMARY = '#475eaf'   # primary line: always linked, always this color
-COLOR_HELPER = '#2f747a'    # secondary line: helper text, lower contrast
+# The first two have the same contrast (4.3) on white and on e-Sword's dark
+# background (#121212): one color has to do for light and dark mode.
+COLOR_PRIMARY = '#6075c3'   # primary line: always linked, always this color
+COLOR_HELPER = '#35848b'    # secondary line: helper text
 COLOR_UNLINKED = '#666666'   # primary line when there's no Strong's number to link
 
 _NON_LETTER_RE = re.compile(r'[^a-zA-Z]')
