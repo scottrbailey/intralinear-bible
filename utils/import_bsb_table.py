@@ -29,6 +29,7 @@ import json
 import re
 import sqlite3
 import sys
+import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -270,7 +271,8 @@ def _parse_crossref_cell(raw: str) -> str | None:
 # A trailing bare pronominal-suffix segment (`2ms`, `3fs`...) is fused onto
 # the *stem's own* code with a hyphen where the dictionary has that entry
 # (`N-fsc | 3ms` -> `N-FSC-3MS`, `Prep | 3ms` -> `PREP-3MS`), and is its own
-# key where it doesn't (`Interjection | 1cs` -> `INJ|1CS`).
+# key where it doesn't (`Interjection | 1cs` -> `INJ|1CS`) or the stem is a
+# verb (`V-Qal-Perf-3ms | 1cs` -> `V-QP-3MS|1CS`).
 #
 # Every code returned has an entry in the dictionary utils/build_rmac_module.py
 # builds. A value with any segment that hasn't is left NULL rather than
@@ -282,41 +284,33 @@ with open(RMAC_JSON, encoding='utf-8') as _f:
 # data doesn't explain (`2fs2`, `1cse`) -- resolved as the base form.
 _SUFFIX_PRONOUN_RE = re.compile(r'^([1-3][a-z]{2})[a-z0-9]?$', re.IGNORECASE)
 
-# Hebrew's directional/locative *he* (e.g. Egypt -> "Egypt-ward") is
-# orthographically identical to a 3rd-person singular possessive suffix --
-# same final letter either way -- so BSB's data tags it with the same
-# `3fs`/`3ms`-shaped code, even though it's not a possessor at all.
-# Confirmed against real examples (Gen 10:19, 12:10, 18:22, 26:1...): every
-# `N-proper-fs | 3fs` gloss is directional ("toward Gerar", "to Egypt", "at
-# Sodom"), never possessive ("her Egypt"). The tell: a genuine possessive
-# suffix's person/gender/number is independent of the noun's own -- it
-# would be a coincidence for a random possessor to always match the head
-# noun's own gender/number. Here it always does, because it's the same
-# marker. Greek has its own tag for exactly this use (a place name used
-# adverbially for direction), the "Location" suffix -- reused here instead
-# of a fictitious possessive fusion.
-_DIRECTIONAL_HE_LOCATION = {'FS': 'N-ASF-L', 'MS': 'N-ASM-L'}
+# Hebrew's directional *he* ("to Egypt", "northward") looks like a "her"
+# suffix, so BSB tags it `3fs` too. Checked against every such word:
+# - a place name's suffix always matches the name's own gender and number,
+#   which a possessor's wouldn't ("toward Gerar", never "her Gerar");
+# - a common noun has it without being construct, as a real suffix requires.
+#   Only the dot in the he of Isaiah 45:6 (*mimma'aravah*) makes one a "her";
+# - an adverb's can only be told by the word: *shammah*, *ma'lah* and *qedmah*
+#   have it, *enennah* and *sevivoteha* have a real suffix.
+_ABSOLUTE_NOUN_RE = re.compile(r'^N-[MFC][SPD]$')
+_DIRECTIONAL_ADVERBS = frozenset({'8033', '4605', '6924'})
+# *Adenah*, "still" (Ecclesiastes 4:2), is a contraction with neither.
+_ADVERBS_WITHOUT_SUFFIX = frozenset({'5728'})
+_HE_WITH_MAPPIQ = '\u05d4\u05bc'
+_CANTILLATION_RE = re.compile('[\u0591-\u05af\u05bd]')
 
 
-def _directional_he_location(stem_upper: str, suffix: str) -> str | None:
-    if not stem_upper.startswith('N-PROPER-'):
-        return None
-    gender_number = stem_upper[len('N-PROPER-'):]
-    if suffix[:1] != '3' or suffix[1:] != gender_number:
-        return None
-    return _resolve_code(_DIRECTIONAL_HE_LOCATION.get(gender_number))
-
-
-def _compose_object_pronoun(suffix: str) -> str | None:
-    """A verb's pronominal suffix is a direct object -- maps to RMAC's
-    accusative personal pronoun. Hebrew's 1st person suffix carries no
-    gender (always common), matching RMAC's genderless PPRO-A1S/A1P forms;
-    2nd/3rd person are always gendered in Hebrew, matching RMAC's gendered
-    PPRO-AM.../PPRO-AF... forms."""
-    person, gender, number = suffix
-    if gender == 'C':
-        return _resolve_code(f'PPRO-A{person}{number}')
-    return _resolve_code(f'PPRO-A{gender}{person}{number}')
+def _has_directional_he(stem: str, suffix: str, source_text: str, strongs: str) -> bool:
+    """Whether what BSB calls a 3rd person suffix on a noun or adverb is
+    really a directional (or, in poetry, paragogic) he."""
+    if stem.startswith('N-PROPER-'):
+        return suffix == '3' + stem.removeprefix('N-PROPER-')
+    if suffix != '3FS':
+        return False
+    if stem == 'ADV':
+        return strongs in _DIRECTIONAL_ADVERBS
+    text = _CANTILLATION_RE.sub('', unicodedata.normalize('NFD', source_text))
+    return bool(_ABSOLUTE_NOUN_RE.match(stem)) and _HE_WITH_MAPPIQ not in text[-3:]
 
 
 def _resolve_code(code: str | None) -> str | None:
@@ -330,9 +324,11 @@ def _resolve_segment(segment: str) -> str | None:
     return _resolve_code(hebrew_morph.PREFIXES.get(code) or hebrew_morph.shorten(code))
 
 
-def _resolve_morph(parsing_short: str | None) -> str | None:
+def _resolve_morph(parsing_short: str | None, source_text: str = '',
+                   strongs: str | None = None) -> str | None:
     """Pipe-delimited dictionary codes for one Parsing (short) value, or
-    None if it's blank or any part of it has no entry."""
+    None if it's blank or any part of it has no entry. The word itself and
+    its Strong's number tell a directional he from a "her" suffix."""
     if not parsing_short:
         return None
     groups = [g.strip() for g in parsing_short.split('|') if g.strip()]
@@ -365,24 +361,19 @@ def _resolve_morph(parsing_short: str | None) -> str | None:
     stem = segments[-1]
     codes = [_resolve_segment(s) for s in segments[:-1]]
 
+    stem_upper = stem.upper().replace('/', '-')
     if suffix is None:
         codes.append(_resolve_segment(stem))
-    elif hebrew_morph.is_hebrew_verb(stem):
-        # A verb's own suffix is a pronominal *object*, not a possessive
-        # like a noun's -- Greek has no equivalent fused verb+object-pronoun
-        # code, so this stores it as its own separate linked morpheme
-        # (an accusative personal pronoun) rather than trying to fuse it.
+    elif stem_upper == 'ADV' and strongs in _ADVERBS_WITHOUT_SUFFIX:
         codes.append(_resolve_segment(stem))
-        codes.append(_compose_object_pronoun(suffix) or _resolve_code(suffix))
+    elif _has_directional_he(stem_upper, suffix, source_text, strongs or ''):
+        codes += [_resolve_segment(stem), _resolve_code('DIR')]
     else:
-        stem_upper = stem.upper().replace('/', '-')
-        fused = (_resolve_code(hebrew_morph.shorten(f'{stem_upper}-{suffix}'))
-                 or _directional_he_location(stem_upper, suffix))
-        if fused is not None:
-            codes.append(fused)
-        else:
-            codes.append(_resolve_segment(stem))
-            codes.append(_resolve_code(suffix))
+        # A verb's suffix stays apart: it's the object of most forms, but the
+        # subject or possessor of an infinitive or participle.
+        fused = (None if hebrew_morph.is_hebrew_verb(stem) else
+                 _resolve_code(hebrew_morph.shorten(f'{stem_upper}-{suffix}')))
+        codes += [fused] if fused else [_resolve_segment(stem), _resolve_code(suffix)]
 
     if any(code is None for code in codes):
         return None
@@ -412,6 +403,16 @@ def _tag_compound_names(conn: sqlite3.Connection) -> int:
         next_verse, next_is_name = verse_id, is_name
     conn.executemany("UPDATE tokens SET morph = 'NP' WHERE bsb_sort = ?", found)
     return len(found)
+
+
+def _codes_in_both_languages(conn: sqlite3.Connection) -> set[str]:
+    """Codes on Hebrew and Greek words alike, besides those whose entry suits
+    both. Each needs a Hebrew key of its own."""
+    used: dict[bool, set[str]] = {True: set(), False: set()}
+    for is_greek, morph in conn.execute(
+            "SELECT DISTINCT language = 'G', morph FROM tokens WHERE morph IS NOT NULL"):
+        used[bool(is_greek)].update(morph.split('|'))
+    return (used[True] & used[False]) - hebrew_morph.SHARED_CODES
 
 
 def _untagged_words(conn: sqlite3.Connection) -> list[tuple[str, int, str, int]]:
@@ -625,7 +626,7 @@ def import_bsb_table(tsv_path: Path, db_path: Path, batch_size: int = 5000) -> N
                 strongs=strongs,
                 parsing_short=cols[COL_PARSING_SHORT] or None,
                 parsing_full=cols[COL_PARSING_FULL] or None,
-                morph=_resolve_morph(cols[COL_PARSING_SHORT]),
+                morph=_resolve_morph(cols[COL_PARSING_SHORT], cols[COL_SOURCE_TEXT], strongs),
                 gloss_type=gloss_type,
                 english=english,
                 parent_id=None,
@@ -667,6 +668,7 @@ def import_bsb_table(tsv_path: Path, db_path: Path, batch_size: int = 5000) -> N
     )
     name_parts = _tag_compound_names(conn)
     untagged = _untagged_words(conn)
+    ambiguous = _codes_in_both_languages(conn)
     conn.commit()
     conn.close()
 
@@ -681,6 +683,9 @@ def import_bsb_table(tsv_path: Path, db_path: Path, batch_size: int = 5000) -> N
         print(f"No morphology tag for {sum(n for _, n, *_ in untagged)} word(s):")
         for parsing, count, first_ref, _ in untagged:
             print(f"    {count:>5}  {parsing}  (first: {first_ref})")
+    if ambiguous:
+        print(f"Warning: Hebrew and Greek words share the morphology code(s) "
+              f"{', '.join(sorted(ambiguous))} — give the Hebrew its own in hebrew_morph.py.")
     if discarded_at_boundary:
         print(f"Warning: {discarded_at_boundary} 'vvv' row(s) discarded unresolved "
               f"at a verse/blank-row boundary — unexpected, worth investigating.")

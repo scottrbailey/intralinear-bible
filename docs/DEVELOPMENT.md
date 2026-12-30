@@ -301,6 +301,7 @@ intralinear-bible/
 ├── mybible_writer.py    # MyBibleWriter — MyBible tables, plus the footnotes module
 ├── osis_writer.py       # OSISWriter — incremental OSIS XML tree
 ├── hebrew_morph.py      # short Hebrew morphology keys (V-HW-3MS) and their dictionary entries
+├── grammar_links.py     # links from MySword's dictionary entries to the HebrewGrammar/GreekGrammar books
 ├── translit.py          # make_transliterator() — Hebrew + Greek → Latin script
 ├── config.yaml          # default pipeline configuration
 ├── utils/

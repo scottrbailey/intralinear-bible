@@ -338,9 +338,9 @@ class TestSourceWordParsing:
     match the end of a BSB tag never fired in a build (qé·dᵉ·mah)."""
 
     @pytest.mark.parametrize("text,parsing,morph,expected", [
-        ("קֵ֣דְמָה",    "Adv | 3fs", "ADV-3FS",  "qéd·mah"),
+        ("קֵ֣דְמָה",    "Adv | 3fs", "ADV|DIR",  "qéd·mah"),
         ("לָ֥יְלָה",    "N-ms",      "N-MS",     "láy·lah"),
-        ("הִשָּׁ֤בְעָה", "V-Nifal-Imp-ms | 3fs", "V-NM-MS|PPRO-AF3S", "hish·shá·vᵉ·ah"),
+        ("הִשָּׁ֤בְעָה", "V-Nifal-Imp-ms | 3fs", "V-NM-MS|3FS", "hish·shá·vᵉ·ah"),
     ])
     def test_table_composer(self, text: str, parsing: str, morph: str, expected: str) -> None:
         from table_composer import _to_source_word

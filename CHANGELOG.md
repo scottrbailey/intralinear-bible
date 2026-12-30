@@ -38,8 +38,17 @@
   `BFI+`: tapping the
   Hebrew, Greek or transliteration opens the word's Strong's entry, not just
   the small number.
+- **Grammar links in MySword's `BRI+` and `BFI+` dictionaries**
+  (`grammar_links.py`): the terms in a definition open their pages in
+  unfoldingWord's HebrewGrammar and GreekGrammar, the books that come with
+  BIB+. Without the books, the links do nothing. Greek's aorist and present
+  have no link, because their pages are unfinished drafts.
 
 ### Changed
+- **Pronoun suffixes on Hebrew verbs have Hebrew codes**: `V-QP-3MS` + `3MS`,
+  not Greek's `PPRO-AM3S`, which called every one of them accusative. The
+  importer now warns if Hebrew and Greek words share a code whose definition
+  doesn't suit both. Re-run `utils/import_bsb_table.py`.
 - **MySword's `BRI+` and `BFI+` take their text colors from the app's theme**,
   so the Hebrew, Greek and transliteration can be read in a dark theme. The
   Hebrew and Greek of `BFI+` are now black in the light one, and its English
@@ -95,7 +104,7 @@
   other codes are shortened too: `CONJ-W` → `CW`, `DIROBJM` → `OM`,
   `INTERJECTION` → `INJ`, `ADV-NEGPRT` → `NEG`, `N-PROPER-MS` → `NP-MS`,
   `NUMBER-MS` → `NU-MS`.
-- **RMAC dictionary 1.4**: 919 new entries (864 of them verbs). The old codes
+- **RMAC dictionary 1.4**: 920 new entries (864 of them verbs). The old codes
   stay, so existing modules keep working with it, but a BRI+ built from this
   version needs it. Re-run `utils/import_bsb_table.py`, then rebuild both.
 
@@ -103,6 +112,14 @@
   untranslated, `…` if the English is under another word. They were blank.
 
 ### Fixed
+- **Directional *he* explained as "her".** The ending of "to the ground",
+  "northward" or *shammah* ("there") was a 3rd person feminine suffix on 787
+  nouns and adverbs. It is now `DIR`, as it is on the 295 place names that had
+  a Greek accusative code (`N-ASF-L`). Re-run `utils/import_bsb_table.py`.
+- **Greek verbs' definitions gave their person or case as the "Voice"**
+  (`V-AIA-3S`: "Voice: 3rd Person Singular"), nearly all of them. `V-AOM-3S`
+  (*genoito*, "may it be") was an imperative, not an optative. Relative and
+  reciprocal pronouns were "Personal", and Hebrew adjectives had an empty line.
 - **Missing closing quotes** (Acts 1:6) and other end marks in 1,905 verses, in
   every module: the tables keep them in their "End text" column, which was
   imported but never printed. It also held "[of silver]" in Exodus 38:28 and

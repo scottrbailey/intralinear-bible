@@ -74,6 +74,8 @@ The application is free, but requires a $25 "donation" to unlock some configurat
 3. There is no need to unzip, MySword will do this for you automatically.
 4. Restart the MySword app
 
+**Optional, for `BRI+`:** the terms in its grammar definitions link to unfoldingWord's Hebrew and Greek grammars. Those two books, `HebrewGrammar` and `GreekGrammar`, are installed with the `BIB+` module (Berean Interlinear Bible). Without them the links do nothing, and everything else works.
+
 ---
 
 ## e-Sword (Android and iOS)

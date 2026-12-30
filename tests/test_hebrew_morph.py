@@ -126,6 +126,25 @@ class TestDictionary:
         raw = {k for k, d in DICTIONARY.items() if re.search(r"- [a-z]{2,3}</p>", d)}
         assert not raw
 
+    @pytest.mark.parametrize("code, meaning", [
+        # Regression: person and case were the "Voice"
+        ("V-AIA-3S", "Verb, Aorist, Active, Indicative, 3rd person, Singular"),
+        ("V-PPA-NMS", "Verb, Present, Active, Participle, Nominative, Singular, Masculine"),
+        ("V-ANA", "Verb, Aorist, Active, Infinitive"),
+        ("V-PIM-P-3S", "Verb, Present, Middle or Passive, Indicative, 3rd person, Singular"),
+        ("V-AOM-3S", "Verb, Aorist, Middle, Optative, 3rd person, Singular"),  # was an imperative
+        ("RELPRO-NMS", "Relative Pronoun - Nominative Masculine Singular"),     # was "Personal"
+        ("ADJ-NMS-C", "Adjective, Nominative Masculine Singular, Comparative"),
+        ("DIR", "Directional or paragogic he"),
+    ])
+    def test_corrected_entries(self, code: str, meaning: str) -> None:
+        assert hm.short_meaning(DICTIONARY[code]) == meaning
+
+    def test_every_label_has_the_right_kind_of_value(self) -> None:
+        for code, d in DICTIONARY.items():
+            assert not re.search(r":</b>\s*(<br/>|</p>)", d), code      # an empty value
+            assert not re.search(r"Voice:</b> (\d|Nominative|Genitive|Dative|Accusative|Vocative)", d), code
+
     def test_definitions_use_balanced_basic_html(self) -> None:
         for key, d in DICTIONARY.items():
             for tag in ("p", "b", "i"):
@@ -134,12 +153,12 @@ class TestDictionary:
 
 class TestResolveMorph:
     @pytest.mark.parametrize("parsing, morph", [
-        ("Conj-w | V-Hifil-ConsecImperf-3ms | 3mp", "CW|V-HW-3MS|PPRO-AM3P"),
+        ("Conj-w | V-Hifil-ConsecImperf-3ms | 3mp", "CW|V-HW-3MS|3MP"),
         ("Conj-w, Prep-l, Art | N-ms", "CW|PREP-L|ART|N-MS"),
         ("DirObjM | 3ms", "OM-3MS"),
         ("Adv-NegPrt", "NEG"),
         ("N-proper-ms", "NP-MS"),
-        ("N-proper-fs | 3fs", "N-ASF-L"),           # directional he
+        ("N-proper-fs | 3fs", "NP-FS|DIR"),
         ("Number-oms", "NU-OMS"),
         ("N-fsc | 3ms", "N-FSC-3MS"),
         ("Interjection | 1cs", "INJ|1CS"),
@@ -156,6 +175,44 @@ class TestResolveMorph:
     ])
     def test_resolve(self, parsing: str, morph: str | None) -> None:
         assert importer._resolve_morph(parsing) == morph
+
+    @pytest.mark.parametrize("parsing, text, strongs, morph", [
+        # Regression: only names were told apart from a "her" suffix
+        ("N-fs | 3fs", "אָ֑רְצָה", "776", "N-FS|DIR"),
+        ("N-ms | 3fs", "יָ֖מָּה", "3220", "N-MS|DIR"),
+        ("Art | N-ms | 3fs", "הַמִּדְבָּֽרָה׃ס", "4057", "ART|N-MS|DIR"),
+        ("N-ms | 3fs", "וּמִמַּ֣עֲרָבָ֔הּ", "4628", "N-MS-3FS"),     # Isaiah 45:6
+        ("N-fsc | 3fs", "אַרְצָהּ", "776", "N-FSC-3FS"),
+        ("N-ms | 3ms", "", None, "N-MS|3MS"),
+        ("Adv | 3fs", "שָׁ֖מָּה", "8033", "ADV|DIR"),
+        ("Prep-m | Adv | 3fs", "מִלְמָ֑עְלָה", "4605", "PREP-M|ADV|DIR"),
+        ("Adv | 3fs", "קֵ֖דְמָה", "6924", "ADV|DIR"),
+        ("Adv | 3fs", "אֵינֶ֛נָּה", "369", "ADV-3FS"),
+        ("Adv | 3fs", "סְבִיבֹתֶ֖יהָ", "5439", "ADV-3FS"),
+        ("Adv | 3fs", "עֲדֶֽנָה׃", "5728", "ADV"),
+    ])
+    def test_directional_he(self, parsing: str, text: str, strongs: str | None, morph: str) -> None:
+        assert importer._resolve_morph(parsing, text, strongs) == morph
+
+    def test_import_uses_the_word_itself(self, tmp_path: Path) -> None:
+        rows = SAMPLE.read_text(encoding="utf-8").splitlines(keepends=True)
+        i = next(i for i, r in enumerate(rows) if "\tN-ms\t" in r)
+        cells = rows[i].split("\t")
+        cells[importer.COL_SOURCE_TEXT] = "שָׁ֖מָּה"
+        cells[importer.COL_PARSING_SHORT], cells[importer.COL_STR_HEB] = "Adv | 3fs", "8033"
+        rows[i] = "\t".join(cells)
+        source = tmp_path / "t.tsv"
+        source.write_text("".join(rows), encoding="utf-8")
+        importer.import_bsb_table(source, tmp_path / "t.db")
+        with sqlite3.connect(tmp_path / "t.db") as db:
+            assert db.execute("SELECT morph FROM tokens WHERE strongs = '8033'").fetchall() == [("ADV|DIR",)]
+
+    def test_codes_of_both_languages_are_reported(self) -> None:
+        conn = sqlite3.connect(":memory:")
+        conn.execute("CREATE TABLE tokens (language TEXT, morph TEXT)")
+        conn.executemany("INSERT INTO tokens VALUES (?, ?)", [
+            ("H", "V-QP-3MS|PPRO-AM3S"), ("A", "PREP"), ("G", "PPRO-AM3S"), ("G", "PREP"), ("G", None)])
+        assert importer._codes_in_both_languages(conn) == {"PPRO-AM3S"}
 
     def test_every_code_has_an_entry(self) -> None:
         for parsing in _known_parsings():
@@ -190,7 +247,7 @@ class TestCompoundNames:
         assert count == 3 and morphs[:3] == ["NP"] * 3
 
     def test_directional_name(self) -> None:
-        assert self._tag([(1, None), (1, "N-proper-fs | 3fs")])[1] == ["NP", "N-ASF-L"]
+        assert self._tag([(1, None), (1, "N-proper-fs | 3fs")])[1] == ["NP", "NP-FS|DIR"]
 
     def test_blank_before_an_ordinary_word_stays_untagged(self) -> None:
         assert self._tag([(1, None), (1, "N-ms")]) == (0, [None, "N-MS"])

@@ -7,6 +7,9 @@ data/rmac.json plus the Hebrew codes in hebrew_morph.py:
                                     installs beside any RMAC the reader already has
     output/mysword/BFI.dct.mybible  MySword: the same, for the forward interlinear
 
+MySword's also link their terms to the grammars that come with BIB+
+(grammar_links.py).
+
 Release them with the Bible modules built from the same code: main.py --zip
 builds them and adds each to its module's archive.
 Usage: python utils/build_rmac_module.py
@@ -21,6 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from grammar_links import link_grammar  # noqa: E402
 from hebrew_morph import build_dictionary  # noqa: E402
 from verse_formatter import (ESwordForwardInterlinearFormatter,  # noqa: E402
                              ESwordReverseInterlinearFormatter,
@@ -133,9 +137,8 @@ def build_modules(output_dir: Path) -> tuple[Path, ...]:
     ms_writer = MyswordDictionaryWriter(ms_db.cursor())
     rmac_data = build_dictionary(json.loads((ROOT / 'data' / 'rmac.json').read_text(encoding='utf-8')))
     for i, (key, val) in enumerate(rmac_data.items()):
-        params = (key, val, i+1)
-        es_writer.write_entry(params)
-        ms_writer.write_entry(params)
+        es_writer.write_entry((key, val, i+1))
+        ms_writer.write_entry((key, link_grammar(key, val), i+1))
     for db in (es_db, ms_db):
         db.commit()
         db.close()

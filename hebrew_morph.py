@@ -103,6 +103,9 @@ _EXTRA_RENAMED = ('N-PROPER-MSC', 'NUMBER-CPC', 'NUMBER-OFPC')
 # are too rare to be sure of, so they stay unresolved.
 PREFIXES = {'PR': 'PRO-R', 'PG': 'INTERROG'}
 
+# Codes both languages use, with a definition that suits both.
+SHARED_CODES = frozenset({'ADV', 'CONJ', 'PREP'})
+
 _ORDINALS = {'1': '1st', '2': '2nd', '3': '3rd'}
 _GENDERS  = {'M': 'masculine', 'F': 'feminine', 'C': 'common'}
 _NUMBERS  = {'S': 'singular', 'P': 'plural', 'D': 'dual'}
@@ -239,6 +242,9 @@ _SHORT_DEFINITIONS = {
     'NP':  '<p><b>Proper name</b><br/> When the next word is also a name, '
            'the first part of a compound name such as <i>Tubal</i>-cain</p>',
     'ART': '<p><b>Definite article</b><br/> The prefix “the”</p>',
+    'DIR': '<p><b>Directional or paragogic he</b><br/> An ending, <i>-ah</i>, '
+           'usually “to” or “toward” a place (“to the ground”, “northward”); in '
+           'poetry sometimes only a longer ending with little change in meaning</p>',
 }
 
 
@@ -285,7 +291,8 @@ def build_dictionary(rmac: dict[str, str]) -> dict[str, str]:
         if m and not code.startswith('PRO-') and 'person' not in definition:
             definition = _with_suffix(definition, m.group(1))
         entries[code] = definition
-    entries['ART'] = _SHORT_DEFINITIONS['ART']
+    for code in ('ART', 'DIR'):
+        entries[code] = _SHORT_DEFINITIONS[code]
 
     for old in (*rmac, *_EXTRA_RENAMED):
         new = shorten(old)
