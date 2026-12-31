@@ -273,6 +273,15 @@ that changes the module, newest first.
 Verse numbers may not have gaps, so verses BSB skips get an empty row. That also
 keeps the numbering the same as the KJV's.
 
+### Why not the OSHB's Hebrew morphology codes?
+
+The Open Scriptures Hebrew Bible has a well-known set of codes, but they depend
+on case: `HVpp3ms` is a Piel perfect and `HVPp3ms` a Pual perfect. The Bible
+apps ignore case when they look up a dictionary entry, so both would open the
+same one. Our own keys (`hebrew_morph.py`) use a different letter for each stem
+instead: `V-PP-3MS` and `V-UP-3MS`. No two keys may differ only by case, which
+`tests/test_hebrew_morph.py` checks.
+
 ## Project Structure
 
 ```
