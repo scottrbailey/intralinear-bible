@@ -50,9 +50,26 @@ def test_restores_a_cut_off_passage_that_swallowed_paragraphs() -> None:
     assert restore_article(article, BOOK) == ''.join(BOOK)
 
 
-def test_keeps_paragraphs_that_lost_nothing() -> None:
-    article = '<p>1999)  ac: Turn ab: Fear: A made-up root. </p>' + ''.join(BOOK[1:])
+def test_keeps_the_text_of_paragraphs_that_lost_nothing() -> None:
+    article = '<p><strong>1999)  </strong>ac: Turn ab: Fear: A made-up root. </p>' + ''.join(BOOK[1:])
     assert restore_article(article, BOOK) == article
+
+
+@pytest.mark.parametrize('source, printed, expected', [
+    # A lost indent
+    ('<p><strong>V) </strong>Dread </p>', "<p style='margin-left:3.6em'><strong>V)</strong> Dread</p>",
+     "<p style='margin-left:3.6em'><strong>V) </strong>Dread </p>"),
+    # A line break after the indent, and a plain label
+    ("<p style='margin-left:1.8em'>\r\nH) Dread </p>", "<p style='margin-left:1.8em'><strong>H)</strong> Dread</p>",
+     "<p style='margin-left:1.8em'><strong>H)</strong> Dread </p>"),
+    # A label with only its bracket in bold
+    ('<p>af1<strong>) </strong>Dread </p>', '<p><strong>a</strong>f1<strong>)</strong> Dread</p>',
+     '<p><strong>a</strong>f1<strong>) </strong>Dread </p>'),
+    # An empty paragraph
+    ('<p>Dread</p><p>&nbsp;</p>', '<p>Dread</p>', '<p>Dread</p>'),
+])
+def test_takes_the_books_layout(source: str, printed: str, expected: str) -> None:
+    assert restore_article(source, [printed]) == expected
 
 
 def test_keeps_a_paragraph_with_words_that_the_book_lacks() -> None:
@@ -96,7 +113,7 @@ def test_read_articles(book: Path) -> None:
 
 
 def test_restore_entries(book: Path) -> None:
-    whole, cut = '<p>1002) ac: Go</p>', '<p>1001) ac: Turn ab: F |kjv: dread| str: 7</p>'
+    whole, cut = '<p><strong>1002)</strong> ac: Go</p>', '<p>1001) ac: Turn ab: F |kjv: dread| str: 7</p>'
     restored = restore_entries([whole, cut], book)
     assert restored[whole] == whole
     assert restored[cut] == ''.join(read_articles(book)['1001'])

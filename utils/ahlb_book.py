@@ -49,6 +49,10 @@ _MODULE_STYLE = {'—': '-', '{': '', '}': '', ')</strong><span': ') </strong><s
                  '</strong> <strong>-': ' -', '- </strong> <strong>': '- '}
 
 _PARAGRAPH_RE = re.compile(r'<p[^>]*>.*?</p>', re.S)
+_PARAGRAPH_START_RE = re.compile(r'(<p[^>]*>)\s*(.*)', re.S)
+_BOLD_TAG = '<strong>'
+# A label with whatever tags are in it: '<strong>N</strong>f1<strong>)'.
+_LABEL_HTML_RE = re.compile(r'(?:</?strong>|[A-Za-z0-9/])+\)')
 _TAG_RE = re.compile(r'<[^>]+>')
 _WORD_RE = re.compile(r'[^\s{}\[\]()|,.;:"“”?!-]+')
 
@@ -202,11 +206,28 @@ def article_words(html: str) -> list[str]:
     return _WORD_RE.findall(re.sub(r'\bA(?=\d{4}\b)', '', text))
 
 
+def _printed_layout(paragraph: str, printed: str) -> str:
+    """A paragraph with the indent and the bold label that the book gives it."""
+    tag, text = _PARAGRAPH_START_RE.match(printed).groups()
+    ours = _PARAGRAPH_START_RE.match(paragraph)[2]
+    label = _LABEL_HTML_RE.match(ours)
+    printed_label = _LABEL_HTML_RE.match(text)
+    if label and printed_label and _BOLD_TAG in printed_label[0] and not ours.startswith(_BOLD_TAG):
+        # Plain up to the bracket, 'H)', or only up to a bold bracket, 'af1<strong>)'.
+        start, bold, _ = label[0].rpartition(_BOLD_TAG)
+        if bold:
+            ours = printed_label[0].rpartition(_BOLD_TAG)[0] + ours[len(start):]
+        else:
+            ours = f'{printed_label[0]}</strong>{ours[label.end():]}'
+    return f'{tag}{ours}'
+
+
 def restore_article(article: str, printed: list[str]) -> str:
     """A MySword article with every paragraph that has lost text replaced by
     the book's. A paragraph that lost its end and the start of a later one
-    gets all of the book's paragraphs between them. One with any words that
-    the book doesn't have stays as it is."""
+    gets all of the book's paragraphs between them. One that lost nothing
+    only gets the book's layout, and one with any words that the book doesn't
+    have stays as it is. Empty paragraphs go."""
     paragraphs = _PARAGRAPH_RE.findall(article)
     ours = [(word, i) for i, paragraph in enumerate(paragraphs) for word in article_words(paragraph)]
     theirs = [(word, i) for i, paragraph in enumerate(printed) for word in article_words(paragraph)]
@@ -225,12 +246,16 @@ def restore_article(article: str, printed: list[str]) -> str:
     restored = []
     done = -1
     for i, paragraph in enumerate(paragraphs):
+        if not article_words(paragraph):
+            continue
         if i in found and i not in foreign:
             wanted = printed[max(done + 1, min(found[i])):max(found[i]) + 1]
             done = max(found[i])
             if [word for p in wanted for word in article_words(p)] != article_words(paragraph):
                 restored += wanted
                 continue
+            if len(wanted) == 1:
+                paragraph = _printed_layout(paragraph, wanted[0])
         restored.append(paragraph)
     return ''.join(restored)
 
