@@ -19,6 +19,7 @@ What changes on the way:
 - MyBible's lexicon window ignores margins, tables and picture sizes (also
   tried), so indents become spaces, a table's rows become lines, and small
   pictures get a wide white margin, which keeps them from filling the window.
+  Only a paragraph's first line can be indented, so color marks the child roots.
 - A root's article, which the source repeats for each of its Strong's
   numbers, is stored once as a content fragment and included in each entry.
 - Greek letters that the source lost in the introduction are restored.
@@ -116,6 +117,10 @@ _CSS = (' .semear, .semmid, .semlate {font-size:125%;}'
         ' .heb {font-size:115%;}')
 _INDENTS = {'1.8': '&nbsp;' * 4, '3.6': '&nbsp;' * 8}
 _PICTURE_WIDTH = 300
+# A child root's line, up to its transliteration: 'A) <pictographs> (<Hebrew> GM)'.
+# Words can have the same indent, but only roots have 'ac:' (action) next.
+_CHILD_ROOT_RE = re.compile(r'(<p>(?:&nbsp;){4}\s*)((?:<strong>)?[A-N]\)[^()]*\([^()]*\))(?=\s*ac:)')
+_CHILD_ROOT_COLOR = '2'   # the green of MyBible's current theme; its blue looks like a link
 _HEBREW_START = '<span class="heb"'
 _HEBREW_END_RE = re.compile(_HEBREW_START + r'[^>]*>[^<]*</span>\Z')
 _INDENT_RE = re.compile(r'<p style="margin-left:(1\.8|3\.6)em">')
@@ -251,6 +256,7 @@ def convert_html(html: str) -> str:
     while _TABLE_RE.search(html):   # a cell can hold a table
         html = _TABLE_RE.sub(_table_lines, html)
     html = _INDENT_RE.sub(lambda match: '<p>' + _INDENTS[match[1]], html)
+    html = _CHILD_ROOT_RE.sub(rf'\1<font color="{_CHILD_ROOT_COLOR}">\2</font>', html)
     return _PICTURE_RE.sub(_widen_picture, html)
 
 

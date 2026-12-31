@@ -101,6 +101,15 @@ def test_indents_become_spaces() -> None:
         f"<p>{'&nbsp;' * 4}A</p><p>{'&nbsp;' * 8}B</p>"
 
 
+def test_child_roots_are_colored_and_words_are_not() -> None:
+    root = ("<p style='margin-left:1.8em'><strong>A) <span class='semear'>Mc%</strong></span> "
+            "(<span class='semmod'>Mc%</span> GM) ac:<strong> Gather </strong></p>")
+    assert ('&nbsp;<font color="2"><strong>A) <span class="semear">Mc</span></strong> '
+            '(<span class="heb" dir="rtl">גם</span> GM)</font> ac:') in convert_html(root)
+    word = root.replace('A)', 'V)').replace(' ac:', '<strong> - Drink: </strong>')
+    assert '<font' not in convert_html(word)
+
+
 def test_table_rows_become_lines() -> None:
     assert convert_html("<table><tr><th>Form</th><th>Old<br/>mood</th></tr>"
                         "<tr><td>Paal</td><td>Simple</td></tr><tr><td></td><td>x</td></tr></table>") == \
