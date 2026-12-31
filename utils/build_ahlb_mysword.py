@@ -11,7 +11,8 @@ It stays the same module, with the same name and fonts. What changes:
   doesn't have, so MySword drew most of them wrong.
 - The introduction's lost Greek letters and a few misspellings are fixed.
 - The 16 links to the introduction under every entry, a fifth of the module's
-  size, become one link to a new page that has them.
+  size, become one link to a new page that has them. The introduction's pages
+  have that link too.
 
 The module and the book are his (Copyright 2005 Jeff A. Benner) and are not in
 this repository. Needs Pillow and PyMuPDF (pip install pillow pymupdf).
@@ -76,8 +77,7 @@ def build_mysword(source: Path, book: Path, output_path: Path) -> int:
         article = articles.get(word)
         new = html.replace(article, restored[article]) if article else html
         new = notes_to_unicode(fix_mistakes(new))
-        if article:
-            new = _TOPIC_LINKS_RE.sub(lambda _: _ABOUT_LINK, new)
+        new = _TOPIC_LINKS_RE.sub('', new) + _ABOUT_LINK
         if new != html:
             changed.append((new, word))
     conn.executemany('UPDATE dictionary SET data = ? WHERE word = ?', changed)

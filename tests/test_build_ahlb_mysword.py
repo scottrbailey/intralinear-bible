@@ -64,6 +64,8 @@ def test_build_mysword(source: Path, tmp_path: Path) -> None:
     assert rows['H7'] == HEADING + notes_to_unicode(WHOLE) + ONE_LINK
     assert rows['H8'] == HEADING + '<p>1002) ac: Go</p>' + ONE_LINK
     assert 'the Θ, Theta' in rows['09-Alphabet']
+    assert rows['09-Alphabet'].endswith(ONE_LINK)
+    assert ONE_LINK not in rows[ABOUT_PAGE]
     assert "<a href='#d09-Alphabet'>Alphabet</a>" in rows[ABOUT_PAGE]
     assert '#dH7' not in rows[ABOUT_PAGE]
     assert (title, version) == ('AHLB', '1.1')
