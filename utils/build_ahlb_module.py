@@ -14,8 +14,9 @@ What changes on the way:
   spellings. MySword draws both with the first table's font, so most of its
   df spellings are wrong.
 - The three ancient scripts have no Unicode characters, so they keep their
-  fonts. The module comes in a bundle that installs them: tried on a device,
-  MyBible didn't show a font embedded in the module's style.
+  fonts, in two ways. The module comes in a bundle that installs them, because
+  the MyBible app doesn't show a font embedded in the module's style. The style
+  has them too, because MyBible's web version doesn't find the installed ones.
 - MyBible's lexicon window ignores margins, tables and picture sizes (also
   tried), so indents become spaces, a table's rows become lines, and small
   pictures get a wide white margin, which keeps them from filling the window.
@@ -288,11 +289,18 @@ def split_entry(html: str) -> tuple[str, str]:
     return match[1], match[2]
 
 
-def font_css() -> str:
+def font_css(fonts_dir: Path | None = None) -> str:
     """Style rules for the ancient scripts. MyBible finds a font by its file
-    name in user/fonts, where the bundle puts it."""
-    return ' '.join(f"@font-face {{font-family:'{name}'; src:url(\"{name}.ttf\");}} .{name} {{font-family:'{name}';}}"
-                    for name in FONTS)
+    name in user/fonts, where the bundle puts it. With the fonts' folder, the
+    rules also have a copy of each font for MyBible's web version."""
+    rules = []
+    for name in FONTS:
+        source = f'url("{name}.ttf")'
+        if fonts_dir is not None:
+            data = base64.b64encode((fonts_dir / f'{name}.ttf').read_bytes()).decode('ascii')
+            source += f', url(data:font/ttf;base64,{data})'
+        rules.append(f"@font-face {{font-family:'{name}'; src:{source};}} .{name} {{font-family:'{name}';}}")
+    return ' '.join(rules)
 
 
 def _front_page(topics: Collection[str]) -> str:
@@ -301,12 +309,15 @@ def _front_page(topics: Collection[str]) -> str:
 
 
 def build_module(source: Path, output_path: Path, *,
-                 book: Path | None = None, only: Collection[str] | None = None, title: str = LEXICON_TITLE,
+                 fonts_dir: Path | None = None, book: Path | None = None,
+                 only: Collection[str] | None = None, title: str = LEXICON_TITLE,
                  front_page: str = '', extra_css: str = '') -> int:
     """Write the lexicon as a MyBible module and return its number of Strong's
-    entries. The file name must end in '.dictionary.SQLite3'. `book` is the PDF
-    to restore the source's lost text from. For a test module, `only` limits it to some of the source's entries and `front_page`
-    and `extra_css` add to the front page and the style."""
+    entries. The file name must end in '.dictionary.SQLite3'. `fonts_dir` has
+    the fonts to embed for MyBible's web version, and `book` is the PDF to
+    restore the source's lost text from. For a test module, `only` limits it to
+    some of the source's entries and `front_page` and `extra_css` add to the
+    front page and the style."""
     with sqlite3.connect(f'{source.resolve().as_uri()}?mode=ro', uri=True) as src:
         rows = src.execute('SELECT word, data FROM dictionary ORDER BY rowid').fetchall()
     if only is not None:
@@ -354,7 +365,7 @@ def build_module(source: Path, output_path: Path, *,
         'is_strong':         'true',
         'type':              'strong lexicon',
         'default_topic':     FRONT_PAGE,
-        'html_style':        font_css() + _CSS + extra_css,
+        'html_style':        font_css(fonts_dir) + _CSS + extra_css,
     }.items())
     conn.executemany('INSERT INTO dictionary (topic, definition) VALUES (?,?)', pages)
     conn.executemany('INSERT INTO content_fragments VALUES (?,?)',
@@ -384,5 +395,5 @@ if __name__ == '__main__':
                         default=ROOT / 'output' / 'mybible' / 'AHLB.dictionary.SQLite3')
     parser.add_argument('--book', type=Path, help='PDF of the printed book, to restore lost text from')
     args = parser.parse_args()
-    print(f'Wrote {build_module(args.source, args.output, book=args.book)} entries to {args.output}')
+    print(f'Wrote {build_module(args.source, args.output, fonts_dir=args.fonts, book=args.book)} entries to {args.output}')
     print(f'Bundled it as {bundle_module(args.output, args.fonts)}')

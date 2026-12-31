@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT / 'utils'))
 
 from build_ahlb_module import (  # noqa: E402
     DF_LETTERS, FONTS, FRONT_PAGE, MAIN_LETTERS, TOPIC_MARK, build_module, bundle_module,
-    convert_html, decode_hebrew, split_entry,
+    convert_html, decode_hebrew, font_css, split_entry,
 )
 
 FOOTER = "<p>\n___________________</p><p>\nOther Topics:</p><p><a href='#d01-Title Page'>01-Title</a></p>"
@@ -231,3 +231,12 @@ def test_spelling_notes_use_their_own_letters(note: str) -> None:
 ])
 def test_small_repairs(source: str, fixed: str) -> None:
     assert fixed in convert_html(f'<p>{source}</p>')
+
+
+def test_font_rules_name_the_file_first_and_embed_a_copy(tmp_path: Path) -> None:
+    # The app needs the installed file, and the web version the copy.
+    for name in FONTS:
+        (tmp_path / f'{name}.ttf').write_bytes(name.encode())
+    copy = base64.b64encode(b'semear').decode()
+    assert f'src:url("semear.ttf"), url(data:font/ttf;base64,{copy});' in font_css(tmp_path)
+    assert 'data:' not in font_css()
