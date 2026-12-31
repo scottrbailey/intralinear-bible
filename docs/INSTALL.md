@@ -6,8 +6,6 @@
 
 **Already know your app?** Go straight to its guide and downloads:
 
-- **[MySword](https://github.com/scottrbailey/lowering-dabar/blob/main/MYSWORD.md)**: Android phones and tablets
-- **[e-Sword](https://github.com/scottrbailey/lowering-dabar/blob/main/ESWORD.md)**: iPhone, iPad and Android
-- **[MyBible MP](https://github.com/scottrbailey/lowering-dabar/blob/main/MYBIBLE.md)**: Windows, Mac, Linux, Android or your browser
-
-_Your browser may suggest installing the GitHub app. You don't need it, or a GitHub account._
+- **[MySword](https://scottrbailey.github.io/lowering-dabar/mysword.html)**: Android phones and tablets
+- **[e-Sword](https://scottrbailey.github.io/lowering-dabar/esword.html)**: iPhone, iPad and Android
+- **[MyBible MP](https://scottrbailey.github.io/lowering-dabar/mybible.html)**: Windows, Mac, Linux, Android or your browser
