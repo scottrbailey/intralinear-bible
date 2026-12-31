@@ -311,15 +311,14 @@ class MySwordReverseInterlinearFormatter(_MySwordXrefMixin, VerseFormatter):
 
 # ============================================================ MyBible
 
-# Between source words that share a column: two no-break spaces, because
+# Between Hebrew words that share a column: two no-break spaces, because
 # MyBible drops ordinary ones there. The marks keep the words left to right.
 # Use such marks nowhere else: MyBible's Windows and web versions draw them as
 # boxes among English, and it sets the direction of each piece of text itself.
 _MYBIBLE_SEPARATOR = '\u200e\u00a0\u00a0\u200e'
-# Greek already runs left to right, and Tahoma and Arial draw the marks there as
-# small arrows. Without anything around them MyBible trims the spaces, so Greek
-# has zero width spaces there, which Tahoma and Roboto both leave blank.
-_MYBIBLE_GREEK_SEPARATOR = '\u200b\u00a0\u00a0\u200b'
+# Greek words share one <n>, because MyBible trims spaces only at its ends. They
+# need no marks for their order, and Windows draws any there as small arrows.
+_MYBIBLE_GREEK_SEPARATOR = '\u00a0\u00a0'
 
 # The tables' marks where editions divide a word differently (Ἁρ¦μαγεδών, μή‿).
 _WORD_DIVISION_RE = re.compile('[¦‿]')
@@ -374,9 +373,13 @@ class MyBibleReverseInterlinearFormatter(_MyBibleXrefMixin, VerseFormatter):
             text = f'<J>{text}</J>'
         return text
 
-    def _source_word(self, sw, first: bool) -> str:
-        separator = _MYBIBLE_GREEK_SEPARATOR if sw.lang == 'G' else _MYBIBLE_SEPARATOR
-        return f"<n>{'' if first else separator}{mybible_text(sw)}</n>{mybible_links(sw)}"
+    def _source_words(self, words: Sequence[SourceWord]) -> str:
+        """The words behind one column's English, with their links."""
+        if all(sw.lang == 'G' for sw in words):
+            text = _MYBIBLE_GREEK_SEPARATOR.join(mybible_text(sw) for sw in words)
+            return f"<n>{text}</n>{''.join(mybible_links(sw) for sw in words)}"
+        return ''.join(f"<n>{_MYBIBLE_SEPARATOR if n else ''}{mybible_text(sw)}</n>{mybible_links(sw)}"
+                       for n, sw in enumerate(words))
 
     def render_verse(self, tokens, header=None, note_id_map=None,
                      xrefs=None, xref_placement=0) -> str:
@@ -400,9 +403,7 @@ class MyBibleReverseInterlinearFormatter(_MyBibleXrefMixin, VerseFormatter):
                     english += self.transform_english(last.english, last.par_class, last.is_red)
                     notes += last.notes
                     i += 1
-                words = ''.join(self._source_word(sw, n == 0)
-                                for n, sw in enumerate(token.source_words))
-                out += f'{english} {words}'
+                out += f'{english} {self._source_words(token.source_words)}'
                 space = ' '
             else:
                 out += english

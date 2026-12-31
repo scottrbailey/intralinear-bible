@@ -247,8 +247,8 @@ it. All of this was found by testing on a device:
 - Ordinary spaces between `<n>` texts disappear; the separator in
   `reverse_interlinear.py` (two no-break spaces) survives, and keeps the words
   left to right.
-  In Greek the marks are zero width spaces (U+200B) instead, because Tahoma and
-  Arial draw direction marks there as small arrows.
+  Greek words that share a column are in one `<n>` instead, with their links after
+  it: Windows drew arrows for direction marks and zero width spaces there.
 - `<m>` is split on hyphens, and only the first part found in the module's own
   `morphology_indications` is explained. So each source word is one key with
   its whole meaning, prefixes and suffixes joined on with `+` and every hyphen
