@@ -2,7 +2,7 @@
 Write a corrected copy of the MySword module of Jeff A. Benner's Ancient Hebrew
 Lexicon of the Bible (AHLB).
 
-It stays the same module, with the same name, fonts and links. What changes:
+It stays the same module, with the same name and fonts. What changes:
 
 - The text and spellings that the module lost from its articles are restored
   from a PDF of the printed book, with the book's layout (see ahlb_book.py).
@@ -10,6 +10,8 @@ It stays the same module, with the same name, fonts and links. What changes:
   '[ar: ...]') become Unicode. They are typed for a font that the module
   doesn't have, so MySword drew most of them wrong.
 - The introduction's lost Greek letters and a few misspellings are fixed.
+- The 16 links to the introduction under every entry, a fifth of the module's
+  size, become one link to a new page that has them.
 
 The module and the book are his (Copyright 2005 Jeff A. Benner) and are not in
 this repository. Needs Pillow and PyMuPDF (pip install pillow pymupdf).
@@ -19,16 +21,25 @@ import argparse
 import re
 import shutil
 import sqlite3
+from collections.abc import Iterable
 from datetime import date
 from pathlib import Path
 
 from ahlb_book import restore_entries
-from build_ahlb_module import DF_LETTERS, ROOT, decode_hebrew, fix_mistakes, hebrew_span, split_entry
+from build_ahlb_module import (
+    DF_LETTERS, LEXICON_TITLE, NOTICE, ROOT, decode_hebrew, fix_mistakes, hebrew_span, split_entry,
+)
 
 VERSION = '1.1'
 _CHANGES = ('Version {}: text, spellings and layout that were missing from version {} restored from the '
-            'printed book, and the [df], [ms] and [ar] spellings changed to Unicode Hebrew.')
+            'printed book, the [df], [ms] and [ar] spellings changed to Unicode Hebrew, and the links to the '
+            'other topics moved to a page of their own.')
 _CSS = '\n.heb{font-size:115%;}'
+
+# The new page's name sorts it before '01-Title Page'.
+ABOUT_PAGE = '00-About this Lexicon'
+_ABOUT_LINK = f"<p>\r\n___________________</p><p><a href='#d{ABOUT_PAGE}'>About this lexicon</a></p>"
+_TOPIC_LINKS_RE = re.compile(r'<p>\s*_{5,}\s*</p>\s*<p>\s*Other Topics:.*\Z', re.S)
 
 # Some notes have their closing bracket inside the span.
 _BRACKET_IN_SPAN_RE = re.compile(r"(<span class='semmod'>[^<\]]*)(\]\s*)</span>")
@@ -41,6 +52,11 @@ def notes_to_unicode(html: str) -> str:
     html = _BRACKET_IN_SPAN_RE.sub(r'\1</span>\2', html)
     return _NOTE_RE.sub(
         lambda note: _TYPED_RE.sub(lambda word: hebrew_span(decode_hebrew(word[1], DF_LETTERS)), note[0]), html)
+
+
+def _about_page(topics: Iterable[str]) -> str:
+    links = ''.join(f"<p><a href='#d{topic}'>{topic.partition('-')[2]}</a></p>" for topic in topics)
+    return f'<h2>{LEXICON_TITLE}</h2><p>Jeff A. Benner</p>{links}<p>{NOTICE}</p>'
 
 
 def build_mysword(source: Path, book: Path, output_path: Path) -> int:
@@ -60,9 +76,13 @@ def build_mysword(source: Path, book: Path, output_path: Path) -> int:
         article = articles.get(word)
         new = html.replace(article, restored[article]) if article else html
         new = notes_to_unicode(fix_mistakes(new))
+        if article:
+            new = _TOPIC_LINKS_RE.sub(lambda _: _ABOUT_LINK, new)
         if new != html:
             changed.append((new, word))
     conn.executemany('UPDATE dictionary SET data = ? WHERE word = ?', changed)
+    conn.execute('INSERT INTO dictionary (word, data) VALUES (?, ?)',
+                 (ABOUT_PAGE, _about_page(word for word in rows if word not in articles)))
 
     old_version, comments, css = conn.execute('SELECT version, comments, customcss FROM details').fetchone()
     conn.execute('UPDATE details SET version = ?, versiondate = ?, comments = ?, customcss = ?',

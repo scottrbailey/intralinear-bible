@@ -122,9 +122,9 @@ _CELLS_SHARE_SPAN_RE = re.compile(r"(<span class='semmod'>[A-Za-z]*)</td><td>([A
 TOPIC_MARK = '\u2042'
 FRONT_PAGE = f'{TOPIC_MARK}AHLB'
 
-_TITLE = 'Ancient Hebrew Lexicon of the Bible'
-_NOTICE = ('Copyright © 2005 Jeff A. Benner. Any part of this book may be copied for '
-           'non-profit educational purposes only, without prior permission.')
+LEXICON_TITLE = 'Ancient Hebrew Lexicon of the Bible'
+NOTICE = ('Copyright © 2005 Jeff A. Benner. Any part of this book may be copied for '
+          'non-profit educational purposes only, without prior permission.')
 _CSS = (' .semear, .semmid, .semlate {font-size:125%;}'
         ' .heb {font-size:115%;}')
 _INDENTS = {'1.8': '&nbsp;' * 4, '3.6': '&nbsp;' * 8}
@@ -297,11 +297,11 @@ def font_css() -> str:
 
 def _front_page(topics: Collection[str]) -> str:
     links = ''.join(f'<p><a href="S:{TOPIC_MARK}{topic}">{topic.partition("-")[2]}</a></p>' for topic in topics)
-    return f'<h2>{_TITLE}</h2><p>Jeff A. Benner</p>{links}<p>{_NOTICE}</p>'
+    return f'<h2>{LEXICON_TITLE}</h2><p>Jeff A. Benner</p>{links}<p>{NOTICE}</p>'
 
 
 def build_module(source: Path, output_path: Path, *,
-                 book: Path | None = None, only: Collection[str] | None = None, title: str = _TITLE,
+                 book: Path | None = None, only: Collection[str] | None = None, title: str = LEXICON_TITLE,
                  front_page: str = '', extra_css: str = '') -> int:
     """Write the lexicon as a MyBible module and return its number of Strong's
     entries. The file name must end in '.dictionary.SQLite3'. `book` is the PDF
@@ -347,7 +347,7 @@ def build_module(source: Path, output_path: Path, *,
         'language':          'en',
         'articles_language': 'en',
         'description':       title,
-        'detailed_info':     f'<h2>{_TITLE}</h2><p>Jeff A. Benner, 2005</p><p>{_NOTICE}</p>',
+        'detailed_info':     f'<h2>{LEXICON_TITLE}</h2><p>Jeff A. Benner, 2005</p><p>{NOTICE}</p>',
         'origin':            ('Jeff A. Benner, Ancient Hebrew Research Center. Converted with his permission from '
                               'the MySword module by https://github.com/scottrbailey/intralinear-bible'),
         'russian_numbering': 'false',

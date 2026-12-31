@@ -17,13 +17,14 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'utils'))
 
 import build_ahlb_mysword  # noqa: E402
-from build_ahlb_mysword import build_mysword, notes_to_unicode  # noqa: E402
+from build_ahlb_mysword import ABOUT_PAGE, build_mysword, notes_to_unicode  # noqa: E402
 
 HEB = '<span class="heb" dir="rtl">{}</span>'
 HEADING = '<p>\n<strong>Strongs #7: AHLB#: 1</strong></p>'
 CUT = "<p>1001) <span class='semmod'>Rxb%</span> ab: F |kjv: dread| str: 7</p>"
 WHOLE = "<p>1001) <span class='semmod'>Rxb</span> ab: Fear: [ms: <span class='semmod'>rVb</span>] |kjv: dread| str: 7</p>"
 FOOTER = "<p>\n___________________</p><p>\nOther Topics:</p><p><a href='#d01-Title Page'>01-Title</a></p>"
+ONE_LINK = "<p>\r\n___________________</p><p><a href='#d00-About this Lexicon'>About this lexicon</a></p>"
 
 
 @pytest.mark.parametrize('note', ['df', 'ms', 'ar'])
@@ -56,13 +57,15 @@ def source(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 def test_build_mysword(source: Path, tmp_path: Path) -> None:
     original = source.read_bytes()
     output = tmp_path / 'new' / 'AHLB.dct.mybible'
-    assert build_mysword(source, tmp_path / 'book.pdf', output) == 2
+    assert build_mysword(source, tmp_path / 'book.pdf', output) == 3
     with sqlite3.connect(output) as conn:
         rows = dict(conn.execute('SELECT word, data FROM dictionary'))
         title, version, _, comments, css = conn.execute('SELECT * FROM details').fetchone()
-    assert rows['H7'] == HEADING + notes_to_unicode(WHOLE) + FOOTER
-    assert rows['H8'] == HEADING + '<p>1002) ac: Go</p>' + FOOTER
+    assert rows['H7'] == HEADING + notes_to_unicode(WHOLE) + ONE_LINK
+    assert rows['H8'] == HEADING + '<p>1002) ac: Go</p>' + ONE_LINK
     assert 'the Θ, Theta' in rows['09-Alphabet']
+    assert "<a href='#d09-Alphabet'>Alphabet</a>" in rows[ABOUT_PAGE]
+    assert '#dH7' not in rows[ABOUT_PAGE]
     assert (title, version) == ('AHLB', '1.1')
     assert comments.startswith('Copyright\nVersion 1.1: ')
     assert css.startswith('.semmod{}')
