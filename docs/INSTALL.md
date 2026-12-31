@@ -61,10 +61,10 @@ The application is free, but requires a $25 "donation" to unlock some configurat
 ### Step 2 — Download the Bible Module
 
 1. On your device, open this link to download the module:
-   - **[BTB-L1.bbl.zip](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/BTB-L1.bbl.zip)** Berean Transliterated Bible - Level 1 
-   - **[BTB-L2.bbl.zip](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/BTB-L2.bbl.zip)** Berean Transliterated Bible - Level 2 
-   - **[BTB-L3.bbl.zip](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/BTB-L3.bbl.zip)** Berean Transliterated Bible - Level 3
-   - **[BRI.bbl.zip](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/BRI.bbl.zip)** Berean Reverse Interlinear Bible (`BRI+`) and its morphology dictionary
+   - **[BTB-L1.bbl.zip](https://github.com/scottrbailey/lowering-dabar/releases/download/mysword/BTB-L1.bbl.zip)** Berean Transliterated Bible - Level 1 
+   - **[BTB-L2.bbl.zip](https://github.com/scottrbailey/lowering-dabar/releases/download/mysword/BTB-L2.bbl.zip)** Berean Transliterated Bible - Level 2 
+   - **[BTB-L3.bbl.zip](https://github.com/scottrbailey/lowering-dabar/releases/download/mysword/BTB-L3.bbl.zip)** Berean Transliterated Bible - Level 3
+   - **[BRI.bbl.zip](https://github.com/scottrbailey/lowering-dabar/releases/download/mysword/BRI.bbl.zip)** Berean Reverse Interlinear Bible (`BRI+`) and its morphology dictionary
 2. When prompted, save the file to your device's **Downloads** folder.
 
 ### Step 3 — Install the Module
@@ -98,10 +98,10 @@ If you want to use the transliterated Bible on iOS, this is your only choice.
 ### Step 2 — Download the Module
 
 1. On your device, open this link to download the module:
-   - **[BTB-L1.zip](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/BTB-L1.zip)** Berean Transliterated Bible - Level 1
-   - **[BTB-L2.zip](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/BTB-L2.zip)** Berean Transliterated Bible - Level 2
-   - **[BTB-L3.zip](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/BTB-L3.zip)** Berean Transliterated Bible - Level 3
-   - **[BRI.zip](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/BRI.zip)** - Berean Reverse Interlinear Bible + RMAC (morphology) dictionary
+   - **[BTB-L1.zip](https://github.com/scottrbailey/lowering-dabar/releases/download/esword/BTB-L1.zip)** Berean Transliterated Bible - Level 1
+   - **[BTB-L2.zip](https://github.com/scottrbailey/lowering-dabar/releases/download/esword/BTB-L2.zip)** Berean Transliterated Bible - Level 2
+   - **[BTB-L3.zip](https://github.com/scottrbailey/lowering-dabar/releases/download/esword/BTB-L3.zip)** Berean Transliterated Bible - Level 3
+   - **[BRI.zip](https://github.com/scottrbailey/lowering-dabar/releases/download/esword/BRI.zip)** - Berean Reverse Interlinear Bible + RMAC (morphology) dictionary
 
 2. Save the file to your device's **Downloads** folder.
 
@@ -120,7 +120,7 @@ The reverse interlinear, `BRI+`, is the only Bible we have for MyBible (there is
 
 ### Step 1 — Download the Module
 
-- **[BRI.mybible.zip](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/BRI.mybible.zip)** Berean Reverse Interlinear Bible (`BRI+`)
+- **[BRI.mybible.zip](https://github.com/scottrbailey/lowering-dabar/releases/download/mybible/BRI.mybible.zip)** Berean Reverse Interlinear Bible (`BRI+`)
 
 ### Step 2 — Install the Module
 
@@ -158,10 +158,10 @@ A daily devotional based on the [Messianic Jewish Alliance of America's](https:/
 - Includes information on major and minor holidays, new moons and fast days
 - MySword and MyBible versions include an interactive calendar with both Gregorian and Hebrew dates
 - 5787 Reading Plan downloads:
-  - **[mjaa-5787.bok.mybible](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/mjaa-5787.bok.mybible)** MySword Reading Plan + Calendar (available under Books)
-  - **[mjaa-5787.dictionary.SQLite3](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/mjaa-5787.dictionary.SQLite3)** MyBible Reading Plan + Calendar. Keep the full file name when you import it. Then open the menu, tap **Open dictionary window** and choose `mjaa-5787`.
-  - **[mjaa-5787.refi](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/mjaa-5787.refi)**  e-Sword Reading Plan + Calendar (available under "Reference").  _Phones and tablets only._
-  - **[mjaa-5787.devi](https://github.com/scottrbailey/intralinear-bible/releases/latest/download/mjaa-5787.devi)**  e-Sword Devotional, **No calendar** (available under "Devotional" or "Today"). _Also works with desktop version of e-Sword._
+  - **[mjaa-5787.bok.mybible](https://github.com/scottrbailey/lowering-dabar/releases/download/mysword/mjaa-5787.bok.mybible)** MySword Reading Plan + Calendar (available under Books)
+  - **[mjaa-5787.mybible.zip](https://github.com/scottrbailey/lowering-dabar/releases/download/mybible/mjaa-5787.mybible.zip)** MyBible Reading Plan + Calendar. Import it like the Bible above, then open the menu, tap **Open dictionary window** and choose `mjaa-5787`.
+  - **[mjaa-5787.refi](https://github.com/scottrbailey/lowering-dabar/releases/download/esword/mjaa-5787.refi)**  e-Sword Reading Plan + Calendar (available under "Reference").  _Phones and tablets only._
+  - **[mjaa-5787.devi](https://github.com/scottrbailey/lowering-dabar/releases/download/esword/mjaa-5787.devi)**  e-Sword Devotional, **No calendar** (available under "Devotional" or "Today"). _Also works with desktop version of e-Sword._
 <img src="assets/mjaa_cal_mysword.jpg" width="360"  alt="Hebrew calendar on MySword"/>
 <img src="assets/mjaa_day_mysword.jpg" width="360"  alt="Daily devotional for MySword"/>
 ---
