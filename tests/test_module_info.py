@@ -8,11 +8,12 @@ from pathlib import Path
 import pytest
 
 import verse_formatter.base as base
-from verse_formatter import (ESwordLemmaDetailFormatter, ESwordLemmaFormatter,
+from verse_formatter import (ESwordForwardInterlinearFormatter, ESwordLemmaDetailFormatter, ESwordLemmaFormatter,
                              ESwordReverseInterlinearFormatter, ESwordScriptFormatter,
                              MySwordLemmaDetailFormatter, MySwordLemmaFormatter,
                              MyBibleForwardInterlinearFormatter,
                              MyBibleReverseInterlinearFormatter,
+                             MySwordForwardInterlinearFormatter,
                              MySwordReverseInterlinearFormatter, MySwordScriptFormatter)
 from verse_formatter.intralinear import L1_DESCRIPTION, L2_DESCRIPTION, L3_DESCRIPTION
 
@@ -22,6 +23,7 @@ BIBLE_FORMATTERS = [
     MySwordLemmaFormatter, MySwordLemmaDetailFormatter, MySwordScriptFormatter,
     MySwordReverseInterlinearFormatter, MyBibleReverseInterlinearFormatter,
     MyBibleForwardInterlinearFormatter,
+    ESwordForwardInterlinearFormatter, MySwordForwardInterlinearFormatter,
 ]
 
 # Basic HTML only: what both apps' info screens render reliably.

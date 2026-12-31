@@ -70,6 +70,14 @@ def test_parenthesis_glued_to_a_marker(tmp_path: Path, cell: str) -> None:
         assert not [text for text in words(db, direction) if 'vvv' in text]
 
 
+def test_marker_left_in_a_translated_cell(tmp_path: Path) -> None:
+    """Regression: "she named vvv him Ben-oni" in Genesis 35:18."""
+    db = _table(tmp_path, {1: ' vvv him '})
+    for direction in MappingDirection:
+        assert 'him' in words(db, direction)
+        assert not [text for text in words(db, direction) if 'vvv' in text]
+
+
 def test_markers_stay_out_of_the_english_order(tmp_path: Path) -> None:
     # ". . ." means "translated with an earlier word". Only the forward
     # interlinear shows it, as "…"; BSB's own "..." is text.

@@ -541,7 +541,7 @@ change) — so it isn't wired into `main.py`.
 python -m heb_devotional.esword [hebrew_year]        # e-Sword .devi
 python -m heb_devotional.esword_book [hebrew_year]   # e-Sword Book .refi
 python -m heb_devotional.mysword [hebrew_year]       # MySword Journal .bok.mybible
-python -m heb_devotional.mybible [hebrew_year]       # MyBible .dictionary.SQLite3
+python -m heb_devotional.mybible [hebrew_year]       # MyBible .dictionary.SQLite3, and its .mybible.zip
 ```
 
 `hebrew_year` is the Hebrew year the cycle's Bereshit falls in — optional,

@@ -172,6 +172,9 @@ _ELLIPSIS_ARTIFACT_BSB_SORTS = {
 _SPACED_ELLIPSIS_PREFIX_RE = re.compile(r'^\.\s*\.\s*\.\s*')
 
 
+_STRAY_VVV_RE = re.compile(r'\bvvv\b\s*')
+
+
 def _strip_ellipsis_artifact(bsb_sort: int, text: str) -> str:
     if bsb_sort in _ELLIPSIS_ARTIFACT_BSB_SORTS:
         return _SPACED_ELLIPSIS_PREFIX_RE.sub('', text)
@@ -598,6 +601,10 @@ def import_bsb_table(tsv_path: Path, db_path: Path, batch_size: int = 5000) -> N
             beg_quote = _strip_reftext_marker(cols[COL_BEGQ] or None)
             if bsb_version.replace(' ', '') == '(vvv':
                 bsb_version, beg_quote = 'vvv', f"{beg_quote or ''}("
+            elif bsb_version != 'vvv':
+                # Genesis 35:18's "vvv him": a marker left in a cell that has
+                # its own translation, so there is nothing to continue.
+                bsb_version = _STRAY_VVV_RE.sub('', bsb_version)
             if bsb_version == '-':
                 gloss_type, english = 'untranslated', None
             elif bsb_version == '. . .':

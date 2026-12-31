@@ -19,7 +19,7 @@
 - **`--mode all`** builds every mode a format has.
 - **The Hebrew-calendar reading plan for MyBible** (`heb_devotional/mybible.py`):
   the MySword version's linked calendar and day pages, as a MyBible dictionary
-  module, `mjaa-<year>.dictionary.SQLite3`.
+  module, `mjaa-<year>.dictionary.SQLite3`, and zipped for the registry.
 - **A key to the calendar's colors** on the reading plan's Index page, in
   MySword and MyBible.
 - **Per-mode settings** (`modes` in `config.yaml`, `mode_settings.py`). The
@@ -117,6 +117,8 @@
   untranslated, `…` if the English is under another word. They were blank.
 
 ### Fixed
+- **`BFI+` has its own "about" page in e-Sword and MySword**, instead of two
+  lines that called it an inline transliteration.
 - **Directional *he* explained as "her".** The ending of "to the ground",
   "northward" or *shammah* ("there") was a 3rd person feminine suffix on 787
   nouns and adverbs. It is now `DIR`, as it is on the 295 place names that had
@@ -129,7 +131,7 @@
   every module: the tables keep them in their "End text" column, which was
   imported but never printed. It also held "[of silver]" in Exodus 38:28 and
   "Then she tightened [it]" in Judges 16:14.
-- **A stray "vvv"** in Luke 9:33 and Acts 4:36. This one needs
+- **A stray "vvv"** in Genesis 35:18, Luke 9:33 and Acts 4:36. This one needs
   `utils/import_bsb_table.py` re-run, then `utils/import_lemma_table.py`.
 - **Dead morphology links in the interlinears.** A word whose parsing couldn't
   be resolved was tagged with BSB's raw text (`Interjection `, ` 1cs`). A

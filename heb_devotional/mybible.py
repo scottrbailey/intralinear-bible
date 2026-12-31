@@ -23,6 +23,7 @@ each cycle's module can be installed beside the last.
 
 import re
 import sqlite3
+import zipfile
 from pathlib import Path
 
 from verse_formatter import MYBIBLE_BOOKS
@@ -102,6 +103,16 @@ def generate_dictionary(reading_plan_path: Path, hebrew_year: int, output_path: 
     return sum(page.day is not None for page in pages)
 
 
+
+def zip_dictionary(path: Path) -> Path:
+    """Zip a finished dictionary module beside it, as mjaa-<year>.mybible.zip:
+    MyBible's module registries only take zips. Returns the archive's path."""
+    zip_path = path.with_name(path.name.replace('.dictionary.SQLite3', '.mybible.zip'))
+    with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zf:
+        zf.write(path, arcname=path.name)
+    return zip_path
+
+
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description="Generate the MJAA MyBible dictionary-format reading plan.")
@@ -123,4 +134,5 @@ if __name__ == "__main__":
             "keyed to Simchat Torah through Simchat Torah."
         ),
     )
-    print(f"Wrote {count} day pages to output/mybible/{output_path.name}")
+    print(f"Wrote {count} day pages to {output_path}")
+    print(f"Zipped it to {zip_dictionary(output_path)}")

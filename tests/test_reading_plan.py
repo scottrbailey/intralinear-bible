@@ -11,6 +11,7 @@ import json
 import re
 import sqlite3
 import sys
+import zipfile
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -21,7 +22,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "utils"))
 
 from heb_devotional import mysword  # noqa: E402
-from heb_devotional.mybible import convert_links, generate_dictionary  # noqa: E402
+from heb_devotional.mybible import convert_links, generate_dictionary, zip_dictionary  # noqa: E402
 from heb_devotional.reading_plan import (  # noqa: E402
     _book_name_to_abbrev, build_day_entries, check_plan_fits_cycle,
     derive_week_saturdays, load_reading_plan, plan_path_for_year,
@@ -233,6 +234,11 @@ def test_mybible_dictionary(weeks: dict, tmp_path: Path, monkeypatch: pytest.Mon
     links = set(re.findall(r'href="([^"]+)"', "".join(pages.values())))
     assert all(link.startswith(("S:", "B:")) for link in links)
     assert {link[2:] for link in links if link.startswith("S:")} <= pages.keys()
+
+    archive = zip_dictionary(path)
+    assert archive == tmp_path / "mjaa-5787.mybible.zip"   # the name in the registry's download link
+    with zipfile.ZipFile(archive) as zf:
+        assert zf.namelist() == [path.name] and zf.read(path.name) == path.read_bytes()
 
 
 # ── MJAA page importer ──────────────────────────────────────────────────────

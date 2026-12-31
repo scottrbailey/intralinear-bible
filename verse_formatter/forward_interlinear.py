@@ -91,6 +91,7 @@ fib eng {text-align:center; padding-top:0.2em; color:#808080;}
 class ESwordForwardInterlinearFormatter(_ESwordXrefMixin, VerseFormatter):
     abbreviation   = "BFI+"
     module_name    = "Berean Forward Interlinear Bible"
+    info_file      = "BFI.html"
     file_extension = ".bbli"
     css            = _ESWORD_FORWARD_INTERLINEAR_CSS
     bracket_replacement = ('<i>', '</i>')
@@ -157,6 +158,7 @@ _MYSWORD_FORWARD_INTERLINEAR_RULES = ""  # GBF tags handled natively by MySword
 class MySwordForwardInterlinearFormatter(_MySwordXrefMixin, VerseFormatter):
     abbreviation   = "BFI+"
     module_name    = "Berean Forward Interlinear Bible"
+    info_file      = "BFI.html"
     file_extension = ".bbl.mybible"
     css            = _MYSWORD_FORWARD_INTERLINEAR_CSS
     verse_rules    = _MYSWORD_FORWARD_INTERLINEAR_RULES
