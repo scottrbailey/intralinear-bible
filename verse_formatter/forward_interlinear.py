@@ -220,6 +220,7 @@ class MyBibleForwardInterlinearFormatter(_MyBibleXrefMixin, VerseFormatter):
                       "Strong's numbers and grammar)")
     info_file      = "BFI_MyBible.html"
     history_file   = "BFI_MyBible.history.txt"
+    style_file     = "mybible_forward.style.json"    # Tahoma for Hebrew and Greek
     summary        = ("The Hebrew, Aramaic and Greek text in its own word order, with the English of the "
                       "Berean Standard Bible, Strong's number and grammar of each word.")
     file_extension = ".SQLite3"

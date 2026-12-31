@@ -259,14 +259,18 @@ it. All of this was found by testing on a device:
 - There, a heading's links and the text between them are laid out separately,
   so brackets and semicolons end up on the wrong side.
 - `<t>` (poetry) does nothing, and `<br/>` inside `<n>` breaks the layout.
-- `data/mybible.style.json` is the appearance style, exported from MyBible. The
-  zip carries it as `user/styles/BRI+.style.json`, named in the module's
-  `associated_theme`. MyBible selects it for the module only when that is
-  downloaded from a registry, and then takes its fonts, sizes and italics but
-  not its colors (web version 6.2.0). Only `BRI+` has one: its
-  explanation row is Hebrew, too small to read the vowel points by default, while
-  `BFI+`'s is English. Never share a style between modules, because deleting a
-  module also deletes the style it brought.
+- `data/mybible.style.json` (`BRI+`) and `data/mybible_forward.style.json`
+  (`BFI+`) are appearance styles, based on MyBible's Material 1. A zip carries its
+  own as `user/styles/BRI+.style.json`, named in the module's `associated_theme`.
+  MyBible selects it for the module only when that is downloaded from a registry,
+  and then takes its fonts, sizes and italics but not its colors (web version
+  6.2.0). Never share one between modules, because deleting a module also deletes
+  the style it brought.
+- Lines that can hold Hebrew or Greek use Tahoma, the font MyBible brings along.
+  `sans` has no accented Greek on the web (boxes) and a hairline Hebrew.
+- `<n>` takes `interlinear_explanation_text_style` with Interlinear format on and
+  `note_text_style` with it off. In the style editor both are "Explanation",
+  under "Interlinear mode" and "Verse special text".
 
 - The list of modules shows `description` beside a module's name (the
   formatter's `list_title`), so it says what the module has in it.
@@ -359,6 +363,7 @@ intralinear-bible/
     │                           #   {{placeholders}} filled by VerseFormatter.module_info();
     │                           #   *.history.txt: MyBible's change history, see MyBible (MP) notes
     ├── mybible.style.json      # MyBible's appearance style for BRI+
+    ├── mybible_forward.style.json   # The same for BFI+
     └── translit_reviewed.yaml  # audit patterns already reviewed (see Checking transliteration)
 ```
 

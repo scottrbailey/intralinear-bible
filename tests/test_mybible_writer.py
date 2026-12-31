@@ -166,26 +166,26 @@ class TestModule:
             assert zf.namelist() == ['BRI+.SQLite3', 'BRI+.commentaries.SQLite3',
                                      'user/styles/BRI+.style.json']
 
-    def test_the_module_names_the_style_in_its_zip(self, tmp_path: Path) -> None:
-        writer = build(tmp_path, VERSES)
+    @pytest.mark.parametrize('cls,lines', [
+        # The lines that hold the original text, with Interlinear format on and off
+        (MyBibleReverseInterlinearFormatter, ('note_text_style', 'interlinear_explanation_text_style')),
+        (MyBibleForwardInterlinearFormatter, ('verse_text_style', 'words_of_jesus_text_style')),
+    ])
+    def test_the_module_names_the_style_in_its_zip(self, tmp_path: Path, cls: type,
+                                                   lines: tuple[str, ...]) -> None:
+        writer = build(tmp_path, VERSES, cls)
         [(name,)] = rows(writer.output_path, "SELECT value FROM info WHERE name='associated_theme'")
+        assert name == cls.abbreviation
         [archive] = zip_outputs([writer])
         with zipfile.ZipFile(archive) as zf:
             style = json.loads(zf.read(f'user/styles/{name}.style.json'))
         assert style['kind'] == 'mybible.appearance_style'
-        # The lines that can hold Hebrew, which has no italics
-        assert not any(style['bible'][line]['italic'] for line in (
-            'verse_text_style', 'note_text_style',
-            'interlinear_explanation_text_style', 'interlinear_lexeme_text_style'))
+        for line in (*lines, 'interlinear_lexeme_text_style'):
+            assert not style['bible'][line]['italic']               # Hebrew has no italics
+            # Regression: boxes for accented Greek in MyBible's default font
+            assert style['bible'][line]['font_name'] == 'Tahoma'
         # The footnotes module has no style of its own
         assert not rows(writer.footnotes_path, "SELECT * FROM info WHERE name='associated_theme'")
-
-    def test_the_forward_interlinear_has_no_style(self, tmp_path: Path) -> None:
-        writer = build(tmp_path, VERSES, MyBibleForwardInterlinearFormatter)
-        assert not rows(writer.output_path, "SELECT * FROM info WHERE name='associated_theme'")
-        [archive] = zip_outputs([writer])
-        with zipfile.ZipFile(archive) as zf:
-            assert zf.namelist() == ['BFI+.SQLite3', 'BFI+.commentaries.SQLite3']
 
     def test_books_and_verses(self, tmp_path: Path) -> None:
         path = build(tmp_path, VERSES).output_path

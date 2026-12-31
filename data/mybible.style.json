@@ -95,7 +95,7 @@
             "italic": false
         },
         "note_text_style": {
-            "font_name": "sans",
+            "font_name": "Tahoma",
             "size_dp": 18.0,
             "color": {
                 "day": "#01355a",
@@ -363,7 +363,7 @@
         "interlinear_vertical_space": 10.0,
         "interlinear_horizontal_space": 16.0,
         "interlinear_lexeme_text_style": {
-            "font_name": "sans",
+            "font_name": "Tahoma",
             "size_dp": 14.0,
             "color": {
                 "day": "#202622",
@@ -373,7 +373,7 @@
             "italic": false
         },
         "interlinear_transliteration_text_style": {
-            "font_name": "sans",
+            "font_name": "Tahoma",
             "size_dp": 14.0,
             "color": {
                 "day": "#202622",
@@ -383,7 +383,7 @@
             "italic": true
         },
         "interlinear_pronunciation_text_style": {
-            "font_name": "sans",
+            "font_name": "Tahoma",
             "size_dp": 14.0,
             "color": {
                 "day": "#202622",
@@ -423,7 +423,7 @@
             "italic": false
         },
         "interlinear_explanation_text_style": {
-            "font_name": "sans",
+            "font_name": "Tahoma",
             "size_dp": 18.0,
             "color": {
                 "day": "#1a527a",
