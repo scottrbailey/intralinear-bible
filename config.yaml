@@ -1,5 +1,5 @@
 # Intralinear Bible Pipeline Configuration
-# Run: python main.py [--format esword|mysword|mybible|osis|all] [--mode intralinear|reverse|forward|L1|L2|L3|all]
+# Run: python main.py [--format esword|mysword|mybible|osis|all] [--mode intralinear|reverse|forward|interlinear|L1|L2|L3|all]
 
 # ── Module identity ──────────────────────────────────────────
 version: "1.1.7"

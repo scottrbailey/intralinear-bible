@@ -27,9 +27,12 @@ BTB = {'BTB-L1', 'BTB-L2', 'BTB-L3'}
     ('osis', 'all', [('osis', 'intralinear')]),
     # One mode for every format that has it
     ('all', 'forward', [('esword', 'forward'), ('mysword', 'forward'), ('mybible', 'forward')]),
+    ('all', 'interlinear', [('esword', 'reverse'), ('esword', 'forward'), ('mysword', 'reverse'),
+                            ('mysword', 'forward'), ('mybible', 'reverse'), ('mybible', 'forward')]),
     ('all', 'L2', [('esword', 'L2'), ('mysword', 'L2')]),
     # A single format falls back to what it has
     ('mybible', 'L1', [('mybible', 'reverse')]),
+    ('osis', 'interlinear', [('osis', 'intralinear')]),
 ])
 def test_plan_builds(fmt: str, mode: str | None, expected: list[tuple[str, str]]) -> None:
     assert plan_builds(fmt, mode) == expected
@@ -66,10 +69,16 @@ def test_html_samples_only_on_request(tmp_path: Path, monkeypatch: pytest.Monkey
         'esword/BRI.bbli', 'esword/sample_esword_BRI.html'}
 
 
-@pytest.mark.parametrize('name', ['forward', 'fwd', 'interlinear', 'inter'])
-def test_forward_goes_by_its_old_name_too(name: str, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize('name,mode', [
+    ('fwd', 'forward'), ('rev', 'reverse'), ('inter', 'interlinear'), ('interlinear', 'interlinear')])
+def test_mode_short_names(name: str, mode: str, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(sys, 'argv', ['main.py', '--mode', name])
-    assert main.parse_args().render_mode == 'forward'
+    assert main.parse_args().render_mode == mode
+
+
+def test_interlinear_builds_both_directions(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    assert run(tmp_path, monkeypatch, '--format', 'mysword', '--mode', 'interlinear') == {
+        'mysword/BRI.bbl.mybible', 'mysword/BFI.bbl.mybible'}
 
 
 def test_each_format_has_its_own_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

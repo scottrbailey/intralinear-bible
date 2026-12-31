@@ -6,8 +6,15 @@ CSS and VerseRules come from the injected VerseFormatter.
 """
 
 from datetime import date
+from pathlib import Path
 
+from grammar_links import GREEK_BOOK, HEBREW_BOOK
 from sqlite_writer import SQLiteBibleWriter
+from verse_formatter import MySwordForwardInterlinearFormatter, MySwordReverseInterlinearFormatter
+
+# unfoldingWord's grammars, which the interlinears' dictionaries link to
+# (grammar_links.py). Not in the repository: copy them there from MySword.
+GRAMMAR_DIR = Path(__file__).resolve().parent / 'local'
 
 
 class MySwordWriter(SQLiteBibleWriter):
@@ -21,6 +28,15 @@ class MySwordWriter(SQLiteBibleWriter):
         self._note_counter    = 0
         self._current_chapter = None
         self._rtl_ot = rtl_ot
+
+    @property
+    def zip_extras(self) -> dict[str, Path]:
+        """The grammar books, for an interlinear."""
+        if not isinstance(self.profile, (MySwordForwardInterlinearFormatter,
+                                         MySwordReverseInterlinearFormatter)):
+            return {}
+        names = [f'{book}.bok.mybible' for book in (HEBREW_BOOK, GREEK_BOOK)]
+        return {name: GRAMMAR_DIR / name for name in names}
 
     def add_verse(self, osis_ref: str, tokens: list,
                   header: str = None, xrefs: dict = None) -> None:

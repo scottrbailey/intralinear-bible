@@ -41,7 +41,8 @@
 - **Grammar links in MySword's `BRI+` and `BFI+` dictionaries**
   (`grammar_links.py`): the terms in a definition open their pages in
   unfoldingWord's HebrewGrammar and GreekGrammar, the books that come with
-  BIB+. Without the books, the links do nothing. Greek's aorist and present
+  BIB+. `--zip` adds the books to both modules' archives if they are in
+  `local/`, and warns if not. Without the books, the links do nothing. Greek's aorist and present
   have no link, because their pages are unfinished drafts.
 
 ### Changed
@@ -65,7 +66,8 @@
   `--format osis`. It now includes `BFI+`, and follows `--mode` instead of
   ignoring it.
 - **`--mode interlinear` is now `--mode forward`**, also under `modes` in
-  `config.yaml`. The old name still works on the command line.
+  `config.yaml`. On the command line, `interlinear` now builds both the
+  reverse and the forward one.
 - **HTML samples are only written with `--sample`.**
 - **Each format's files go to a folder of their own**: `output/esword`,
   `output/mysword`, `output/mybible` and `output/osis`. The reading plans go there too.

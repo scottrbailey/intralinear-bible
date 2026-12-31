@@ -20,9 +20,10 @@ Usage:
                 forward       forward interlinear: source words in their own
                               reading order, English below. Table composer
                               only (AlignmentComposer's SOURCE_TO_TARGET join
-                              isn't implemented yet). "interlinear" works too
+                              isn't implemented yet)
                 reverse       reverse interlinear: English-primary columns,
                               source words below
+                interlinear   reverse and forward together, BRI+ and BFI+
                 all           every mode the format has
                 --format all builds every mode if --mode isn't given, and
                 skips a format that doesn't have the mode (MyBible has no
@@ -44,7 +45,9 @@ Usage:
                 output/mysword/BTB-L1.bbl.zip for MySword's BTB-L1.bbl.mybible;
                 MyBible's two files go together in BRI.mybible.zip,
                 and an interlinear's morphology dictionary with its module),
-                alongside the originals.
+                alongside the originals. MySword's interlinears also get the
+                grammars their dictionaries link to, HebrewGrammar.bok.mybible
+                and GreekGrammar.bok.mybible, if they are in local/.
 
     --sample    Also write sample_{format}_{module}.html for each module: its
                 CSS and first verse per testament, to look at in a browser.
@@ -63,7 +66,7 @@ Examples:
     python main.py
     python main.py config_nt.yaml --format mysword
     python main.py --format all
-    python main.py --format all --mode forward --zip
+    python main.py --format all --mode interlinear --zip
     python main.py --composer table
     python main.py --format mysword --zip
     python main.py --format mysword --mode L2 --test
@@ -166,7 +169,8 @@ def parse_args():
         default=None,
         help="Render mode (default: intralinear, which builds all three BTB "
              "tiers together; with --format all, every mode); "
-             "L1/L2/L3 build a single tier alone; 'all' builds every mode "
+             "L1/L2/L3 build a single tier alone; 'interlinear' builds "
+             "reverse and forward together; 'all' builds every mode "
              "the format has",
     )
     parser.add_argument(
@@ -199,8 +203,10 @@ def parse_args():
     # Normalize aliases
     if args.render_mode == 'intra':
         args.render_mode = 'intralinear'
-    elif args.render_mode in ('fwd', 'interlinear', 'inter'):
+    elif args.render_mode == 'fwd':
         args.render_mode = FORWARD
+    elif args.render_mode == 'inter':
+        args.render_mode = INTERLINEAR
     elif args.render_mode == 'rev':
         args.render_mode = 'reverse'
 
@@ -219,6 +225,8 @@ FORMAT_MODES = {
 }
 ALL_FORMATS = ('esword', 'mysword', 'mybible')   # --format all
 BTB_LEVELS  = ('L1', 'L2', 'L3')
+INTERLINEAR = 'interlinear'                      # --mode for both of these
+INTERLINEAR_MODES = (REVERSE, FORWARD)
 
 
 def plan_builds(output_format: str, render_mode: str | None) -> list[tuple[str, str]]:
@@ -228,10 +236,13 @@ def plan_builds(output_format: str, render_mode: str | None) -> list[tuple[str, 
         return (INTRALINEAR if mode in BTB_LEVELS else mode) in FORMAT_MODES[fmt]
 
     if output_format == 'all':
-        modes = MODES if render_mode in (None, 'all') else (render_mode,)
+        modes = (MODES if render_mode in (None, 'all') else
+                 INTERLINEAR_MODES if render_mode == INTERLINEAR else (render_mode,))
         return [(fmt, mode) for fmt in ALL_FORMATS for mode in modes if has(fmt, mode)]
     if render_mode == 'all':
         return [(output_format, mode) for mode in FORMAT_MODES[output_format]]
+    if render_mode == INTERLINEAR and has(output_format, REVERSE):
+        return [(output_format, mode) for mode in INTERLINEAR_MODES]
     if render_mode is None or not has(output_format, render_mode):
         render_mode = FORMAT_MODES[output_format][0]
     return [(output_format, render_mode)]
@@ -352,8 +363,8 @@ def zip_outputs(writers: list) -> list[Path]:
     """Zip each writer's finished module into its own archive beside it (see
     BibleWriter.zip_name). One module's formats share an abbreviation, so the
     names keep their archives apart. An interlinear's archive also gets its
-    morphology dictionary, built here and put beside the module. Returns the
-    archives' paths."""
+    morphology dictionary, built here and put beside the module, and any
+    writer.zip_extras. Returns the archives' paths."""
     dictionaries = [dictionary_file(getattr(writer, 'profile', None)) for writer in writers]
     if any(dictionaries):
         with TemporaryDirectory() as folder:
@@ -363,6 +374,7 @@ def zip_outputs(writers: list) -> list[Path]:
                     shutil.copyfile(built[dictionary], writer.output_path.with_name(dictionary))
 
     zips = []
+    missing: dict[Path, None] = {}    # in order, each once
     for writer, dictionary in zip(writers, dictionaries):
         files = list(writer.output_files)
         if dictionary:
@@ -371,10 +383,14 @@ def zip_outputs(writers: list) -> list[Path]:
         with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zf:
             for path in files:
                 zf.write(path, arcname=path.name)
-            for name, path in writer.zip_extras.items():
+            extras = {name: path for name, path in writer.zip_extras.items() if path.exists()}
+            for name, path in extras.items():
                 zf.write(path, arcname=name)
-        print(f"Zipped {', '.join(p.name for p in files)} to {zip_path}")
+            missing |= {path: None for path in writer.zip_extras.values() if not path.exists()}
+        print(f"Zipped {', '.join([*(p.name for p in files), *extras])} to {zip_path}")
         zips.append(zip_path)
+    for path in missing:
+        print(f"WARNING: {path} not found -- left out of the zip files.")
     return zips
 
 
@@ -421,7 +437,7 @@ def main():
 
     settings = config['mode_settings']
     builds   = plan_builds(args.output_format, args.render_mode)
-    if len(builds) > 1 and args.render_mode in (None, 'all') and config['composer'] != 'table':
+    if len(builds) > 1 and args.render_mode in (None, 'all', INTERLINEAR) and config['composer'] != 'table':
         print("WARNING: leaving out the forward interlinear (BFI+), which needs the 'table' composer.")
         builds = [(fmt, mode) for fmt, mode in builds if mode != FORWARD]
     for mode in MODES:

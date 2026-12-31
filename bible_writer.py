@@ -33,7 +33,8 @@ class BibleWriter(ABC):
 
     @property
     def zip_extras(self) -> dict[str, Path]:
-        """Files that only the release archive carries, by their path in it."""
+        """Files that only the release archive carries, by their path in it.
+        One that doesn't exist is left out, with a warning."""
         return {}
 
     @abstractmethod

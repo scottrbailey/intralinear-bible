@@ -136,7 +136,8 @@ python main.py --format all --mode forward  # BFI+ for all three
 python main.py --format mysword --mode all  # every MySword module
 python main.py --format esword --mode rev   # e-Sword reverse interlinear
 python main.py --format mybible             # MyBible BRI+
-python main.py --format mybible --mode forward   # MyBible BFI+ ("interlinear" works too)
+python main.py --format mybible --mode forward   # MyBible BFI+
+python main.py --format all --mode interlinear --zip   # BRI+ and BFI+ for all three, zipped
 python main.py my_config.yaml --format osis
 python main.py --composer alignment         # force the live join even if table_db exists
 python main.py --format mysword --mode L2 --test   # Genesis 1 + Matthew 1-5, fast iteration
@@ -145,6 +146,11 @@ python main.py --sample                     # also an HTML sample of each module
 
 `--format all` leaves out a mode for the formats that don't have it: MyBible
 has no BTB levels. `FORMAT_MODES` in `main.py` lists what each one has.
+
+With `--zip`, MySword's interlinears also carry the two grammars their
+dictionaries link to. Copy `HebrewGrammar.bok.mybible` and
+`GreekGrammar.bok.mybible` (MySword installs them with `BIB+`) to `local/`; a
+missing one is left out with a warning. They are unfoldingWord's, CC BY-SA 4.0.
 
 Output files are written to a folder per format (`esword`, `mysword`, `mybible`,
 `osis`) in the directory set in `config.yaml → output.dir`.
