@@ -93,7 +93,7 @@ def test_misnested_tags_are_repaired() -> None:
 
 
 def test_word_in_two_spans_is_joined() -> None:
-    assert '>ששׂה<' in convert_html("<span class='semmod'>ew</span><span class='semmod'>S</span>")
+    assert '>אשׂה<' in convert_html("<span class='semmod'>ew</span><span class='semmod'>a</span>")
 
 
 def test_indents_become_spaces() -> None:
@@ -214,3 +214,20 @@ def test_build_module_only_some_entries(source: Path, tmp_path: Path) -> None:
     assert build_module(source, output, only=['H1']) == 1
     with pytest.raises(ValueError, match='H9'):
         build_module(source, output, only=['H9'])
+
+
+@pytest.mark.parametrize('note', ['df', 'ms', 'ar'])
+def test_spelling_notes_use_their_own_letters(note: str) -> None:
+    html = convert_html(f"<p><span class='semmod'>eh%</span> [{note}: <span class='semmod'>hx</span>] "
+                        "<span class='semmod'>eh%</span></p>")
+    assert [part.split('<')[0] for part in html.split('dir="rtl">')[1:]] == ['חה', 'חה', 'חה']
+
+
+@pytest.mark.parametrize('source, fixed', [
+    ('|kjv: ee, chase, fain|', '|kjv: flee, chase, fain|'),
+    ('became the Greek G (a reversal of', 'became the Greek Γ (a reversal of'),
+    ('letter became the T, Theta, in', 'letter became the Θ, Theta, in'),
+    ("(<span class='semmod'>S</span>) and called a", '(<span class="heb" dir="rtl">שׁ</span>) and called a'),
+])
+def test_small_repairs(source: str, fixed: str) -> None:
+    assert fixed in convert_html(f'<p>{source}</p>')

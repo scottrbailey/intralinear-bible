@@ -23,10 +23,12 @@ What changes on the way:
 - A root's article, which the source repeats for each of its Strong's
   numbers, is stored once as a content fragment and included in each entry.
 - Greek letters that the source lost in the introduction are restored.
+- With a PDF of the printed book, so is the text that the source lost from its
+  articles (see ahlb_book.py). Without it the module has gaps.
 - The links to the introduction's pages under every entry become one link.
 
-Needs Pillow (pip install pillow).
-Usage: python utils/build_ahlb_module.py AHLB.dct.mybible fonts/ [output file]
+Needs Pillow, and PyMuPDF for the book (pip install pillow pymupdf).
+Usage: python utils/build_ahlb_module.py AHLB.dct.mybible fonts/ [output file] [--book book.pdf]
 """
 import argparse
 import base64
@@ -55,7 +57,7 @@ _MAIN = dict(zip('abcdefghiklmnopqrstuwxyz', 'א ב ג ד ה ו ע ח י כ ל �
 _FINALS = {'K': 'ך', 'M': 'ם', 'N': 'ן', 'P': 'ף'}
 MAIN_LETTERS = _MAIN | {k.upper(): v for k, v in _MAIN.items()} | _FINALS | {'Y': 'ץ'}
 
-# The letters of the [df: ...] spellings, found by matching them with the
+# The letters of the [df: ...], [ms: ...] and [ar: ...] spellings, found by matching them with the
 # spellings of their Strong's numbers.
 DF_LETTERS = dict(zip('abgdhwzxjyklmnoepuqrRsSvVt',
                       'א ב ג ד ה ו ז ח ט י כ ל מ נ ס ע פ צ ק ר ר ש ש ש שׂ ת'.split())) | _FINALS | {'U': 'ץ'}
@@ -74,6 +76,12 @@ _FIXES = {
     "<span class='semmod'>a<strong>o </strong>l.w</span>": _hebrew_span('וְלֹא'),
     "[df: <span class='semmod'>Pc</span>]": f"[df: {_hebrew_span('גף')}]",
     "<span class='semmod'>xwq</span> <span class='semmod'>xqp</span>": _hebrew_span('פקח קוח'),
+    "<span class='semmod'>ew</span><span class='semmod'>S</span><span class='semmod'></td>"
+    "<td>ex</span><span class='semmod'>S</span><span class='semmod'></span></td>":
+        f"{_hebrew_span('שׁשׂה')}</td><td>{_hebrew_span('שׁסה')}</td>",
+    "<span class='semmod'>ew</span><span class='semmod'>S</span>": _hebrew_span('שׁשׂה'),
+    "(<span class='semmod'>S</span>) and called": f"({_hebrew_span('שׁ')}) and called",
+    '|kjv: ee, chase': '|kjv: flee, chase',
     "<span class='semmod'>lfb</span></td><td>ba`al": _hebrew_span('בעל') + '</td><td>ba`al',
 }
 
@@ -88,6 +96,8 @@ _GREEK = {
     '<td>G?µ?µµaf</td>': '<td>Γομορρας</td>',
     '<td>Gs?a?</td>': '<td>Γαζαν</td>',
     '<td>F????</td>': '<td>Φογωρ</td>',
+    'became the Greek G (a reversal': 'became the Greek Γ (a reversal',
+    'became the T, Theta': 'became the Θ, Theta',
     'to become the letter ß': 'to become the letter β',
     'origin of the Greek letter ?, The Roman D': 'origin of the Greek letter Δ, The Roman D',
     'to become the ? (reversed': 'to become the Ε (reversed',
@@ -130,6 +140,7 @@ _ROW_EDGE_RE = re.compile(r'</?tr[^>]*>')
 _CELL_RE = re.compile(r'<t[dh][^>]*>(.*?)</t[dh]>', re.S)
 _PICTURE_RE = re.compile(r'<img src="data:image/\w+;base64,([^"]+)"[^>]*>')
 _TABLE_PARTS = frozenset({'tr', 'td', 'th'})
+_DF_NOTES = ('[df:', '[ms:', '[ar:')
 _VOID_TAGS = frozenset({'br', 'hr', 'img'})
 _ENTRY_RE = re.compile(r'\s*(<p>.*?</p>)(.*?)(?:<p>\s*_{5,}.*)?\Z', re.S)
 
@@ -188,7 +199,7 @@ class _Converter(HTMLParser):
             return
         if css_class in FONTS:
             data = data.replace('%', '')
-        start, end = data.rfind('[df:'), data.rfind(']')
+        start, end = max(data.rfind(note) for note in _DF_NOTES), data.rfind(']')
         if start != end:
             self._in_df = start > end
         self.out.append(escape(data, quote=False))
@@ -282,11 +293,11 @@ def _front_page(topics: Collection[str]) -> str:
 
 
 def build_module(source: Path, output_path: Path, *,
-                 only: Collection[str] | None = None, title: str = _TITLE,
+                 book: Path | None = None, only: Collection[str] | None = None, title: str = _TITLE,
                  front_page: str = '', extra_css: str = '') -> int:
     """Write the lexicon as a MyBible module and return its number of Strong's
-    entries. The file name must end in '.dictionary.SQLite3'. For a test
-    module, `only` limits it to some of the source's entries and `front_page`
+    entries. The file name must end in '.dictionary.SQLite3'. `book` is the PDF
+    to restore the source's lost text from. For a test module, `only` limits it to some of the source's entries and `front_page`
     and `extra_css` add to the front page and the style."""
     with sqlite3.connect(f'{source.resolve().as_uri()}?mode=ro', uri=True) as src:
         rows = src.execute('SELECT word, data FROM dictionary ORDER BY rowid').fetchall()
@@ -296,6 +307,11 @@ def build_module(source: Path, output_path: Path, *,
         rows = [row for row in rows if row[0] in only]
     entries = {word: split_entry(html) for word, html in rows if re.fullmatch(r'H\d+', word)}
     topics = {word: html for word, html in rows if word not in entries}
+
+    if book is not None:
+        from ahlb_book import restore_entries   # needs PyMuPDF, which nothing else here does
+        restored = restore_entries({article for _, article in entries.values()}, book)
+        entries = {word: (heading, restored[article]) for word, (heading, article) in entries.items()}
 
     uses = Counter(article for _, article in entries.values())
     fragments = {article: f'root-{i}' for i, article in enumerate((a for a, n in uses.items() if n > 1), 1)}
@@ -358,6 +374,7 @@ if __name__ == '__main__':
     parser.add_argument('fonts', type=Path, help='folder with semear.ttf, semmid.ttf and semlate.ttf')
     parser.add_argument('output', type=Path, nargs='?',
                         default=ROOT / 'output' / 'mybible' / 'AHLB.dictionary.SQLite3')
+    parser.add_argument('--book', type=Path, help='PDF of the printed book, to restore lost text from')
     args = parser.parse_args()
-    print(f'Wrote {build_module(args.source, args.output)} entries to {args.output}')
+    print(f'Wrote {build_module(args.source, args.output, book=args.book)} entries to {args.output}')
     print(f'Bundled it as {bundle_module(args.output, args.fonts)}')
