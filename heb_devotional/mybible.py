@@ -38,7 +38,7 @@ _CSS = (
 )
 
 # Shown by the document icon in MyBible's list of modules, newest first.
-_HISTORY = '2026-12-27\nFirst version for MyBible.'
+_HISTORY = '2026-12-30\nFirst version for MyBible.'
 
 # After the title in that list, which shows the module's `description`.
 _CONTENTS = 'weekly Torah portions, Bible in a Hebrew year, holidays and calendar'
@@ -86,7 +86,7 @@ def generate_dictionary(reading_plan_path: Path, hebrew_year: int, output_path: 
         'description':       f'{title} ({_CONTENTS})',
         'detailed_info':     description,
         'history_of_changes': _HISTORY,
-        'origin':            ('https://github.com/scottrbailey/intralinear-bible. Reading plan: '
+        'origin':            ('https://github.com/scottrbailey/lowering-dabar. Reading plan: '
                               'https://mjaa.org/bible-in-a-year/. Calendar: https://www.hebcal.com'),
         'russian_numbering': 'false',
         'is_strong':         'false',

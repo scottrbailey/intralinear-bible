@@ -28,7 +28,7 @@ _BOOKS_DB  = Path(__file__).resolve().parent / 'data' / 'books.db'
 # has its own copy, because deleting a module deletes the style it came with.
 _STYLE = Path(__file__).resolve().parent / 'data' / 'mybible.style.json'
 
-_ORIGIN = ('https://github.com/scottrbailey/intralinear-bible. Berean Standard Bible '
+_ORIGIN = ('https://github.com/scottrbailey/lowering-dabar. Berean Standard Bible '
            '(2026 text, public domain) and BSB Translation Tables (CC BY-SA 4.0), Bible Hub, '
            'https://berean.bible.')
 
