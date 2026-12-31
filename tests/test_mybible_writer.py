@@ -180,6 +180,13 @@ class TestModule:
         # The footnotes module has no style of its own
         assert not rows(writer.footnotes_path, "SELECT * FROM info WHERE name='associated_theme'")
 
+    def test_the_forward_interlinear_has_no_style(self, tmp_path: Path) -> None:
+        writer = build(tmp_path, VERSES, MyBibleForwardInterlinearFormatter)
+        assert not rows(writer.output_path, "SELECT * FROM info WHERE name='associated_theme'")
+        [archive] = zip_outputs([writer])
+        with zipfile.ZipFile(archive) as zf:
+            assert zf.namelist() == ['BFI+.SQLite3', 'BFI+.commentaries.SQLite3']
+
     def test_books_and_verses(self, tmp_path: Path) -> None:
         path = build(tmp_path, VERSES).output_path
         assert rows(path, 'SELECT * FROM books') == [

@@ -22,11 +22,12 @@ from verse_formatter import MYBIBLE_BOOKS, mybible_morph_key
 _RMAC_JSON = Path(__file__).resolve().parent / 'data' / 'rmac.json'
 _BOOKS_DB  = Path(__file__).resolve().parent / 'data' / 'books.db'
 
-# How MyBible MP shows our interlinears. Downloading a module from a registry
-# also installs the style in its zip and, as the module's `associated_theme`,
-# selects it for that module alone. Import data only installs it. Each module
-# has its own copy, because deleting a module deletes the style it came with.
-_STYLE = Path(__file__).resolve().parent / 'data' / 'mybible.style.json'
+# How MyBible MP shows a module whose profile has a style_file. Downloading it
+# from a registry also installs the style in its zip and, as the module's
+# `associated_theme`, selects it for that module alone. Import data only
+# installs it. Never share one between modules: deleting a module deletes the
+# style it came with.
+_STYLE_DIR = Path(__file__).resolve().parent / 'data'
 
 _ORIGIN = ('https://github.com/scottrbailey/lowering-dabar. Berean Standard Bible '
            '(2026 text, public domain) and BSB Translation Tables (CC BY-SA 4.0), Bible Hub, '
@@ -74,8 +75,12 @@ class MyBibleWriter(SQLiteBibleWriter):
 
     @property
     def zip_extras(self) -> dict[str, Path]:
-        """The appearance style, in the folder MyBible looks for it."""
-        return {f'user/styles/{self.profile.abbreviation}.style.json': _STYLE}
+        """The module's appearance style, if it has one, in the folder MyBible
+        looks for it."""
+        if not self.profile.style_file:
+            return {}
+        return {f'user/styles/{self.profile.abbreviation}.style.json':
+                _STYLE_DIR / self.profile.style_file}
 
     def add_verse(self, osis_ref: str, tokens: list,
                   header: str = None, xrefs: dict = None) -> None:
@@ -132,7 +137,8 @@ class MyBibleWriter(SQLiteBibleWriter):
                           right_to_left='false',
                           right_to_left_ot=str(self.profile.right_to_left_ot).lower(),
                           right_to_left_nt='false',
-                          associated_theme=self.profile.abbreviation)
+                          **({'associated_theme': self.profile.abbreviation}
+                             if self.profile.style_file else {}))
         self.conn.execute('INSERT INTO introductions VALUES (0, ?)',
                           (self.profile.module_info(self.version),))
 

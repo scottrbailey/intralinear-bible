@@ -355,6 +355,7 @@ class MyBibleReverseInterlinearFormatter(_MyBibleXrefMixin, VerseFormatter):
                       "Strong's numbers and grammar)")
     info_file      = "BRI_MyBible.html"
     history_file   = "BRI_MyBible.history.txt"
+    style_file     = "mybible.style.json"    # its <n> is Hebrew: larger, and upright
     summary        = ("The Berean Standard Bible in English word order, with the Hebrew, Aramaic "
                       "or Greek behind each word, and its Strong's number and grammar.")
     file_extension = ".SQLite3"

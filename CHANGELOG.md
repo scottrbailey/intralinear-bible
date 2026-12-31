@@ -9,9 +9,9 @@
   notes in a companion file. `--format all` includes it, and `--zip` puts both
   files in `BRI.mybible.zip`. The file names keep the `+`, because MyBible
   names a module after its file.
-- **An appearance style for MyBible's interlinears** (`data/mybible.style.json`),
-  in both zips. Downloading a module from a registry selects it for that module;
-  Import data only adds it to the list of styles.
+- **An appearance style for MyBible's `BRI+`** (`data/mybible.style.json`), in
+  its zip, with larger, upright Hebrew. Downloading the module from a registry
+  selects it for that module; Import data only adds it to the list of styles.
 - **`BFI+`, a forward interlinear for MyBible** (`--format mybible --mode
   forward`): the Hebrew and Greek in their own order, Hebrew right to left
   and Greek left to right, with BSB's English under each word, and red letters

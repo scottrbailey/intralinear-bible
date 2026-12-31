@@ -96,9 +96,9 @@
         },
         "note_text_style": {
             "font_name": "sans",
-            "size_dp": 15.0,
+            "size_dp": 18.0,
             "color": {
-                "day": "#1a527a",
+                "day": "#01355a",
                 "night": "#9cc0e0"
             },
             "bold": false,

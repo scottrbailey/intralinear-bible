@@ -263,8 +263,10 @@ it. All of this was found by testing on a device:
   zip carries it as `user/styles/BRI+.style.json`, named in the module's
   `associated_theme`. MyBible selects it for the module only when that is
   downloaded from a registry, and then takes its fonts, sizes and italics but
-  not its colors (web version 6.2.0). Each module has its own copy, because
-  deleting a module also deletes the style it brought.
+  not its colors (web version 6.2.0). Only `BRI+` has one: its
+  explanation row is Hebrew, too small to read the vowel points by default, while
+  `BFI+`'s is English. Never share a style between modules, because deleting a
+  module also deletes the style it brought.
 
 - The list of modules shows `description` beside a module's name (the
   formatter's `list_title`), so it says what the module has in it.
@@ -356,7 +358,7 @@ intralinear-bible/
     ├── module_info/            # each module's "about" page (BTB.html, BRI.html, BRI_MyBible.html): plain HTML,
     │                           #   {{placeholders}} filled by VerseFormatter.module_info();
     │                           #   *.history.txt: MyBible's change history, see MyBible (MP) notes
-    ├── mybible.style.json      # MyBible's appearance style for BRI+ and BFI+
+    ├── mybible.style.json      # MyBible's appearance style for BRI+
     └── translit_reviewed.yaml  # audit patterns already reviewed (see Checking transliteration)
 ```
 

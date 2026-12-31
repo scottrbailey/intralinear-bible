@@ -551,13 +551,15 @@ class _MyBibleXrefMixin:
     `list_title` (plain text) is what MyBible's list of modules shows beside
     the abbreviation. `summary` is a sentence or two for its "detailed_info",
     and `history_file` the file in data/module_info/ with its history of
-    changes, see module_history().
+    changes, see module_history(). `style_file` is the appearance style in
+    data/ that comes with the module, if it needs one.
     """
     red_letter_tags = ('<J>', '</J>')
     right_to_left_ot: bool = False
     list_title: str        = ""
     summary: str           = ""
     history_file: str      = ""
+    style_file: str        = ""
 
     @classmethod
     def module_history(cls) -> str:
