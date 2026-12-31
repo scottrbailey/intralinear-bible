@@ -133,6 +133,8 @@ def _paragraph_html(lines: list[list[Run]]) -> str:
             gap = end is not None and run.x - end > _WORD_GAP
             end = run.end
             if not text:
+                if ' ' in run.text:    # a space in a Hebrew font
+                    pieces.append([' ', ''])
                 continue
             if tag in ('semear', 'semmod', 'df') and run.text[:1].isspace() or gap:
                 pieces.append([' ', ''])

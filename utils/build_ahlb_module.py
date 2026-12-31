@@ -62,7 +62,9 @@ MAIN_LETTERS = _MAIN | {k.upper(): v for k, v in _MAIN.items()} | _FINALS | {'Y'
 DF_LETTERS = dict(zip('abgdhwzxjyklmnoepuqrRsSvVt',
                       'א ב ג ד ה ו ז ח ט י כ ל מ נ ס ע פ צ ק ר ר ש ש ש שׂ ת'.split())) | _FINALS | {'U': 'ץ'}
 
-def _hebrew_span(text: str) -> str:
+
+def hebrew_span(text: str) -> str:
+    """Unicode Hebrew as the converted HTML has it."""
     return f'<span class="heb" dir="rtl">{text}</span>'
 
 
@@ -71,18 +73,18 @@ def _hebrew_span(text: str) -> str:
 # uses the main table (page 16), and a note under H6495 that uses the df one.
 # Last, a misspelling: Baal without its ayin, in a table of names with ayin (page 7).
 _FIXES = {
-    "<span class='semmod'>l<strong>O</strong>K</span>": _hebrew_span('כֹּל'),
-    "<span class='semmod'>b<strong>O</strong>q][;y yeh<strong>o </strong>l./a</span>": _hebrew_span('אֱלֹהֵי יַעֲקֹב'),
-    "<span class='semmod'>a<strong>o </strong>l.w</span>": _hebrew_span('וְלֹא'),
-    "[df: <span class='semmod'>Pc</span>]": f"[df: {_hebrew_span('גף')}]",
-    "<span class='semmod'>xwq</span> <span class='semmod'>xqp</span>": _hebrew_span('פקח קוח'),
+    "<span class='semmod'>l<strong>O</strong>K</span>": hebrew_span('כֹּל'),
+    "<span class='semmod'>b<strong>O</strong>q][;y yeh<strong>o </strong>l./a</span>": hebrew_span('אֱלֹהֵי יַעֲקֹב'),
+    "<span class='semmod'>a<strong>o </strong>l.w</span>": hebrew_span('וְלֹא'),
+    "[df: <span class='semmod'>Pc</span>]": f"[df: {hebrew_span('גף')}]",
+    "<span class='semmod'>xwq</span> <span class='semmod'>xqp</span>": hebrew_span('פקח קוח'),
     "<span class='semmod'>ew</span><span class='semmod'>S</span><span class='semmod'></td>"
     "<td>ex</span><span class='semmod'>S</span><span class='semmod'></span></td>":
-        f"{_hebrew_span('שׁשׂה')}</td><td>{_hebrew_span('שׁסה')}</td>",
-    "<span class='semmod'>ew</span><span class='semmod'>S</span>": _hebrew_span('שׁשׂה'),
-    "(<span class='semmod'>S</span>) and called": f"({_hebrew_span('שׁ')}) and called",
+        f"{hebrew_span('שׁשׂה')}</td><td>{hebrew_span('שׁסה')}</td>",
+    "<span class='semmod'>ew</span><span class='semmod'>S</span>": hebrew_span('שׁשׂה'),
+    "(<span class='semmod'>S</span>) and called": f"({hebrew_span('שׁ')}) and called",
     '|kjv: ee, chase': '|kjv: flee, chase',
-    "<span class='semmod'>lfb</span></td><td>ba`al": _hebrew_span('בעל') + '</td><td>ba`al',
+    "<span class='semmod'>lfb</span></td><td>ba`al": hebrew_span('בעל') + '</td><td>ba`al',
 }
 
 # Greek that the MySword module lost, mostly to question marks. The names and
@@ -256,10 +258,16 @@ def _widen_picture(match: re.Match) -> str:
     return f'<img src="data:image/png;base64,{base64.b64encode(data.getvalue()).decode("ascii")}">'
 
 
-def convert_html(html: str) -> str:
-    """One piece of the MySword module's HTML as MyBible's."""
+def fix_mistakes(html: str) -> str:
+    """The MySword module's HTML without its known mistakes in single words."""
     for typed, fixed in (_FIXES | _GREEK).items():
         html = html.replace(typed, fixed)
+    return html
+
+
+def convert_html(html: str) -> str:
+    """One piece of the MySword module's HTML as MyBible's."""
+    html = fix_mistakes(html)
     html = _CELLS_SHARE_SPAN_RE.sub(r"\1</span></td><td><span class='semmod'>\2</span>", html)
     converter = _Converter()
     converter.feed(html.replace(_SPLIT_WORD, ''))

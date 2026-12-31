@@ -16,7 +16,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'utils'))
 
 import ahlb_book  # noqa: E402
-from ahlb_book import article_words, read_articles, restore_article, restore_entries, semitic_letters  # noqa: E402
+from ahlb_book import (  # noqa: E402
+    Run, article_words, read_articles, restore_article, restore_entries, semitic_letters,
+)
 
 BOOK = [
     '<p><strong>1999) </strong>ac:<strong> Turn </strong>ab:<strong> Fear: </strong>A made-up root.</p>',
@@ -117,3 +119,9 @@ def test_restore_entries(book: Path) -> None:
     restored = restore_entries([whole, cut], book)
     assert restored[whole] == whole
     assert restored[cut] == ''.join(read_articles(book)['1001'])
+
+
+def test_keeps_a_space_that_is_set_in_a_hebrew_font() -> None:
+    line = [Run(40, 55, 100, 'Times', 'The'), Run(55, 59, 100, 'SemiticEarly', ' '),
+            Run(59, 66, 100, 'SemiticEarly', 'V'), Run(66, 90, 100, 'Times', ' is')]
+    assert ahlb_book._paragraph_html([line]).strip() == "The <span class='semear'>r</span> is"
