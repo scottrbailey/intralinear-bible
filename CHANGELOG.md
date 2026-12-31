@@ -1,10 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.8] - 2026-12-30
 
 ### Added
 - **MyBible (MP) modules**: `--format mybible` builds `BRI+` with
-  transliteration under the English, Strong's numbers, grammar explanations,
+  the Hebrew and Greek under the English, Strong's numbers, grammar explanations,
   red letters, headings that link to parallel passages, and the translators'
   notes in a companion file. `--format all` includes it, and `--zip` puts both
   files in `BRI.mybible.zip`. The file names keep the `+`, because MyBible
@@ -46,6 +46,9 @@
   have no link, because their pages are unfinished drafts.
 
 ### Changed
+- **Downloads and installation guides moved to
+  [lowering-dabar](https://github.com/scottrbailey/lowering-dabar)**, with a
+  release for each app. The modules' "about" pages link there too.
 - **Pronoun suffixes on Hebrew verbs have Hebrew codes**: `V-QP-3MS` + `3MS`,
   not Greek's `PPRO-AM3S`, which called every one of them accusative. The
   importer now warns if Hebrew and Greek words share a code whose definition
