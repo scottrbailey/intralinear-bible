@@ -316,6 +316,10 @@ class MySwordReverseInterlinearFormatter(_MySwordXrefMixin, VerseFormatter):
 # Use such marks nowhere else: MyBible's Windows and web versions draw them as
 # boxes among English, and it sets the direction of each piece of text itself.
 _MYBIBLE_SEPARATOR = '\u200e\u00a0\u00a0\u200e'
+# Greek already runs left to right, and Tahoma and Arial draw the marks there as
+# small arrows. Without anything around them MyBible trims the spaces, so Greek
+# has zero width spaces there, which Tahoma and Roboto both leave blank.
+_MYBIBLE_GREEK_SEPARATOR = '\u200b\u00a0\u00a0\u200b'
 
 # The tables' marks where editions divide a word differently (Ἁρ¦μαγεδών, μή‿).
 _WORD_DIVISION_RE = re.compile('[¦‿]')
@@ -371,7 +375,8 @@ class MyBibleReverseInterlinearFormatter(_MyBibleXrefMixin, VerseFormatter):
         return text
 
     def _source_word(self, sw, first: bool) -> str:
-        return f"<n>{'' if first else _MYBIBLE_SEPARATOR}{mybible_text(sw)}</n>{mybible_links(sw)}"
+        separator = _MYBIBLE_GREEK_SEPARATOR if sw.lang == 'G' else _MYBIBLE_SEPARATOR
+        return f"<n>{'' if first else separator}{mybible_text(sw)}</n>{mybible_links(sw)}"
 
     def render_verse(self, tokens, header=None, note_id_map=None,
                      xrefs=None, xref_placement=0) -> str:

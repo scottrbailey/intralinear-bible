@@ -55,6 +55,11 @@ class TestVerse:
         assert render(token('saw', word('אֶת־', 'H0853', 'OM'), word('וַיַּרְא', 'H7200', 'CW|V-QW-3MS'))) == \
             f'saw <n>אֶת־</n><S>853</S><m>OM</m><n>{SEP}וַיַּרְא</n><S>7200</S><m>CW+V{NBH}QW{NBH}3MS</m>'
 
+    def test_greek_words_sharing_a_column_have_no_direction_marks(self) -> None:
+        """Regression: Tahoma and Arial drew them as arrows between the words."""
+        assert render(token('His', word('οἱ', 'G3588', lang='G'), word('αὐτοῦ', 'G0846', lang='G'))) == \
+            'His <n>οἱ</n><S>3588</S><n>\u200b\u00a0\u00a0\u200bαὐτοῦ</n><S>846</S>'
+
     def test_the_original_word_not_its_transliteration(self) -> None:
         # MyBible can add a transliteration itself, but not the original word
         assert render(token('Harmagedon', word('Ἁρ¦μαγεδών', 'G0717', 'N-PRI', 'G'))) == \
