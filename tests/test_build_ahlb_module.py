@@ -73,6 +73,13 @@ def test_introduction_hebrew_in_neither_table() -> None:
     assert 'גף' in convert_html("[df: <span class='semmod'>Pc</span>]")
 
 
+def test_lost_greek_is_restored() -> None:
+    assert convert_html('<table><tr><td>?sta???</td><td>Astaroth</td></tr></table>') == '<p>Ασταρωθ | Astaroth</p>'
+    assert convert_html('becoming the ? and ?. The Greek letter ? became the Latin X.') == \
+        'becoming the ξ and Ξ. The Greek letter Ξ became the Latin X.'
+    assert convert_html('co:<strong> ? </strong>') == 'co:<strong> ? </strong>'   # his own "unknown"
+
+
 def test_misnested_tags_are_repaired() -> None:
     assert convert_html("<strong>A) <span class='semear'>Mc%</strong></span> (x)") == \
         '<strong>A) <span class="semear">Mc</span></strong> (x)'

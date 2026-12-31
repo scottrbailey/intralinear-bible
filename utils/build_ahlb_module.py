@@ -21,6 +21,7 @@ What changes on the way:
   pictures get a wide white margin, which keeps them from filling the window.
 - A root's article, which the source repeats for each of its Strong's
   numbers, is stored once as a content fragment and included in each entry.
+- Greek letters that the source lost in the introduction are restored.
 - The links to the introduction's pages under every entry become one link.
 
 Needs Pillow (pip install pillow).
@@ -71,6 +72,30 @@ _FIXES = {
     "<span class='semmod'>a<strong>o </strong>l.w</span>": _hebrew_span('וְלֹא'),
     "[df: <span class='semmod'>Pc</span>]": f"[df: {_hebrew_span('גף')}]",
     "<span class='semmod'>xwq</span> <span class='semmod'>xqp</span>": _hebrew_span('פקח קוח'),
+}
+
+# Greek that the MySword module lost, mostly to question marks. The names and
+# the xi are as in the e-Sword module, which has them in Latin letters for a
+# Greek font ('Astarwq'); the other letters follow from their sentences.
+_GREEK = {
+    'letter “Gamma” (G or ?)': 'letter “Gamma” (Γ or γ)',
+    '<td>?aa?</td>': '<td>Βααλ</td>',
+    '<td>?a?aaµ</td>': '<td>Βαλααμ</td>',
+    '<td>?sta???</td>': '<td>Ασταρωθ</td>',
+    '<td>G?µ?µµaf</td>': '<td>Γομορρας</td>',
+    '<td>Gs?a?</td>': '<td>Γαζαν</td>',
+    '<td>F????</td>': '<td>Φογωρ</td>',
+    'to become the letter ß': 'to become the letter β',
+    'origin of the Greek letter ?, The Roman D': 'origin of the Greek letter Δ, The Roman D',
+    'to become the ? (reversed': 'to become the Ε (reversed',
+    'the Greek and Roman ?.': 'the Greek and Roman Ι.',
+    'origin of the Greek ? (upside down)': 'origin of the Greek Λ (upside down)',
+    'becoming the ? and ?. The Greek letter ? became': 'becoming the ξ and Ξ. The Greek letter Ξ became',
+    'became the Greek ? and the Latin O': 'became the Greek Ο and the Latin O',
+    'became the Greek ? and the Latin P': 'became the Greek Π and the Latin P',
+    'Greek letter ? and the Latin R': 'Greek letter Ρ and the Latin R',
+    'Greek letter S and the Latin S': 'Greek letter Σ and the Latin S',
+    'Greek letter ? and the Latin T': 'Greek letter Τ and the Latin T',
 }
 
 # A word cut into two spans, and a span that starts in one cell of a table and
@@ -215,7 +240,7 @@ def _widen_picture(match: re.Match) -> str:
 
 def convert_html(html: str) -> str:
     """One piece of the MySword module's HTML as MyBible's."""
-    for typed, fixed in _FIXES.items():
+    for typed, fixed in (_FIXES | _GREEK).items():
         html = html.replace(typed, fixed)
     html = _CELLS_SHARE_SPAN_RE.sub(r"\1</span></td><td><span class='semmod'>\2</span>", html)
     converter = _Converter()
