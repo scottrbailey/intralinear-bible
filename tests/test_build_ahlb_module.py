@@ -5,17 +5,22 @@ Run with: pytest tests/test_build_ahlb_module.py
 The lexicon and its fonts aren't in the repository, so these use a few
 made-up entries in its markup.
 """
+import base64
+import io
 import sqlite3
 import sys
+import zipfile
 from pathlib import Path
 
 import pytest
+
+Image = pytest.importorskip('PIL.Image')
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'utils'))
 
 from build_ahlb_module import (  # noqa: E402
-    DF_LETTERS, FONTS, FRONT_PAGE, MAIN_LETTERS, TOPIC_MARK, build_module,
+    DF_LETTERS, FONTS, FRONT_PAGE, MAIN_LETTERS, TOPIC_MARK, build_module, bundle_module,
     convert_html, decode_hebrew, split_entry,
 )
 
@@ -57,15 +62,14 @@ def test_bracket_inside_a_df_spelling_moves_out_and_ends_it() -> None:
     assert html == f'[df: {word}] x {word}'
 
 
-def test_note_on_a_word_written_as_two_uses_the_df_letters() -> None:
-    html = convert_html("[Written as two words in the Masoretic text - <span class='semmod'>xwq</span> "
-                        "<span class='semmod'>xqp</span>]")
-    assert 'קוח' in html and 'פקח' in html
+def test_note_on_a_word_written_as_two() -> None:
+    html = convert_html("Masoretic text - <span class='semmod'>xwq</span> <span class='semmod'>xqp</span>]")
+    assert '>פקח קוח<' in html
 
 
 def test_introduction_hebrew_in_neither_table() -> None:
     html = convert_html("<td><span class='semmod'>b<strong>O</strong>q][;y yeh<strong>o </strong>l./a</span></td>")
-    assert html == '<td><span class="heb" dir="rtl">אֱלֹהֵי יַעֲקֹב</span></td>'
+    assert '<span class="heb" dir="rtl">אֱלֹהֵי יַעֲקֹב</span>' in html
     assert 'גף' in convert_html("[df: <span class='semmod'>Pc</span>]")
 
 
@@ -73,7 +77,57 @@ def test_misnested_tags_are_repaired() -> None:
     assert convert_html("<strong>A) <span class='semear'>Mc%</strong></span> (x)") == \
         '<strong>A) <span class="semear">Mc</span></strong> (x)'
     assert convert_html("<table><tr><td><span class='semear'>bf</td></tr></table></span>&lt;") == \
-        '<table><tr><td><span class="semear">bf</span></td></tr></table>&lt;'
+        '<p><span class="semear">bf</span></p>&lt;'
+
+
+def test_word_in_two_spans_is_joined() -> None:
+    assert '>ששׂה<' in convert_html("<span class='semmod'>ew</span><span class='semmod'>S</span>")
+
+
+def test_indents_become_spaces() -> None:
+    assert convert_html("<p style='margin-left:1.8em'>A</p><p style='margin-left:3.6em'>B</p>") == \
+        f"<p>{'&nbsp;' * 4}A</p><p>{'&nbsp;' * 8}B</p>"
+
+
+def test_table_rows_become_lines() -> None:
+    assert convert_html("<table><tr><th>Form</th><th>Old<br/>mood</th></tr>"
+                        "<tr><td>Paal</td><td>Simple</td></tr><tr><td></td><td>x</td></tr></table>") == \
+        '<p><b>Form | Old mood</b><br>Paal | Simple<br>x</p>'
+    assert convert_html('<table><tr><td>a</td><td><table><tr><td>b</td></tr></table></td></tr></table>') == \
+        '<p>a | <br>b</p>'
+
+
+def test_stray_row_end_stays_inside_its_table() -> None:
+    assert convert_html('<table><tr><td>a<table><tr><td>b</td></tr></tr></table></td></tr>'
+                        '<tr><td>c</td><td>d</td></tr></table>') == '<p>a<br>b<br>c | d</p>'
+
+
+def test_row_inside_a_row_is_kept() -> None:
+    assert convert_html('<table><tr><tr><th></th></tr><td>a</td><td>b</td></tr></table>') == '<p>a | b</p>'
+
+
+def test_neighboring_hebrew_cells_keep_a_latin_letter_between_them() -> None:
+    first, second = '<span class="heb" dir="rtl">נשׂא</span>', '<span class="heb" dir="rtl">נסא</span>'
+    row = "<tr><td><span class='semmod'>awn</td><td>axn</span></td></tr>"
+    assert convert_html(f'<table>{row}</table>') == f'<p>{first} or {second}</p>'
+    assert convert_html(f'<table><tr><td>Old</td><td>New</td></tr>{row}</table>') == \
+        f'<p>Old | New<br>{first} | New: {second}</p>'
+
+
+def test_pictographs_beside_hebrew_are_plain_cells() -> None:
+    html = convert_html("<table><tr><td><span class='semlate'>a</span></td><td><span class='semmod'>a</span></td>"
+                        "</tr></table>")
+    assert html == '<p><span class="semlate">a</span> | <span class="heb" dir="rtl">א</span></p>'
+
+
+def test_small_pictures_are_widened() -> None:
+    data = io.BytesIO()
+    Image.new('RGB', (40, 30), 'black').save(data, 'GIF')
+    html = convert_html(f"<img src='data:image/gif;base64,{base64.b64encode(data.getvalue()).decode()}' />")
+    picture = Image.open(io.BytesIO(base64.b64decode(html.split('base64,')[1].split('"')[0])))
+    assert picture.size == (300, 30)
+    assert picture.getpixel((10, 10)) == (0, 0, 0)
+    assert picture.getpixel((200, 10)) == (255, 255, 255)
 
 
 def test_bible_links_are_converted() -> None:
@@ -104,7 +158,7 @@ def source(tmp_path: Path) -> Path:
 
 def test_build_module(source: Path, tmp_path: Path) -> None:
     output = tmp_path / 'out' / 'AHLB.dictionary.SQLite3'
-    assert build_module(source, tmp_path, output) == 3
+    assert build_module(source, output) == 3
     conn = sqlite3.connect(output)
     info = dict(conn.execute('SELECT * FROM info'))
     pages = dict(conn.execute('SELECT topic, definition FROM dictionary'))
@@ -125,8 +179,17 @@ def test_build_module(source: Path, tmp_path: Path) -> None:
     assert '<p>alone</p>' in pages['H3']
 
 
+def test_bundle_module(source: Path, tmp_path: Path) -> None:
+    output = tmp_path / 'AHLB.dictionary.SQLite3'
+    build_module(source, output)
+    bundle = bundle_module(output, tmp_path)
+    assert bundle.name == 'AHLB.bundle.zip'
+    with zipfile.ZipFile(bundle) as zf:
+        assert set(zf.namelist()) == {output.name, *(f'user/fonts/{name}.ttf' for name in FONTS)}
+
+
 def test_build_module_only_some_entries(source: Path, tmp_path: Path) -> None:
     output = tmp_path / 'AHLB.dictionary.SQLite3'
-    assert build_module(source, tmp_path, output, only=['H1']) == 1
+    assert build_module(source, output, only=['H1']) == 1
     with pytest.raises(ValueError, match='H9'):
-        build_module(source, tmp_path, output, only=['H9'])
+        build_module(source, output, only=['H9'])

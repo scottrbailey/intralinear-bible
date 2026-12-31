@@ -14,23 +14,32 @@ What changes on the way:
   spellings. MySword draws both with the first table's font, so most of its
   df spellings are wrong.
 - The three ancient scripts have no Unicode characters, so they keep their
-  fonts, embedded in the module's style.
+  fonts. The module comes in a bundle that installs them: tried on a device,
+  MyBible didn't show a font embedded in the module's style.
+- MyBible's lexicon window ignores margins, tables and picture sizes (also
+  tried), so indents become spaces, a table's rows become lines, and small
+  pictures get a wide white margin, which keeps them from filling the window.
 - A root's article, which the source repeats for each of its Strong's
   numbers, is stored once as a content fragment and included in each entry.
 - The links to the introduction's pages under every entry become one link.
 
+Needs Pillow (pip install pillow).
 Usage: python utils/build_ahlb_module.py AHLB.dct.mybible fonts/ [output file]
 """
 import argparse
 import base64
+import io
 import re
 import sqlite3
 import sys
+import zipfile
 from collections import Counter
 from collections.abc import Collection
 from html import escape
 from html.parser import HTMLParser
 from pathlib import Path
+
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -49,24 +58,25 @@ MAIN_LETTERS = _MAIN | {k.upper(): v for k, v in _MAIN.items()} | _FINALS | {'Y'
 DF_LETTERS = dict(zip('abgdhwzxjyklmnoepuqrRsSvVt',
                       'א ב ג ד ה ו ז ח ט י כ ל מ נ ס ע פ צ ק ר ר ש ש ש שׂ ת'.split())) | _FINALS | {'U': 'ץ'}
 
-# Text after which spellings use DF_LETTERS, up to the closing bracket. The
-# second is a note under H6495.
-_DF_START_RE = re.compile(r'\[df:|\[Written as two words in the Masoretic text')
-
-
 def _hebrew_span(text: str) -> str:
     return f'<span class="heb" dir="rtl">{text}</span>'
 
 
-# Hebrew in the introduction that is in neither table: three pointed words typed
-# for yet another font (page 15), and a [df: ...] example that uses the main
-# table (page 16).
+# Hebrew that is in neither table, or not in the one its place suggests: three
+# pointed words typed for yet another font (page 15), a [df: ...] example that
+# uses the main table (page 16), and a note under H6495 that uses the df one.
 _FIXES = {
     "<span class='semmod'>l<strong>O</strong>K</span>": _hebrew_span('כֹּל'),
     "<span class='semmod'>b<strong>O</strong>q][;y yeh<strong>o </strong>l./a</span>": _hebrew_span('אֱלֹהֵי יַעֲקֹב'),
     "<span class='semmod'>a<strong>o </strong>l.w</span>": _hebrew_span('וְלֹא'),
     "[df: <span class='semmod'>Pc</span>]": f"[df: {_hebrew_span('גף')}]",
+    "<span class='semmod'>xwq</span> <span class='semmod'>xqp</span>": _hebrew_span('פקח קוח'),
 }
+
+# A word cut into two spans, and a span that starts in one cell of a table and
+# ends in the next.
+_SPLIT_WORD = "</span><span class='semmod'>"
+_CELLS_SHARE_SPAN_RE = re.compile(r"(<span class='semmod'>[A-Za-z]*)</td><td>([A-Za-z]+)</span>")
 
 # MyBible's mark for a Strong's lexicon's topics that aren't Strong's numbers.
 TOPIC_MARK = '\u2042'
@@ -76,8 +86,18 @@ _TITLE = 'Ancient Hebrew Lexicon of the Bible'
 _NOTICE = ('Copyright © 2005 Jeff A. Benner. Any part of this book may be copied for '
            'non-profit educational purposes only, without prior permission.')
 _CSS = (' .semear, .semmid, .semlate {font-size:125%;}'
-        ' .heb {font-size:115%;}'
-        ' img {background:#fff;}')
+        ' .heb {font-size:115%;}')
+_INDENTS = {'1.8': '&nbsp;' * 4, '3.6': '&nbsp;' * 8}
+_PICTURE_WIDTH = 300
+_HEBREW_START = '<span class="heb"'
+_HEBREW_END_RE = re.compile(_HEBREW_START + r'[^>]*>[^<]*</span>\Z')
+_INDENT_RE = re.compile(r'<p style="margin-left:(1\.8|3\.6)em">')
+_EMPTY_SPAN_RE = re.compile(r'<span[^>]*></span>')
+_TABLE_RE = re.compile(r'<table[^>]*>((?:(?!<table).)*?)</table>', re.S)
+_ROW_EDGE_RE = re.compile(r'</?tr[^>]*>')
+_CELL_RE = re.compile(r'<t[dh][^>]*>(.*?)</t[dh]>', re.S)
+_PICTURE_RE = re.compile(r'<img src="data:image/\w+;base64,([^"]+)"[^>]*>')
+_TABLE_PARTS = frozenset({'tr', 'td', 'th'})
 _VOID_TAGS = frozenset({'br', 'hr', 'img'})
 _ENTRY_RE = re.compile(r'\s*(<p>.*?</p>)(.*?)(?:<p>\s*_{5,}.*)?\Z', re.S)
 
@@ -116,7 +136,10 @@ class _Converter(HTMLParser):
     def handle_endtag(self, tag: str) -> None:
         if tag == 'p':
             self._in_df = False
-        if any(tag == name for name, _ in self._open):   # else it has nothing to close
+        names = [name for name, _ in self._open]
+        if tag in _TABLE_PARTS and 'table' in names:   # it can't close an outer table's
+            names = names[len(names) - names[::-1].index('table'):]
+        if tag in names:   # else it has nothing to close
             while self._close_last() != tag:
                 pass
 
@@ -133,9 +156,9 @@ class _Converter(HTMLParser):
             return
         if css_class in FONTS:
             data = data.replace('%', '')
-        starts = [match.start() for match in _DF_START_RE.finditer(data)]
-        if starts or ']' in data:
-            self._in_df = max(starts, default=-1) > data.rfind(']')
+        start, end = data.rfind('[df:'), data.rfind(']')
+        if start != end:
+            self._in_df = start > end
         self.out.append(escape(data, quote=False))
 
     def finish(self) -> str:
@@ -151,13 +174,57 @@ class _Converter(HTMLParser):
         return tag
 
 
+def _table_lines(match: re.Match) -> str:
+    """An innermost table as a paragraph with a line for each row."""
+    rows = []
+    for row in _ROW_EDGE_RE.split(match[1]):
+        # The only paragraphs in a cell are the tables that were in it.
+        cells = [cell.replace('<p>', '<br>').replace('</p>', '').strip() for cell in _CELL_RE.findall(row)]
+        if any(cells):
+            rows.append((cells, '<th' in row))
+    if not rows:
+        return ''
+    titles = rows[0][0]
+    lines = []
+    for cells, is_heading in rows:
+        line = ''
+        for i, cell in enumerate(cells):
+            if not cell:
+                continue
+            if _HEBREW_END_RE.search(line) and cell.startswith(_HEBREW_START):
+                # With no Latin letter between them, two Hebrew cells would
+                # change places. MyBible draws direction marks as arrows.
+                line += f' | {titles[i]}: ' if len(titles) == len(cells) and cells is not titles \
+                    and not titles[i].startswith('<') else ' or '
+            elif line:
+                line += ' | '
+            line += re.sub(r'<br>', ' ', cell) if is_heading else cell
+        lines.append(f'<b>{line}</b>' if is_heading else line)
+    return f'<p>{"<br>".join(lines)}</p>'
+
+
+def _widen_picture(match: re.Match) -> str:
+    """The picture at the left of a white one of at least _PICTURE_WIDTH."""
+    picture = Image.open(io.BytesIO(base64.b64decode(match[1]))).convert('RGBA')
+    canvas = Image.new('RGB', (max(_PICTURE_WIDTH, picture.width), picture.height), 'white')
+    canvas.paste(picture, (0, 0), picture)
+    data = io.BytesIO()
+    canvas.save(data, 'PNG', optimize=True)
+    return f'<img src="data:image/png;base64,{base64.b64encode(data.getvalue()).decode("ascii")}">'
+
+
 def convert_html(html: str) -> str:
     """One piece of the MySword module's HTML as MyBible's."""
     for typed, fixed in _FIXES.items():
         html = html.replace(typed, fixed)
+    html = _CELLS_SHARE_SPAN_RE.sub(r"\1</span></td><td><span class='semmod'>\2</span>", html)
     converter = _Converter()
-    converter.feed(html)
-    return convert_links(converter.finish())
+    converter.feed(html.replace(_SPLIT_WORD, ''))
+    html = _EMPTY_SPAN_RE.sub('', convert_links(converter.finish()))
+    while _TABLE_RE.search(html):   # a cell can hold a table
+        html = _TABLE_RE.sub(_table_lines, html)
+    html = _INDENT_RE.sub(lambda match: '<p>' + _INDENTS[match[1]], html)
+    return _PICTURE_RE.sub(_widen_picture, html)
 
 
 def split_entry(html: str) -> tuple[str, str]:
@@ -169,14 +236,11 @@ def split_entry(html: str) -> tuple[str, str]:
     return match[1], match[2]
 
 
-def font_css(fonts_dir: Path) -> str:
-    """Style rules that hold the ancient scripts' fonts themselves."""
-    rules = []
-    for name in FONTS:
-        data = base64.b64encode((fonts_dir / f'{name}.ttf').read_bytes()).decode('ascii')
-        rules.append(f"@font-face {{font-family:'{name}'; src:url(data:font/ttf;base64,{data}) format('truetype');}}"
-                     f" .{name} {{font-family:'{name}';}}")
-    return ' '.join(rules)
+def font_css() -> str:
+    """Style rules for the ancient scripts. MyBible finds a font by its file
+    name in user/fonts, where the bundle puts it."""
+    return ' '.join(f"@font-face {{font-family:'{name}'; src:url(\"{name}.ttf\");}} .{name} {{font-family:'{name}';}}"
+                    for name in FONTS)
 
 
 def _front_page(topics: Collection[str]) -> str:
@@ -184,7 +248,7 @@ def _front_page(topics: Collection[str]) -> str:
     return f'<h2>{_TITLE}</h2><p>Jeff A. Benner</p>{links}<p>{_NOTICE}</p>'
 
 
-def build_module(source: Path, fonts_dir: Path, output_path: Path, *,
+def build_module(source: Path, output_path: Path, *,
                  only: Collection[str] | None = None, title: str = _TITLE,
                  front_page: str = '', extra_css: str = '') -> int:
     """Write the lexicon as a MyBible module and return its number of Strong's
@@ -233,7 +297,7 @@ def build_module(source: Path, fonts_dir: Path, output_path: Path, *,
         'is_strong':         'true',
         'type':              'strong lexicon',
         'default_topic':     FRONT_PAGE,
-        'html_style':        font_css(fonts_dir) + _CSS + extra_css,
+        'html_style':        font_css() + _CSS + extra_css,
     }.items())
     conn.executemany('INSERT INTO dictionary (topic, definition) VALUES (?,?)', pages)
     conn.executemany('INSERT INTO content_fragments VALUES (?,?)',
@@ -244,6 +308,17 @@ def build_module(source: Path, fonts_dir: Path, output_path: Path, *,
     return len(entries)
 
 
+def bundle_module(module: Path, fonts_dir: Path) -> Path:
+    """Zip a finished module with its fonts as <name>.bundle.zip beside it, the
+    form in which MyBible installs both. Returns the bundle's path."""
+    bundle = module.with_name(module.name.replace('.dictionary.SQLite3', '.bundle.zip'))
+    with zipfile.ZipFile(bundle, 'w', zipfile.ZIP_DEFLATED) as zf:
+        zf.write(module, arcname=module.name)
+        for name in FONTS:
+            zf.write(fonts_dir / f'{name}.ttf', arcname=f'user/fonts/{name}.ttf')
+    return bundle
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Convert the AHLB's MySword module to a MyBible Strong's lexicon.")
     parser.add_argument('source', type=Path, help='AHLB.dct.mybible')
@@ -251,4 +326,5 @@ if __name__ == '__main__':
     parser.add_argument('output', type=Path, nargs='?',
                         default=ROOT / 'output' / 'mybible' / 'AHLB.dictionary.SQLite3')
     args = parser.parse_args()
-    print(f'Wrote {build_module(args.source, args.fonts, args.output)} entries to {args.output}')
+    print(f'Wrote {build_module(args.source, args.output)} entries to {args.output}')
+    print(f'Bundled it as {bundle_module(args.output, args.fonts)}')
