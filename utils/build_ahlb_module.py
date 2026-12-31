@@ -66,12 +66,14 @@ def _hebrew_span(text: str) -> str:
 # Hebrew that is in neither table, or not in the one its place suggests: three
 # pointed words typed for yet another font (page 15), a [df: ...] example that
 # uses the main table (page 16), and a note under H6495 that uses the df one.
+# Last, a misspelling: Baal without its ayin, in a table of names with ayin (page 7).
 _FIXES = {
     "<span class='semmod'>l<strong>O</strong>K</span>": _hebrew_span('כֹּל'),
     "<span class='semmod'>b<strong>O</strong>q][;y yeh<strong>o </strong>l./a</span>": _hebrew_span('אֱלֹהֵי יַעֲקֹב'),
     "<span class='semmod'>a<strong>o </strong>l.w</span>": _hebrew_span('וְלֹא'),
     "[df: <span class='semmod'>Pc</span>]": f"[df: {_hebrew_span('גף')}]",
     "<span class='semmod'>xwq</span> <span class='semmod'>xqp</span>": _hebrew_span('פקח קוח'),
+    "<span class='semmod'>lfb</span></td><td>ba`al": _hebrew_span('בעל') + '</td><td>ba`al',
 }
 
 # Greek that the MySword module lost, mostly to question marks. The names and

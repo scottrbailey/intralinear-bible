@@ -73,6 +73,11 @@ def test_introduction_hebrew_in_neither_table() -> None:
     assert 'גף' in convert_html("[df: <span class='semmod'>Pc</span>]")
 
 
+def test_baal_has_its_ayin() -> None:
+    assert 'בעל' in convert_html("<table><tr><td><span class='semmod'>lfb</span></td><td>ba`al</td></tr></table>")
+    assert 'בול' in convert_html("<span class='semmod'>lfb</span>")
+
+
 def test_lost_greek_is_restored() -> None:
     assert convert_html('<table><tr><td>?sta???</td><td>Astaroth</td></tr></table>') == '<p>Ασταρωθ | Astaroth</p>'
     assert convert_html('becoming the ? and ?. The Greek letter ? became the Latin X.') == \
