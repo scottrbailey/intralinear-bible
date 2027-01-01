@@ -135,7 +135,15 @@ _SPACE_AFTER_OPEN_RE = re.compile(r'([(\[])\s+')
 _INTERNAL_WHITESPACE_RE = re.compile(r'\s{2,}')
 
 
+# Paragraph markup in the middle of a cell, where the next line of poetry or
+# of a list starts within one word's translation: "words <p class=|indent2|>and
+# kind" (Psalm 145:13), twice in Deuteronomy 32:43, once in 1 Chronicles 1:17.
+# The Par column can't say that, and there's no line to break in an interlinear.
+_CELL_MARKUP_RE = re.compile(r'<[^>]+>')
+
+
 def _normalize_english(text: str) -> str:
+    text = _CELL_MARKUP_RE.sub(' ', text).strip()
     text = _SPACE_BEFORE_PUNCT_RE.sub(r'\1', text)
     text = _SPACE_AFTER_OPEN_RE.sub(r'\1', text)
     return _INTERNAL_WHITESPACE_RE.sub(' ', text)

@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- **Raw `<p class=|indent2|>` in the English** of Deuteronomy 32:43,
+  1 Chronicles 1:17 and Psalm 145:13, in every module. The tables have
+  paragraph markup in the middle of those cells. Re-run
+  `utils/import_bsb_table.py`, which now removes it.
+
 ## [1.1.8] - 2026-12-30
 
 ### Added

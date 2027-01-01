@@ -78,6 +78,19 @@ def test_marker_left_in_a_translated_cell(tmp_path: Path) -> None:
         assert not [text for text in words(db, direction) if 'vvv' in text]
 
 
+@BOTH
+@pytest.mark.parametrize('cell,expected', [
+    (' all His words <p class=|indent2|>and kind ', 'all His words and kind'),    # Psalm 145:13
+    (' His adversaries<p class=|indent2|> [and repay] ', 'His adversaries [and repay]'),   # Deuteronomy 32:43
+])
+def test_paragraph_markup_in_a_translated_cell(tmp_path: Path, direction: MappingDirection,
+                                               cell: str, expected: str) -> None:
+    """Regression: a raw <p class=|indent2|> in the middle of the English."""
+    text = words(_table(tmp_path, {1: cell}), direction)
+    assert any(expected in t for t in text)
+    assert not [t for t in text if '<' in t]
+
+
 def test_markers_stay_out_of_the_english_order(tmp_path: Path) -> None:
     # ". . ." means "translated with an earlier word". Only the forward
     # interlinear shows it, as "…"; BSB's own "..." is text.

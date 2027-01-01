@@ -21,6 +21,19 @@ content belongs in the **Par** column, not Crossref.
 | Jeremiah 38:7 | `<p class=|reg|>` | (moved to Par) |
 | Matthew 25:16 | `<p class=|red|>` | (moved to Par) |
 
+## 1b. Paragraph markup inside the BSB version column
+
+Four cells in three verses have the same kind of markup in the middle of the
+English text, where a line of poetry or a list ends within one word's
+translation.
+
+| Verse | BSB version column contains |
+|---|---|
+| Deuteronomy 32:43 | `Rejoice, [O heavens, with Him, <p class=\|indent2\|>and let all God’s angels worship Him.]` |
+| Deuteronomy 32:43 | `on His adversaries<p class=\|indent2\|> [and repay those who hate Him]` |
+| 1 Chronicles 1:17 | `and Aram. <p class=\|list2\|>[The sons of Aram:]` |
+| Psalm 145:13 | `The LORD is faithful in all His words <p class=\|indent2\|>and kind in all His actions.` |
+
 ## 2. Leftover ". . ." continuation marker glued to real content
 
 Eleven rows have the file's own ". . ." continuation-marker convention (used
