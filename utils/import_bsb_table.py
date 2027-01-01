@@ -125,6 +125,16 @@ def _strip_reftext_marker(value: str | None) -> str | None:
     cleaned = _REFTEXT_MARKER_RE.sub('', value).strip()
     return cleaned or None
 
+# Verse numbers in the 28 footnotes that quote whole verses (Genesis 11:13:
+# "<span class=|fnv|>12</span>When Arphaxad..."). The class is the website's
+# own; without its stylesheet the number runs into the text.
+_FOOTNOTE_VERSE_RE = re.compile(r'<span class=\|fnv\|>(.*?)</span>')
+
+
+def _superscript_verse_numbers(footnote: str | None) -> str | None:
+    return _FOOTNOTE_VERSE_RE.sub(r'<sup>\1</sup>', footnote) if footnote else None
+
+
 # The BSB version column has occasional typographical inconsistencies of its
 # own — e.g. Exodus 12:42's "[is to be a vigil ]" (space before the closing
 # bracket), Leviticus 1:17's "[ the bird ]" (space after the opening one
@@ -651,7 +661,7 @@ def import_bsb_table(tsv_path: Path, db_path: Path, batch_size: int = 5000) -> N
                 space=cols[COL_SPACE] or None,
                 suffix_html=cols[COL_END_TEXT] or None,
                 par_class=par_correction or cols[COL_PAR] or None,
-                footnote=cols[COL_FOOTNOTES] or None,
+                footnote=_superscript_verse_numbers(cols[COL_FOOTNOTES]),
             )
 
             if gloss_type in ('text', 'untranslated'):

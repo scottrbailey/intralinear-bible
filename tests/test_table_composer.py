@@ -46,14 +46,14 @@ def test_end_text_is_printed(tmp_path: Path, direction: MappingDirection, punctu
     assert expected in words(db, direction)
 
 
-def _table(tmp_path: Path, changes: dict[int, str]) -> Path:
-    """The sample imported with some rows' BSB version replaced, by the row's
-    position among the Greek ones."""
+def _table(tmp_path: Path, changes: dict[int, str], column: int = importer.COL_BSB_VERSION) -> Path:
+    """The sample imported with some rows' BSB version (or another column)
+    replaced, by the row's position among the Greek ones."""
     with open(SAMPLE, encoding='utf-8', newline='') as f:
         table = list(csv.reader(f, delimiter='\t'))
     greek = [row for row in table[1:] if row[importer.COL_LANGUAGE] == 'Greek']
     for position, text in changes.items():
-        greek[position][importer.COL_BSB_VERSION] = text
+        greek[position][column] = text
     tsv, db = tmp_path / 't.tsv', tmp_path / 't.db'
     with open(tsv, 'w', encoding='utf-8', newline='') as f:
         csv.writer(f, delimiter='\t').writerows(table)
@@ -89,6 +89,17 @@ def test_paragraph_markup_in_a_translated_cell(tmp_path: Path, direction: Mappin
     text = words(_table(tmp_path, {1: cell}), direction)
     assert any(expected in t for t in text)
     assert not [t for t in text if '<' in t]
+
+
+@BOTH
+def test_verse_numbers_in_a_footnote_are_superscript(tmp_path: Path, direction: MappingDirection) -> None:
+    """Regression: "12When Arphaxad was 135 years old" in Genesis 11:13's note."""
+    db = _table(tmp_path, {1: 'LXX <i><span class=|fnv|>12</span>When. <span class=|fnv|>13</span>And</i>'},
+                importer.COL_FOOTNOTES)
+    notes = [note['text'] for _, tokens, *_ in TableComposer(db, direction=direction).iter_verses()
+             for token in tokens for note in token.notes]
+    assert 'LXX <i><sup>12</sup>When. <sup>13</sup>And</i>' in notes
+    assert not [note for note in notes if 'span' in note]
 
 
 def test_markers_stay_out_of_the_english_order(tmp_path: Path) -> None:
