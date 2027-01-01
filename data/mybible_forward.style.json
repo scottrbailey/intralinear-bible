@@ -95,7 +95,7 @@
             "italic": false
         },
         "note_text_style": {
-            "font_name": "sans",
+            "font_name": "Tahoma",
             "size_dp": 15.0,
             "color": {
                 "day": "#6b756e",
@@ -423,6 +423,16 @@
             "italic": false
         },
         "interlinear_explanation_text_style": {
+            "font_name": "Tahoma",
+            "size_dp": 14.0,
+            "color": {
+                "day": "#23757c",
+                "night": "#6cc5cc"
+            },
+            "bold": false,
+            "italic": true
+        },
+        "interlinear_further_explanation_text_style": {
             "font_name": "sans",
             "size_dp": 14.0,
             "color": {
@@ -430,7 +440,7 @@
                 "night": "#c0c9c2"
             },
             "bold": false,
-            "italic": true
+            "italic": false
         },
         "override_workspace_window_background": true,
         "colors_from_style": null,

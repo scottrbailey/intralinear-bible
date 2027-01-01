@@ -44,7 +44,8 @@ holds the blocks, and keeps the blocks inside it left to right.
 
 from .base import (VerseFormatter, _ESwordXrefMixin, _MyBibleXrefMixin, _MySwordXrefMixin,
                    parse_reference)
-from .reverse_interlinear import ESWORD_HEADING_CSS, MYSWORD_TAG_CSS, mybible_links, mybible_text
+from .reverse_interlinear import (ESWORD_HEADING_CSS, MYSWORD_TAG_CSS, mybible_links, mybible_text,
+                                  mybible_transliteration)
 
 
 # ============================================================ e-Sword
@@ -210,8 +211,8 @@ class MySwordForwardInterlinearFormatter(_MySwordXrefMixin, VerseFormatter):
 
 class MyBibleForwardInterlinearFormatter(_MyBibleXrefMixin, VerseFormatter):
     """MyBible (MP): a column per source word in the original's own order,
-    Hebrew right to left and Greek left to right, with the English in the row
-    MyBible has for <n>. Unlike the other two formatters in this file, its
+    Hebrew right to left and Greek left to right, with the transliteration
+    and the English in the rows MyBible has for <n>. Unlike the other two formatters in this file, its
     layout was tried on a device first."""
 
     abbreviation   = "BFI+"
@@ -225,7 +226,8 @@ class MyBibleForwardInterlinearFormatter(_MyBibleXrefMixin, VerseFormatter):
                       "Berean Standard Bible, Strong's number and grammar of each word.")
     file_extension = ".SQLite3"
     right_to_left_ot = True
-    bracket_replacement = None    # keep the brackets: <n> is already italic
+    bracket_replacement = None    # keep the brackets: the app's own styles set <n> in italics
+    explanation_rows = ('Transliteration', 'English')
 
     def heading_rows(self, usfm: int, header: str | None, xrefs: dict | None) -> list[str]:
         """As the base class, but the Old Testament's have dots between the
@@ -254,5 +256,6 @@ class MyBibleForwardInterlinearFormatter(_MyBibleXrefMixin, VerseFormatter):
                 text = f'{self.red_letter_tags[0]}{text}{self.red_letter_tags[1]}'
             notes = ''.join(f"<f>[{note_id_map.get(note['noteId'], note['noteId'])}]</f>"
                             for note in token.notes)
-            columns.append(f'{text} <n>{english}</n>{mybible_links(sw)}{notes}')
+            translit = mybible_transliteration(self, sw)
+            columns.append(f'{text}{mybible_links(sw)} <n>{translit}</n><n>{english}</n>{notes}')
         return ' '.join(columns)

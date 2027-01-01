@@ -242,13 +242,24 @@ MyBible draws the interlinear itself and takes no CSS, so the markup has to suit
 it. All of this was found by testing on a device:
 
 - A column is some English plus everything up to the next English. The text in
-  `<n>` fills its middle row, `<S>` its bottom row. There is only one middle
-  row, so script *and* transliteration can't both be shown.
+  `<n>` fills the rows under it, `<S>` the bottom row.
+- A word's `<n>`s fill rows of their own, in order, from version 6.3.0 on:
+  `word<S>…</S><m>…</m> <n>row 1</n><n>row 2</n>`. An empty `<n></n>` skips a
+  row. `interlinear_explanation_rows` in the info table (the formatter's
+  `explanation_rows`) names them, separated by `;`, and each name is a switch
+  under Explanations. Earlier versions show the texts after one another in one
+  row, according to MyBible's developer; we haven't tried it.
+- Only another `<S>` starts the rows again. So in `BRI+` a word without a number
+  is in the same `<n>` as a neighbor that has one.
+- Double-clicking text in `<n>` opens nothing, and neither do MyBible's own lexeme,
+  transliteration and pronunciation. Where several words share a column,
+  the English opens only the first one's entry, so the others need Strong's
+  numbers to be on.
 - Ordinary spaces between `<n>` texts disappear; the separator in
   `reverse_interlinear.py` (two no-break spaces) survives, and keeps the words
   left to right.
-  Greek words that share a column are in one `<n>` instead, with their links after
-  it: Windows drew arrows for direction marks and zero width spaces there.
+  Greek words that share a column are in one `<n>` per row instead, after all
+  their links: Windows drew arrows for direction marks and zero width spaces there.
 - `<m>` is split on hyphens, and only the first part found in the module's own
   `morphology_indications` is explained. So each source word is one key with
   its whole meaning, prefixes and suffixes joined on with `+` and every hyphen
@@ -265,14 +276,16 @@ it. All of this was found by testing on a device:
   (`BFI+`) are appearance styles, based on MyBible's Material 1. A zip carries its
   own as `user/styles/BRI+.style.json`, named in the module's `associated_theme`.
   MyBible selects it for the module only when that is downloaded from a registry,
-  and then takes its fonts, sizes and italics but not its colors (web version
-  6.2.0). Never share one between modules, because deleting a module also deletes
-  the style it brought.
+  and then takes its fonts, sizes and italics. Its colors need "Except colors" to
+  be off in the style selection, and it is on by default. Never share one
+  between modules, because deleting a module also deletes the style it brought.
 - Lines that can hold Hebrew or Greek use Tahoma, the font MyBible brings along.
   `sans` has no accented Greek on the web (boxes) and a hairline Hebrew.
-- `<n>` takes `interlinear_explanation_text_style` with Interlinear format on and
-  `note_text_style` with it off. In the style editor both are "Explanation",
-  under "Interlinear mode" and "Verse special text".
+  It also has boxes for the `ᵉ` and `ṯ` of transliterations.
+- `<n>` takes `interlinear_explanation_text_style` in the first row,
+  `interlinear_further_explanation_text_style` in the others, and
+  `note_text_style` with Interlinear format off. In the style editor the first
+  and last are "Explanation", under "Interlinear mode" and "Verse special text".
 
 - The list of modules shows `description` beside a module's name (the
   formatter's `list_title`), so it says what the module has in it.

@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Added
+- **A transliteration row in MyBible's `BRI+` and `BFI+`**, with a switch for
+  each row. Needs MyBible MP 6.3.0; earlier versions show the texts of both rows
+  in one. `BRI+` has our transliteration, `BFI+` BSB's.
+
+### Changed
+- **MyBible's styles**: blue Hebrew and Greek and teal transliteration in
+  `BRI+`; teal transliteration and gray upright English in `BFI+`. The colors
+  need "Except colors" to be off in MyBible's style selection.
+
 ### Fixed
 - **Raw `<p class=|indent2|>` in the English** of Deuteronomy 32:43,
   1 Chronicles 1:17 and Psalm 145:13, in every module. The tables have

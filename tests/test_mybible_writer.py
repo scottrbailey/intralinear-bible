@@ -23,12 +23,14 @@ from verse_formatter import (MYBIBLE_BOOKS, MyBibleForwardInterlinearFormatter, 
                              mybible_morph_key)
 
 SEP = '\u200e\u00a0\u00a0\u200e'
+GAP = '\u00a0\u00a0'   # the same without direction marks, for Greek and Latin script
 NBH = '\u2011'   # MyBible splits a morphology key on ordinary hyphens
 
 
-def word(text: str, strongs: str = 'H1254', morph: str = '', lang: str = 'H') -> SourceWord:
+def word(text: str, strongs: str = 'H1254', morph: str = '', lang: str = 'H',
+         translit: str = 'tr') -> SourceWord:
     stem = SourceToken(id='1', text=text, strongs=strongs, gloss='', token_class='', pos='',
-                       noun_type='', morph=morph, lang=lang, translit='translit')
+                       noun_type='', morph=morph, lang=lang, translit=translit)
     return SourceWord(tokens=[stem], stem=stem, text=text, lang=lang)
 
 
@@ -49,46 +51,63 @@ class TestVerse:
 
     def test_column(self) -> None:
         assert render(token('created', word('בָּרָא', 'H1254', 'V-QP-3MS'))) == \
-            f'created <n>בָּרָא</n><S>1254</S><m>V{NBH}QP{NBH}3MS</m>'
+            f'created<S>1254</S><m>V{NBH}QP{NBH}3MS</m> <n>בָּרָא</n><n>tr</n>'
 
     def test_words_sharing_a_column_are_kept_apart_in_order(self) -> None:
-        assert render(token('saw', word('אֶת־', 'H0853', 'OM'), word('וַיַּרְא', 'H7200', 'CW|V-QW-3MS'))) == \
-            f'saw <n>אֶת־</n><S>853</S><m>OM</m><n>{SEP}וַיַּרְא</n><S>7200</S><m>CW+V{NBH}QW{NBH}3MS</m>'
+        assert render(token('saw', word('אֶת־', 'H0853', 'OM', translit='et'),
+                            word('וַיַּרְא', 'H7200', 'CW|V-QW-3MS', translit='vay·yár'))) == (
+            'saw<S>853</S><m>OM</m> <n>אֶת־</n><n>et</n>'
+            f'<S>7200</S><m>CW+V{NBH}QW{NBH}3MS</m> <n>{SEP}וַיַּרְא</n><n>{GAP}vay·yár</n>')
+
+    def test_a_word_without_a_number_shares_the_next_ones_rows(self) -> None:
+        """Only a number starts MyBible's rows again: on its own, Genesis
+        1:11's bo would go into a third row."""
+        assert render(token('kind', word('אֲשֶׁר', 'H834', translit='a·shér'), word('בוֹ', '', translit='vo'),
+                            word('עַל־', 'H5921', translit='al'))) == (
+            'kind<S>834</S> <n>אֲשֶׁר</n><n>a·shér</n>'
+            f'<S>5921</S> <n>{SEP}בוֹ{SEP}עַל־</n><n>{GAP}vo{GAP}al</n>')
+
+    def test_a_last_word_without_a_number_shares_the_previous_ones_rows(self) -> None:
+        assert render(token('seed', word('זַרְעוֹ', 'H2233', translit='zar·ó'), word('בוֹ', '', translit='vo'))) == \
+            f'seed<S>2233</S> <n>זַרְעוֹ{SEP}בוֹ</n><n>zar·ó{GAP}vo</n>'
+
+    def test_words_without_any_number_share_the_rows(self) -> None:
+        assert render(token('to you', word('x', '', translit='a'), word('y', '', translit='b'))) == \
+            f'to you <n>x{SEP}y</n><n>a{GAP}b</n>'
 
     def test_greek_words_sharing_a_column_have_no_invisible_marks(self) -> None:
         """Regression: Windows drew them as arrows between the words."""
         assert render(token('His', word('οἱ', 'G3588', lang='G'), word('αὐτοῦ', 'G0846', lang='G'))) == \
-            'His <n>οἱ\u00a0\u00a0αὐτοῦ</n><S>3588</S><S>846</S>'
+            f'His<S>3588</S><S>846</S> <n>οἱ{GAP}αὐτοῦ</n><n>tr{GAP}tr</n>'
 
-    def test_the_original_word_not_its_transliteration(self) -> None:
-        # MyBible can add a transliteration itself, but not the original word
+    def test_no_word_division_marks(self) -> None:
         assert render(token('Harmagedon', word('Ἁρ¦μαγεδών', 'G0717', 'N-PRI', 'G'))) == \
-            f'Harmagedon <n>Ἁρμαγεδών</n><S>717</S><m>N{NBH}PRI</m>'
+            f'Harmagedon<S>717</S><m>N{NBH}PRI</m> <n>Ἁρμαγεδών</n><n>tr</n>'
 
     def test_no_morphology_or_no_number(self) -> None:
-        assert render(token('a', word('x', 'H0001'))) == 'a <n>x</n><S>1</S>'
-        assert render(token('a', word('x', '', 'N-MS'))) == 'a <n>x</n>'
+        assert render(token('a', word('x', 'H0001'))) == 'a<S>1</S> <n>x</n><n>tr</n>'
+        assert render(token('a', word('x', '', 'N-MS'))) == 'a <n>x</n><n>tr</n>'
 
     def test_punctuation_joins_the_english(self) -> None:
         assert render(token('“', glued=True), token('God', word('x', 'H0430'), glued=True), token(','),
                       token('said', word('y', 'H0559'))) == \
-            '“God, <n>x</n><S>430</S> said <n>y</n><S>559</S>'
+            '“God,<S>430</S> <n>x</n><n>tr</n> said<S>559</S> <n>y</n><n>tr</n>'
 
     def test_supplied_words_and_red_letters(self) -> None:
         assert render(token('[the] Son', word('x', 'G5207', lang='G'), is_red=True)) == \
-            '<J><i>the</i> Son</J> <n>x</n><S>5207</S>'
+            '<J><i>the</i> Son</J><S>5207</S> <n>x</n><n>tr</n>'
 
     def test_superscription_has_its_own_line_and_no_css(self) -> None:
         out = render(token('A Psalm', word('x', 'H4210'), par_class='pshdg'),
                      token('[of] David', word('y', 'H1732'), par_class='pshdg'),
                      token('O LORD', word('z', 'H3068'), par_class='indent1'))
-        assert out == ('<i>A Psalm</i> <n>x</n><S>4210</S> <i>of David</i> <n>y</n><S>1732</S>'
-                       '<br/>O LORD <n>z</n><S>3068</S>')
+        assert out == ('<i>A Psalm</i><S>4210</S> <n>x</n><n>tr</n> <i>of David</i><S>1732</S> <n>y</n><n>tr</n>'
+                       '<br/>O LORD<S>3068</S> <n>z</n><n>tr</n>')
 
     def test_footnote_follows_the_column(self) -> None:
         note = [{'noteId': 'F9', 'text': 'Or'}]
         assert render(token('light', word('x', 'H0216'), notes=note), note_id_map={'F9': 2}) == \
-            'light <n>x</n><S>216</S><f>[2]</f>'
+            'light<S>216</S> <n>x</n><n>tr</n><f>[2]</f>'
 
     @pytest.mark.parametrize('text,expected', [
         ('Joh 1:1-5; Heb 11:1-3', '(<x>500 1:1-5</x>; <x>650 11:1-3</x>)'),
@@ -185,10 +204,13 @@ class TestModule:
         with zipfile.ZipFile(archive) as zf:
             style = json.loads(zf.read(f'user/styles/{name}.style.json'))
         assert style['kind'] == 'mybible.appearance_style'
+        for line in (*lines, 'interlinear_lexeme_text_style', 'note_text_style',
+                     'interlinear_explanation_text_style'):
+            # Regression: boxes for accented Greek in MyBible's default font,
+            # and for the ṯ and ᵉ of a transliteration
+            assert style['bible'][line]['font_name'] == 'Tahoma'
         for line in (*lines, 'interlinear_lexeme_text_style'):
             assert not style['bible'][line]['italic']               # Hebrew has no italics
-            # Regression: boxes for accented Greek in MyBible's default font
-            assert style['bible'][line]['font_name'] == 'Tahoma'
         # The footnotes module has no style of its own
         assert not rows(writer.footnotes_path, "SELECT * FROM info WHERE name='associated_theme'")
 
@@ -235,6 +257,20 @@ class TestModule:
         assert info['right_to_left'] == info['right_to_left_ot'] == 'false'
         assert info['strong_numbers'] == 'true' and info['russian_numbering'] == 'false'
         assert info['introduction_string'] == 'Introduction'
+
+    @pytest.mark.parametrize('cls,names', [
+        (MyBibleReverseInterlinearFormatter, 'Hebrew/Greek;Transliteration'),
+        (MyBibleForwardInterlinearFormatter, 'Transliteration;English'),
+    ])
+    def test_every_row_has_a_name_for_its_switch(self, tmp_path: Path, cls: type, names: str) -> None:
+        writer = build(tmp_path, VERSES, cls)
+        assert dict(rows(writer.output_path, 'SELECT * FROM info'))['interlinear_explanation_rows'] == names
+        assert 'interlinear_explanation_rows' not in dict(rows(writer.footnotes_path, 'SELECT * FROM info'))
+        [(text,)] = rows(writer.output_path, 'SELECT text FROM verses WHERE book_number=10')
+        assert text.count('<n>') == len(names.split(';'))
+        # Only rows after the first take this style
+        style = json.loads(next(iter(writer.zip_extras.values())).read_text(encoding='utf-8'))
+        assert 'interlinear_further_explanation_text_style' in style['bible']
 
     @pytest.mark.parametrize('cls', [MyBibleReverseInterlinearFormatter,
                                      MyBibleForwardInterlinearFormatter])
@@ -302,12 +338,12 @@ class TestForwardInterlinear:
             token('that', word('x', 'H3588', 'CONJ')),
             token('[was] good,', word('x', 'H2896', 'ADJ-MS'), notes=[{'noteId': 'F1', 'text': 'n'}])],
             note_id_map={'F1': 3})
-        assert out == ('x <n>that</n><S>3588</S><m>CONJ</m> '
-                       f'x <n>[was] good,</n><S>2896</S><m>ADJ{NBH}MS</m><f>[3]</f>')
+        assert out == ('x<S>3588</S><m>CONJ</m> <n>tr</n><n>that</n> '
+                       f'x<S>2896</S><m>ADJ{NBH}MS</m> <n>tr</n><n>[was] good,</n><f>[3]</f>')
 
     def test_word_without_a_number(self) -> None:
         assert self._formatter().render_verse([token('to you', word('x', '', 'PREP-2MS'))]) == \
-            'x <n>to you</n>'
+            'x <n>tr</n><n>to you</n>'
 
     def test_each_testament_has_its_own_direction(self, tmp_path: Path) -> None:
         writer = build(tmp_path, VERSES, MyBibleForwardInterlinearFormatter)
@@ -340,10 +376,15 @@ class TestForwardInterlinear:
             token('Blessed [are]', word('x', 'G3107', 'A-NMP', 'G'), is_red=True),
             token('the', word('x', 'G3588', 'ART-NMP', 'G'), notes=[{'noteId': 'F1', 'text': 'n'}])],
             note_id_map={'F1': 3})
-        assert out == (f'<J>x</J> <n>Blessed [are]</n><S>3107</S><m>A{NBH}NMP</m> '
-                       f'x <n>the</n><S>3588</S><m>ART{NBH}NMP</m><f>[3]</f>')
+        assert out == (f'<J>x</J><S>3107</S><m>A{NBH}NMP</m> <n>tr</n><n>Blessed [are]</n> '
+                       f'x<S>3588</S><m>ART{NBH}NMP</m> <n>tr</n><n>the</n><f>[3]</f>')
 
     @pytest.mark.parametrize('text,shown', [('Ἁρ¦μαγεδών', 'Ἁρμαγεδών'), ('μή‿', 'μή'), ('κατ’', 'κατ’')])
     def test_no_word_division_marks(self, text: str, shown: str) -> None:
         source = word(text, 'G717', '', 'G')
-        assert self._formatter().render_verse([token('x', source)]).startswith(f'{shown} <n>')
+        assert self._formatter().render_verse([token('x', source)]).startswith(f'{shown}<S>')
+
+    def test_accents_are_one_character(self) -> None:
+        """Regression: ’ă·šer had its breathing mark at the wrong end."""
+        out = self._formatter().render_verse([token('that', word('x', 'H834', translit='’a\u0306·šer'))])
+        assert '<n>’\u0103·šer</n>' in out

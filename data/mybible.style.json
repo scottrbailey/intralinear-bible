@@ -98,8 +98,8 @@
             "font_name": "Tahoma",
             "size_dp": 18.0,
             "color": {
-                "day": "#01355a",
-                "night": "#9cc0e0"
+                "day": "#3f58b5",
+                "night": "#9db0f2"
             },
             "bold": false,
             "italic": false
@@ -426,8 +426,18 @@
             "font_name": "Tahoma",
             "size_dp": 18.0,
             "color": {
-                "day": "#1a527a",
-                "night": "#9cc0e0"
+                "day": "#3f58b5",
+                "night": "#9db0f2"
+            },
+            "bold": false,
+            "italic": false
+        },
+        "interlinear_further_explanation_text_style": {
+            "font_name": "Tahoma",
+            "size_dp": 14.0,
+            "color": {
+                "day": "#23757c",
+                "night": "#6cc5cc"
             },
             "bold": false,
             "italic": false

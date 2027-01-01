@@ -137,6 +137,8 @@ class MyBibleWriter(SQLiteBibleWriter):
                           right_to_left='false',
                           right_to_left_ot=str(self.profile.right_to_left_ot).lower(),
                           right_to_left_nt='false',
+                          # The switches for the <n> rows, from MyBible 6.3.0 on
+                          interlinear_explanation_rows=';'.join(self.profile.explanation_rows),
                           **({'associated_theme': self.profile.abbreviation}
                              if self.profile.style_file else {}))
         self.conn.execute('INSERT INTO introductions VALUES (0, ?)',

@@ -1,2 +1,6 @@
+2027-01-01
+Transliteration of every Hebrew and Greek word, in a row of its own (MyBible MP 6.3.0 or later), and new colors.
+Removed stray code in the English of Deuteronomy 32:43, 1 Chronicles 1:17 and Psalm 145:13. Verse numbers in footnotes are superscript.
+
 2026-12-30
 First version for MyBible.

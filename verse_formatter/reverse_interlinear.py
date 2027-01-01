@@ -9,6 +9,7 @@ layout or styling. MyBible lays the columns out itself and takes no CSS.
 """
 
 import re
+import unicodedata
 from collections.abc import Sequence
 
 from models import SourceWord
@@ -346,11 +347,19 @@ def mybible_links(sw: SourceWord) -> str:
     return f'<S>{int(number.group())}</S>{morph}'
 
 
+def mybible_transliteration(profile: VerseFormatter, sw: SourceWord) -> str:
+    """A source word's transliteration, in the spelling the mode is set to.
+    Composed, because MyBible moves the breathing mark to the other end of
+    BSB's ’ă·šer if the ă is two characters."""
+    return unicodedata.normalize('NFC', profile.transliterate(
+        sw.text, sw.lang, sw.is_proper, provided=sw.stem.translit, parsing=sw.parsing))
+
+
 class MyBibleReverseInterlinearFormatter(_MyBibleXrefMixin, VerseFormatter):
     """MyBible (MP) builds the columns itself: a column is some English plus
-    everything up to the next English. Its middle row is whatever is in <n>,
-    and there is only one such row, so it holds the original word. MyBible
-    itself can add a transliteration of the dictionary form, but not this."""
+    everything up to the next English. A word's <n>s, after its links, fill
+    the rows in order: the original word, then its transliteration. Before
+    6.3.0 there was only one row, which shows them one after the other."""
 
     abbreviation   = "BRI+"
     module_name    = "Berean Reverse Interlinear Bible"
@@ -363,6 +372,7 @@ class MyBibleReverseInterlinearFormatter(_MyBibleXrefMixin, VerseFormatter):
                       "or Greek behind each word, and its Strong's number and grammar.")
     file_extension = ".SQLite3"
     bracket_replacement = ('<i>', '</i>')
+    explanation_rows = ('Hebrew/Greek', 'Transliteration')
 
     def transform_english(self, text: str, par_class: str = None, is_red: bool = False) -> str:
         """As the base class, with <i> for its <span>s: no CSS here."""
@@ -374,12 +384,38 @@ class MyBibleReverseInterlinearFormatter(_MyBibleXrefMixin, VerseFormatter):
         return text
 
     def _source_words(self, words: Sequence[SourceWord]) -> str:
-        """The words behind one column's English, with their links."""
-        if all(sw.lang == 'G' for sw in words):
-            text = _MYBIBLE_GREEK_SEPARATOR.join(mybible_text(sw) for sw in words)
-            return f"<n>{text}</n>{''.join(mybible_links(sw) for sw in words)}"
-        return ''.join(f"<n>{_MYBIBLE_SEPARATOR if n else ''}{mybible_text(sw)}</n>{mybible_links(sw)}"
-                       for n, sw in enumerate(words))
+        """The words behind one column's English: links, then rows."""
+        greek  = all(sw.lang == 'G' for sw in words)
+        groups = [list(words)] if greek else self._share_links(words)
+        gap    = _MYBIBLE_GREEK_SEPARATOR if greek else _MYBIBLE_SEPARATOR
+        out = ''
+        for n, group in enumerate(groups):
+            links    = ''.join(mybible_links(sw) for sw in group)
+            script   = gap.join(mybible_text(sw) for sw in group)
+            # No direction marks in Latin script: see _MYBIBLE_SEPARATOR
+            translit = _MYBIBLE_GREEK_SEPARATOR.join(mybible_transliteration(self, sw) for sw in group)
+            if n:
+                script, translit = gap + script, _MYBIBLE_GREEK_SEPARATOR + translit
+            out += f"{links} <n>{script}</n><n>{translit}</n>"
+        return out
+
+    @staticmethod
+    def _share_links(words: Sequence[SourceWord]) -> list[list[SourceWord]]:
+        """The words in groups with one number each. Only a number starts the
+        rows again, so a word without one (Genesis 1:11's bo) has to be in the
+        same <n> as the next word that has, or else the one before."""
+        groups: list[list[SourceWord]] = []
+        waiting: list[SourceWord] = []
+        for sw in words:
+            waiting.append(sw)
+            if mybible_links(sw):
+                groups.append(waiting)
+                waiting = []
+        if waiting and groups:
+            groups[-1] += waiting
+        elif waiting:
+            groups.append(waiting)
+        return groups
 
     def render_verse(self, tokens, header=None, note_id_map=None,
                      xrefs=None, xref_placement=0) -> str:
@@ -403,7 +439,7 @@ class MyBibleReverseInterlinearFormatter(_MyBibleXrefMixin, VerseFormatter):
                     english += self.transform_english(last.english, last.par_class, last.is_red)
                     notes += last.notes
                     i += 1
-                out += f'{english} {self._source_words(token.source_words)}'
+                out += f'{english}{self._source_words(token.source_words)}'
                 space = ' '
             else:
                 out += english

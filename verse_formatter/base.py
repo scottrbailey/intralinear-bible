@@ -552,7 +552,8 @@ class _MyBibleXrefMixin:
     the abbreviation. `summary` is a sentence or two for its "detailed_info",
     and `history_file` the file in data/module_info/ with its history of
     changes, see module_history(). `style_file` is the appearance style in
-    data/ that comes with the module, if it needs one.
+    data/ that comes with the module, if it needs one. `explanation_rows` names
+    what each of a word's <n>s holds, for the switches MyBible 6.3.0 has.
     """
     red_letter_tags = ('<J>', '</J>')
     right_to_left_ot: bool = False
@@ -560,6 +561,7 @@ class _MyBibleXrefMixin:
     summary: str           = ""
     history_file: str      = ""
     style_file: str        = ""
+    explanation_rows: tuple[str, ...] = ()    # names of the <n> rows, top to bottom
 
     @classmethod
     def module_history(cls) -> str:
